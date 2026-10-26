@@ -1,7 +1,7 @@
 # Research State — central tracking (updated after every experiment / reflection)
 
 project:
-  title: "Hoạt động thưa, phân khúc hỗn hợp: khai phá hành vi dùng điện hộ gia đình London bằng học từ điển thưa và GMM"
+  title: "Sparse activities, mixture segments: mining London household electricity use with sparse dictionary learning and GMM"
   question: >-
     On half-hourly smart-meter data of London households (Low Carbon London, 2013), does describing
     each day as a sparse non-negative combination of learned "activity atoms" make household
@@ -12,14 +12,15 @@ project:
   started: "2026-10-26"
   domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
   deliverable: >-
-    Data Mining coursework report (Vietnamese, latex/Data-Mining-Report.tex -> PDF) covering the five graded
-    requirements: (1) problem/data/objective, (2) preprocessing with statistics/figures, (3) >=2 DM
-    techniques applied and compared, (4) analysis + limitations + future work, (5) >=3 real-world
-    constraints not visible in the data.
+    Data Mining coursework report in Vietnamese (latex/Data-Mining-Report.tex -> PDF) with an English version
+    (latex/Data-Mining-Report-EN.tex -> PDF), covering the five graded requirements: (1) problem/data/objective,
+    (2) preprocessing with statistics/figures, (3) >=2 DM techniques applied and compared, (4) analysis +
+    limitations + future work, (5) >=3 real-world constraints not visible in the data.
   constraints:
     - "No Docker. Pure Python (.venv, Python 3.12), CPU only."
     - "User asked for a data subset: 28 of 112 raw blocks (1.9 GB). Do not download the rest."
     - "Image SD-GMM (CIFAR-10/EuroSAT) and PII-redact log triage are out of scope (user: wrong / mistaken); image code only in the pre-rewrite backup (.git/pre-rewrite-backup.bundle)."
+    - "Documentation, code and figure labels are in English; only latex/Data-Mining-Report.tex is in Vietnamese."
   continuity: >-
     The omp harness has no /loop or cron. Research runs inside the session; these state files
     are the memory between sessions.

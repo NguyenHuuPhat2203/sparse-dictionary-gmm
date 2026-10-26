@@ -180,8 +180,8 @@ có kết quả của giả thuyết 2, và cũng được viết ra trước kh
 Số & Giả thuyết & Dữ liệu kiểm tra \\
 \midrule
 1 & Với cùng số hệ số khác 0 mỗi ngày, mã thưa tái tạo hình dạng ngày tốt hơn PCA và VQ (a); thành
-phần của từ điển tập trung vào một khoảng giờ hẹp hơn thành phần PCA, chênh ít nhất 0,20 theo chỉ số độ
-cục bộ (b). & Ngày của hộ kiểm tra \\
+phần của từ điển tập trung vào một khoảng giờ hẹp hơn thành phần của PCA có cùng số thành phần (24), trung
+vị độ cục bộ chênh ít nhất 0,20 (b). & Ngày của hộ kiểm tra \\
 2 & GMM trên mô tả hộ theo atom cho phân nhóm ổn định hơn k-means trên cùng mô tả (a) và ổn định hơn
 GMM trên mô tả hộ theo đường cong thô (b). & Hộ kiểm tra, năm 2013 \\
 3 & Thêm thông tin atom vào đặc trưng mức dùng làm tăng độ chính xác cân bằng khi đoán nhóm ACORN (a);
@@ -427,8 +427,9 @@ trong 17 giây.
 \subsubsection*{So sánh với các cách giảm chiều khác}
 Bảng~\ref{tab:dict} so sánh các phương pháp trên 100.000 ngày của hộ kiểm tra. Với cùng khoảng 6 hệ số
 mỗi ngày, mã thưa giải thích 59,6\% phương sai hình dạng ngày, PCA giải thích 40,2\% và VQ (mỗi ngày được
-thay bằng một tâm cụm k-means) giải thích 32,9\%, nên phần (a) của giả thuyết 1 đúng. Độ cục bộ của atom
-cao hơn của thành phần PCA 0,1999, thiếu 0,0001 so với ngưỡng 0,20 đã đặt, nên phần (b) không đạt dù kết
+thay bằng một tâm cụm k-means) giải thích 32,9\%, nên phần (a) của giả thuyết 1 đúng. Trung vị độ cục bộ
+của atom (0,412) cao hơn của PCA 24 thành phần (0,212) là 0,1999, thiếu 0,0001 so với ngưỡng 0,20 đã đặt,
+nên phần (b) không đạt dù kết
 quả đúng chiều dự đoán. NMF với 24 thành phần có $R^2$ cao hơn nhưng dùng 23,3 trên 24 thành phần mỗi ngày,
 tức là không thưa. Các thành phần của NMF gần như chỉ đánh dấu từng ô thời gian (độ cục bộ 0,95), nên NMF
 nén dữ liệu tốt nhưng không cho ra các hoạt động có nghĩa.
@@ -468,8 +469,7 @@ các atom từ 10:00 đến 15:00 xuất hiện nhiều hơn vào ngày nghỉ.
 \centering
 \includegraphics[width=\linewidth]{e2-dictionary/results/atoms.png}
 \caption{24 atom hoạt động; trục ngang là giờ địa phương. Tiêu đề mỗi ô gồm số thứ tự của atom (A00 đến
-A23, xếp theo giờ đỉnh), khoảng giờ chứa 60\% khối lượng quanh đỉnh và tỉ lệ số ngày mà atom giải thích ít
-nhất 10\% điện năng.}
+A23, xếp theo giờ đỉnh), giờ đỉnh và tỉ lệ số ngày mà atom giải thích ít nhất 10\% điện năng.}
 \label{fig:atoms}
 \end{figure}
 
@@ -707,8 +707,8 @@ khi chạy một luồng.
 
 Với cấu hình của đồ án (942 hộ huấn luyện, k-means 10 lần khởi tạo, GMM 3 lần), lần huấn luyện chậm nhất
 mất 0,81 giây (GMM đầy đủ, vân tay đường cong, $k=10$). Toàn bộ 450 lần huấn luyện (2 loại vân tay, 9 giá
-trị của $k$, 5 seed và 5 mô hình) mất 67 giây, ít hơn thời gian học từ điển (103 giây) mà cả hai phương
-pháp đều cần, nên phần (a) của
+trị của $k$, 5 seed và 5 mô hình) mất 67 giây, ít hơn thời gian học từ điển (103 giây) mà cả GMM và
+k-means đều cần khi dùng vân tay atom, nên phần (a) của
 giả thuyết 6 đúng. GMM dùng chung và GMM đầy đủ tốn từ 4 đến 8 lần thời gian của k-means cho mỗi lần huấn
 luyện, nhưng không lần nào quá 1 giây. Chạy với 16 luồng còn chậm hơn chạy một luồng từ 1,4 đến 1,9 lần,
 vì với 942 dòng dữ liệu, chi phí khởi động và đồng bộ các luồng lớn hơn phần tính toán.

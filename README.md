@@ -1,85 +1,89 @@
-# Học từ điển thưa + GMM: khai phá hành vi dùng điện hộ gia đình London
+# Sparse dictionary learning + GMM: mining the electricity use of London households
 
-Đồ án Data Mining. Dữ liệu công tơ thông minh nửa giờ của dự án Low Carbon London
-(UK Power Networks, 5.566 hộ, 2011-2014; bản Kaggle `jeanmidev/smart-meters-in-london`).
-Chỉ dùng tập con: 28 trong 112 block thô (block 0, 4, ..., 108; khoảng 25% số hộ, 1,9 GB CSV
-thay vì 7,9 GB). Block được xếp theo chữ cái ACORN nên lấy cách 4 vẫn giữ đủ các nhóm.
+Data Mining course project. Half-hourly smart-meter data from the Low Carbon London project
+(UK Power Networks, 5,566 households, 2011-2014; Kaggle copy `jeanmidev/smart-meters-in-london`).
+Only a subset is used: 28 of the 112 raw blocks (blocks 0, 4, ..., 108; about 25% of the households, 1.9 GB of
+CSV instead of 7.9 GB). Blocks are sorted by ACORN letter, so taking every fourth block keeps all groups.
 
-Mỗi ngày của một hộ (48 giá trị kWh) được tách thành mức (kWh/ngày) và hình dạng tương đối,
-rồi biểu diễn bằng vài "atom hoạt động" không âm học từ dữ liệu (học từ điển thưa).
-Trên biểu diễn đó:
+Each household-day (48 kWh values) is split into a level (kWh/day) and a relative shape, and the shape is
+represented by a few non-negative "activity atoms" learned from the data (sparse dictionary learning).
+On that representation:
 
-| Nhóm kỹ thuật | Thí nghiệm | So sánh |
+| Technique group | Experiment | Compared with |
 |---|---|---|
-| Biểu diễn | E2: từ điển thưa không âm | PCA, VQ (k-means), NMF |
-| Clustering | E3, E3b, E3c, E3d: phân khúc hộ | GMM (spherical, diag, tied, full) vs k-means; mã thưa vs hình dạng thô; kiểm tra lại trên năm 2012 |
-| Classification | E4: đoán nhóm ACORN (Affluent / Comfortable / Adversity) | hồi quy logistic, random forest, gradient boosting; 6 tập đặc trưng |
-| Association rules | E5: luật giữa atom, mức dùng và bối cảnh (thứ, mùa, nhiệt độ) | Apriori vs FP-Growth; atom vs khối 3 giờ |
+| Representation | E2: non-negative sparse dictionary | PCA, VQ (k-means), NMF |
+| Clustering | E3, E3b, E3c, E3d, E3e: household segments | GMM (spherical, diag, tied, full) vs k-means; sparse codes vs raw shapes; re-test on 2012; time and memory |
+| Classification | E4: predicting the ACORN group (Affluent / Comfortable / Adversity) | logistic regression, random forest, gradient boosting; 6 feature sets |
+| Association rules | E5: rules between atoms, consumption level and context (day type, season, temperature) | Apriori vs FP-Growth; atoms vs 3-hour blocks |
 
-E1 là tiền xử lý (thiếu, nhiễu, chuẩn hoá, chọn thuộc tính). Giả thuyết và tiêu chí quyết định được
-chốt (commit git) trước khi chạy, trong `experiments/*/protocol.md`; kết quả và diễn giải trong
-`experiments/*/analysis.md`; tổng hợp trong `findings.md`.
+E1 is the preprocessing (missing values, noise, normalisation, attribute selection). Hypotheses and decision
+rules were locked (git commit) before running, in `experiments/*/protocol.md`; results and interpretation are in
+`experiments/*/analysis.md`; the synthesis is in `findings.md`.
 
-Báo cáo môn học: `latex/Data-Mining-Report.pdf` (tiếng Việt, theo 5 yêu cầu của đề).
+Course report: `latex/Data-Mining-Report.pdf` (Vietnamese, following the five assignment requirements) and its
+English version `latex/Data-Mining-Report-EN.pdf`.
 
-## Kết quả chính
+## Main results
 
-| | Kết quả |
+| | Result |
 |---|---|
-| Biểu diễn (E2) | ~6 atom/ngày giải thích 59,6% phương sai hình dạng ngày của hộ test, PCA cùng số hệ số 40,2%, VQ 32,9% |
-| Gom cụm (E3-E3c) | GMM full kém tin cậy nhất (ARI tuần lẻ/chẵn 0,61 vs k-means 0,83; năm 2012: -0,32); GMM tied ít nhất ngang k-means, gán có hậu nghiệm >= 0,9 chỉ đổi 1,8% |
-| Phân lớp (E4) | ACORN chỉ đoán được yếu: 0,487 balanced accuracy (ngẫu nhiên 0,333; chỉ mức dùng 0,442) |
-| Luật kết hợp (E5) | luật lặp lại 98,8-100% trên hộ test, ví dụ "sự kiện 15:00 + mùa đông -> ngày dùng nhiều" (lift 2,4); Apriori = FP-Growth về tập phổ biến |
+| Representation (E2) | ~6 atoms per day explain 59.6% of the shape variance of test-household days; PCA with the same number of coefficients 40.2%, VQ 32.9% |
+| Clustering (E3-E3c) | the full-covariance GMM is the least reliable (odd/even-week ARI 0.61 vs 0.83 for k-means; 2012 difference -0.32); the tied GMM at least matches k-means, and its assignments with posterior >= 0.9 change in only 1.8% of cases |
+| Compute cost (E3e) | household-level fits take under 1 s; on 336,182 days one GMM-full iteration costs 52-72 times a k-means iteration |
+| Classification (E4) | ACORN is only weakly predictable: 0.487 balanced accuracy (chance 0.333; consumption level alone 0.442) |
+| Association rules (E5) | 98.8-100% of the rules replicate on test households, e.g. "15:00 event + winter -> high-use day" (lift 2.4); Apriori and FP-Growth find the same frequent itemsets |
 
-## Cài đặt
+## Setup
 
-Python 3.12, chỉ CPU, không dùng Docker.
+Python 3.12, CPU only, no Docker.
 
 ```bash
 py -3.12 -m venv .venv
 .venv/Scripts/python -m pip install -e ".[dev]"
 ```
 
-`.env` (mẫu `.env.example`): `KAGGLEHUB_CACHE=data/raw/kaggle`, `SDGMM_MAX_RAM_GB` (giới hạn RAM
-mỗi tiến trình, chỉ Windows).
+`.env` (template `.env.example`): `KAGGLEHUB_CACHE=data/raw/kaggle`, `SDGMM_MAX_RAM_GB` (RAM cap per process,
+Windows only).
 
-## Chạy
+## Run
 
 ```bash
-.venv/Scripts/python -m sparse_dictionary_gmm prepare              # tải 28 block, làm sạch 2013, chia hộ 70/30
+.venv/Scripts/python -m sparse_dictionary_gmm prepare              # download 28 blocks, clean 2013, split households 70/30
 .venv/Scripts/python experiments/e1-preprocessing/code/run.py
-.venv/Scripts/python experiments/e2-dictionary/code/pilot.py         # chọn K, alpha trên hộ train
+.venv/Scripts/python experiments/e2-dictionary/code/pilot.py         # choose K and alpha on train households
 .venv/Scripts/python experiments/e2-dictionary/code/run.py --atoms 24 --alpha 1
 .venv/Scripts/python experiments/e3-clustering/code/run.py
 .venv/Scripts/python experiments/e3b-gmm-reliability/code/run.py
-.venv/Scripts/python -m sparse_dictionary_gmm prepare --year 2012  # dữ liệu kiểm tra lại, giữ cách chia 2013
+.venv/Scripts/python -m sparse_dictionary_gmm prepare --year 2012  # re-test data, keeps the 2013 split
 .venv/Scripts/python experiments/e3c-replication-2012/code/run.py
 .venv/Scripts/python experiments/e3d-segments/code/run.py
-.venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # thời gian, bộ nhớ: k-means vs GMM (~36 phút)
+.venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # time and memory: k-means vs GMM (~36 min)
 .venv/Scripts/python experiments/e4-classification/code/run.py
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
-.venv/Scripts/python latex/build.py                                # latex/Data-Mining-Report.pdf (cần XeLaTeX, BibTeX)
+.venv/Scripts/python latex/build.py                                # both reports (needs XeLaTeX, BibTeX)
 ```
 
-Thứ tự là bắt buộc: E3-E5 dùng `data/processed/sd_codes.npz` của E2, E4 dùng `segments.npz` của E3.
+The order matters: E3-E5 use `data/processed/sd_codes.npz` from E2, and E4 uses `segments.npz` from E3.
+With `--replot`, the E2, E3, E3b, E3c, E3e and E4 scripts only redraw their figures from the saved results
+(E2: the atom and reconstruction figures).
 
-## Cấu trúc
+## Layout
 
 ```
 src/sparse_dictionary_gmm/
-  lcl.py        tải + làm sạch dữ liệu LCL theo năm (giờ địa phương), cache data/processed/lcl<năm>_*
-  features.py   hình dạng tương đối, học từ điển không âm, mã thưa, đặc trưng hộ
-  resources.py  giới hạn RAM (Windows job object)
-  settings.py   đường dẫn, nạp .env
-  cli.py        lệnh `prepare`
-experiments/<eN-...>/  protocol.md (chốt trước), code/, results/, analysis.md
-literature/            tóm tắt tài liệu, survey.md, references.bib
-latex/                 Data-Mining-Report.tex, build.py, Data-Mining-Report.pdf
-to_human/              bản trình bày tiến độ (HTML)
-research-state.yaml, findings.md, research-log.md   trạng thái nghiên cứu
+  lcl.py        download + clean the LCL data of one year (local time), cache data/processed/lcl<year>_*
+  features.py   relative shapes, non-negative dictionary learning, sparse codes, household features
+  resources.py  RAM cap (Windows job object)
+  settings.py   paths, .env loading
+  cli.py        `prepare` command
+experiments/<eN-...>/  protocol.md (locked before running), code/, results/, analysis.md
+literature/            paper notes, survey.md, references.bib
+latex/                 Data-Mining-Report.tex (Vietnamese), Data-Mining-Report-EN.tex (English), build.py, PDFs
+to_human/              progress presentation (HTML)
+research-state.yaml, findings.md, research-log.md   research state
 ```
 
-## Kiểm thử
+## Tests
 
 ```bash
 .venv/Scripts/python -m pytest
