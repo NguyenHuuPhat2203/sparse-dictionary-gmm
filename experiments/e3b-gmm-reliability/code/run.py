@@ -2,6 +2,7 @@
 as explanations of why GMM segments flip more than k-means segments between odd and even weeks."""
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 from pathlib import Path
@@ -55,6 +56,24 @@ def kmeans_margin(km: KMeans, x: np.ndarray) -> np.ndarray:
     return (d[:, 1] - d[:, 0]) / (d[:, 1] + d[:, 0])
 
 
+def plot(df: pd.DataFrame, flip_table: pd.DataFrame) -> None:
+    """Retest ARI by covariance type and flip rate by maximum posterior."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4), sharey=True)
+    for ax, rep in zip(axes, ("sparse", "raw")):
+        g = df[df.rep == rep].groupby(["model", "k"])["retest_test"].mean().unstack(0)
+        for model in ("kmeans", *COVS):
+            ax.plot(g.index, g[model], marker="o", label=model, lw=2 if model in ("kmeans", "tied") else 1)
+        ax.set_title(f"ARI odd vs even weeks, test households ({rep})"); ax.set_xlabel("k")
+    axes[0].set_ylabel("ARI"); axes[1].legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(OUT / "retest_by_covariance.png", dpi=150); plt.close(fig)
+
+    fig, ax = plt.subplots(figsize=(6, 3.2))
+    for (rep, model), g in flip_table[flip_table.model.isin(["tied", "full"])].groupby(["rep", "model"]):
+        ax.plot(g["bin"].astype(str), g["mean"], marker="o", label=f"GMM {model} ({rep})")
+    ax.set_xlabel("maximum posterior probability (full year)"); ax.set_ylabel("share switching segment, odd vs even")
+    ax.legend(fontsize=8); fig.tight_layout(); fig.savefig(OUT / "flip_by_posterior.png", dpi=150); plt.close(fig)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     reps, info, _ = _e3().representations()
@@ -101,20 +120,7 @@ def main() -> None:
     flip_table = fl.groupby(["rep", "model", "bin"], observed=True)["flip"].agg(["mean", "size"]).reset_index()
     flip_table.to_csv(OUT / "e3b_flip_by_posterior.csv", index=False)
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4), sharey=True)
-    for ax, rep in zip(axes, ("sparse", "raw")):
-        g = df[df.rep == rep].groupby(["model", "k"])["retest_test"].mean().unstack(0)
-        for model in ("kmeans", *COVS):
-            ax.plot(g.index, g[model], marker="o", label=model, lw=2 if model in ("kmeans", "tied") else 1)
-        ax.set_title(f"ARI tuần lẻ vs chẵn, hộ test ({rep})"); ax.set_xlabel("k")
-    axes[0].set_ylabel("ARI"); axes[1].legend(fontsize=8)
-    fig.tight_layout(); fig.savefig(OUT / "retest_by_covariance.png", dpi=150); plt.close(fig)
-
-    fig, ax = plt.subplots(figsize=(6, 3.2))
-    for (rep, model), g in flip_table[flip_table.model.isin(["tied", "full"])].groupby(["rep", "model"]):
-        ax.plot(g["bin"].astype(str), g["mean"], marker="o", label=f"GMM {model} ({rep})")
-    ax.set_xlabel("xác suất hậu nghiệm lớn nhất (cả năm)"); ax.set_ylabel("tỉ lệ đổi phân khúc lẻ/chẵn")
-    ax.legend(fontsize=8); fig.tight_layout(); fig.savefig(OUT / "flip_by_posterior.png", dpi=150); plt.close(fig)
+    plot(df, flip_table)
 
     result = {"mean_over_k": {f"{r}_{m}": v for (r, m), v in summary.to_dict(orient="index").items()},
               "spread_ratio_k2": {f"{r}_{m}": float(v) for (r, m), v in at2.items()},
@@ -125,5 +131,15 @@ def main() -> None:
     print(flip_table.to_string())
 
 
+def replot() -> None:
+    """Redraw the figures from e3b_runs.csv and e3b_flip_by_posterior.csv."""
+    plot(pd.read_csv(OUT / "e3b_runs.csv"), pd.read_csv(OUT / "e3b_flip_by_posterior.csv"))
+
+
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("--replot", action="store_true", help="only redraw the figures from the saved results")
+    if p.parse_args().replot:
+        replot()
+    else:
+        main()

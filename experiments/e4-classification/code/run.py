@@ -5,6 +5,7 @@ stratified CV (balanced accuracy) on train households and scored once on test ho
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 
@@ -14,6 +15,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from sklearn.base import clone
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import balanced_accuracy_score, confusion_matrix, f1_score
@@ -93,6 +95,27 @@ def run(target: str, sets: dict[str, pd.DataFrame], info: pd.DataFrame, names: l
     return pd.DataFrame(rows), {"y_test": y[~train], "preds": preds}
 
 
+def plot(table: pd.DataFrame, y_test: np.ndarray, pred: np.ndarray, best_model: str) -> None:
+    """Confusion matrix of the best LEVEL+SPARSE model and test balanced accuracy of every (features, model)."""
+    labels = list(lcl.GROUPS)
+    cm = confusion_matrix(y_test, pred, labels=labels, normalize="true")
+    fig, ax = plt.subplots(figsize=(4.2, 3.6))
+    ax.imshow(cm, cmap="Blues", vmin=0, vmax=1)
+    for i in range(3):
+        for j in range(3):
+            ax.text(j, i, f"{cm[i, j]:.2f}", ha="center", va="center")
+    ax.set_xticks(range(3), labels); ax.set_yticks(range(3), labels)
+    ax.set_xlabel("predicted"); ax.set_ylabel("true"); ax.set_title(f"LEVEL+SPARSE, {best_model}", fontsize=9)
+    fig.tight_layout(); fig.savefig(OUT / "confusion_level_sparse.png", dpi=150); plt.close(fig)
+
+    pivot = table.pivot(index="features", columns="model", values="test_balanced_acc").loc[table.features.unique()]
+    fig, ax = plt.subplots(figsize=(8, 3.4))
+    pivot.plot.bar(ax=ax, rot=20)
+    ax.axhline(1 / 3, color="gray", ls=":", label="chance (1/3)")
+    ax.set_ylabel("balanced accuracy (test)"); ax.set_ylim(0.3, None); ax.legend(fontsize=7)
+    fig.tight_layout(); fig.savefig(OUT / "acorn_balanced_accuracy.png", dpi=150); plt.close(fig)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     sets, info = feature_sets()
@@ -113,23 +136,7 @@ def main() -> None:
     coef.to_csv(OUT / "e4_logreg_coefficients.csv")
 
     best = table[table.features == "LEVEL+SPARSE"].sort_values("cv_balanced_acc").iloc[-1]
-    labels = list(lcl.GROUPS)
-    cm = confusion_matrix(y, out["preds"][("LEVEL+SPARSE", best.model)], labels=labels, normalize="true")
-    fig, ax = plt.subplots(figsize=(4.2, 3.6))
-    ax.imshow(cm, cmap="Blues", vmin=0, vmax=1)
-    for i in range(3):
-        for j in range(3):
-            ax.text(j, i, f"{cm[i, j]:.2f}", ha="center", va="center")
-    ax.set_xticks(range(3), labels); ax.set_yticks(range(3), labels)
-    ax.set_xlabel("dự đoán"); ax.set_ylabel("thật"); ax.set_title(f"LEVEL+SPARSE, {best.model}", fontsize=9)
-    fig.tight_layout(); fig.savefig(OUT / "confusion_level_sparse.png", dpi=150); plt.close(fig)
-
-    pivot = table.pivot(index="features", columns="model", values="test_balanced_acc").loc[list(sets)]
-    fig, ax = plt.subplots(figsize=(8, 3.4))
-    pivot.plot.bar(ax=ax, rot=20)
-    ax.axhline(1 / 3, color="gray", ls=":", label="ngẫu nhiên (1/3)")
-    ax.set_ylabel("balanced accuracy (test)"); ax.set_ylim(0.3, None); ax.legend(fontsize=7)
-    fig.tight_layout(); fig.savefig(OUT / "acorn_balanced_accuracy.png", dpi=150); plt.close(fig)
+    plot(table, y, out["preds"][("LEVEL+SPARSE", best.model)], best.model)
 
     # Exploratory: tariff group (Std vs ToU) from the same behaviour descriptions.
     tariff_table, _ = run("tariff", sets, info, ["LEVEL", "LEVEL+RAW", "LEVEL+SPARSE"])
@@ -140,5 +147,23 @@ def main() -> None:
     print(json.dumps(tests, indent=2))
 
 
+def replot() -> None:
+    """Redraw the figures from e4_results.csv; only the best LEVEL+SPARSE model is refitted (with its saved
+    best parameters) to get the test predictions of the confusion matrix."""
+    sets, info = feature_sets()
+    results = pd.read_csv(OUT / "e4_results.csv")
+    table = results[results.target == "acorn_group"]
+    best = table[table.features == "LEVEL+SPARSE"].sort_values("cv_balanced_acc").iloc[-1]
+    train = info["split"].to_numpy() == "train"
+    x, y = sets["LEVEL+SPARSE"].to_numpy(), info["acorn_group"].to_numpy()
+    model = clone(MODELS[best.model][0]).set_params(**json.loads(best.best_params))
+    plot(table, y[~train], model.fit(x[train], y[train]).predict(x[~train]), best.model)
+
+
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("--replot", action="store_true", help="only redraw the figures from the saved results")
+    if p.parse_args().replot:
+        replot()
+    else:
+        main()

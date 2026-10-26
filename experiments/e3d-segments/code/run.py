@@ -60,7 +60,7 @@ def main() -> None:
         peaks = [f"{a.argmax() // 2:02d}:{30 * (a.argmax() % 2):02d}" for a in atoms[top]]
         ax.plot(HOURS, raw[m].mean(axis=0), color="tab:blue")
         ax.plot(HOURS, raw.mean(axis=0), color="gray", ls="--", lw=0.8)
-        ax.set_title(f"S{j}: {m.mean():.0%} hộ, {daily[m].mean():.1f} kWh/ngày\n"
+        ax.set_title(f"S{j}: {m.mean():.0%} of households, {daily[m].mean():.1f} kWh/day\n"
                      + ", ".join(f"A{t:02d}" for t in top), fontsize=8)
         ax.set_xticks([0, 6, 12, 18, 24])
         rows.append({"segment": f"S{j}", "households": int(m.sum()), "share": float(m.mean()),
@@ -69,7 +69,7 @@ def main() -> None:
                      **{f"acorn_{g}": float((info.acorn_group[m] == g).mean()) for g in lcl.GROUPS},
                      "tou_share": float((info.tariff[m] == "ToU").mean())})
     for ax in np.atleast_1d(axes)[:, 0] if nrow > 1 else np.atleast_1d(axes)[:1]:
-        ax.set_ylabel("tải tương đối TB")
+        ax.set_ylabel("mean relative load")
     fig.tight_layout(); fig.savefig(OUT / "segments_gmm_tied.png", dpi=150); plt.close(fig)
 
     result = {"k_bic": k_best, "bic_mean_by_k": bic.groupby(level=0).mean().to_dict(),

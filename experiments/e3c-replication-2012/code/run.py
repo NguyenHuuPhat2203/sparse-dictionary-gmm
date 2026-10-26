@@ -2,6 +2,7 @@
 2012 data never used before? Models are fitted on 2013 train fingerprints and frozen."""
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 from pathlib import Path
@@ -67,6 +68,18 @@ def boot(a: tuple[np.ndarray, np.ndarray], b: tuple[np.ndarray, np.ndarray], n_b
     return {"diff": mean_retest(*a) - mean_retest(*b), "ci_lo": float(lo), "ci_hi": float(hi)}
 
 
+def plot(df: pd.DataFrame) -> None:
+    """Retest ARI on 2012 test households by k, one panel per fingerprint."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4), sharey=True)
+    for ax, rep in zip(axes, ("sparse", "raw")):
+        g = df[df.rep == rep].groupby(["model", "k"])["retest_2012"].mean().unstack(0)
+        for m, c in zip(MODELS, ("tab:orange", "tab:green", "tab:blue")):
+            ax.plot(g.index, g[m], marker="o", color=c, label="k-means" if m == "kmeans" else f"GMM {m}")
+        ax.set_title(f"2012, test households: ARI odd vs even weeks ({rep})"); ax.set_xlabel("k")
+    axes[0].set_ylabel("ARI"); axes[0].legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(OUT / "retest_2012.png", dpi=150); plt.close(fig)
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     spec = importlib.util.spec_from_file_location("e3run", E3)
@@ -111,15 +124,18 @@ def main() -> None:
     df.to_csv(OUT / "e3c_runs.csv", index=False)
     (OUT / "e3c_result.json").write_text(json.dumps(result, indent=2))
 
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4), sharey=True)
-    for ax, rep in zip(axes, ("sparse", "raw")):
-        g = df[df.rep == rep].groupby(["model", "k"])["retest_2012"].mean().unstack(0)
-        for m, c in zip(MODELS, ("tab:orange", "tab:green", "tab:blue")):
-            ax.plot(g.index, g[m], marker="o", color=c, label="k-means" if m == "kmeans" else f"GMM {m}")
-        ax.set_title(f"2012, hộ test: ARI tuần lẻ vs chẵn ({rep})"); ax.set_xlabel("k")
-    axes[0].set_ylabel("ARI"); axes[0].legend(fontsize=8)
-    fig.tight_layout(); fig.savefig(OUT / "retest_2012.png", dpi=150); plt.close(fig)
+    plot(df)
+
+
+def replot() -> None:
+    """Redraw retest_2012.png from e3c_runs.csv."""
+    plot(pd.read_csv(OUT / "e3c_runs.csv"))
 
 
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("--replot", action="store_true", help="only redraw the figure from the saved results")
+    if p.parse_args().replot:
+        replot()
+    else:
+        main()

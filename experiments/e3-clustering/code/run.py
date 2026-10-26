@@ -6,6 +6,7 @@ days and once from its even-ISO-week days; ARI between the two assignments.
 """
 from __future__ import annotations
 
+import argparse
 import itertools
 import json
 from pathlib import Path
@@ -76,6 +77,48 @@ def boot_diff(a_odd, a_even, b_odd, b_even, n_boot: int = 1000, seed: int = 0) -
     return float(point), float(lo), float(hi)
 
 
+def plot_selection(summary: pd.DataFrame, k_star: int) -> None:
+    """Model selection (BIC / ICL of the GMM) and the four retest curves."""
+    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4))
+    for rep, ls in (("sparse", "-"), ("raw", "--")):
+        g = summary[(summary.rep == rep) & (summary.alg == "gmm")]
+        axes[0].plot(g.k, g.bic_train, ls=ls, marker="o", label=f"BIC ({rep})")
+        axes[0].plot(g.k, g.icl_train, ls=ls, marker="s", label=f"ICL ({rep})")
+        for alg, c in (("gmm", "tab:blue"), ("kmeans", "tab:orange")):
+            g2 = summary[(summary.rep == rep) & (summary.alg == alg)]
+            axes[1].plot(g2.k, g2.retest_ari, ls=ls, marker="o", color=c, label=f"{alg} - {rep}")
+    axes[0].axvline(k_star, color="gray", ls=":"); axes[0].set_xlabel("k"); axes[0].set_title("GMM: BIC / ICL on train households"); axes[0].legend(fontsize=7)
+    axes[1].axvline(k_star, color="gray", ls=":"); axes[1].set_xlabel("k"); axes[1].set_ylabel("ARI, odd vs even weeks")
+    axes[1].set_title("retest reliability on test households"); axes[1].legend(fontsize=7)
+    fig.tight_layout(); fig.savefig(OUT / "selection_and_retest.png", dpi=150); plt.close(fig)
+
+
+def portraits(seg: np.ndarray, k: int, reps: dict[str, dict[str, np.ndarray]], info: pd.DataFrame) -> list[dict]:
+    """Segment portraits (mean shape, top atoms by lift) drawn to segments_gmm_sparse.png; one row per segment."""
+    shares = reps["sparse"]["full"] ** 2  # back from sqrt
+    raw = reps["raw"]["full"]
+    kwh, hh, _, _, _ = lcl.load()
+    daily = household_mean(kwh.sum(axis=1, keepdims=True), hh, len(info))[:, 0]
+    rows = []
+    fig, axes = plt.subplots(1, k, figsize=(2.6 * k, 2.8), sharey=True)
+    for j, ax in enumerate(np.atleast_1d(axes)):
+        m = seg == j
+        lift = shares[m].mean(axis=0) / shares.mean(axis=0)
+        top = np.argsort(lift)[::-1][:3]
+        ax.plot(HOURS, raw[m].mean(axis=0), color="tab:blue")
+        ax.plot(HOURS, raw.mean(axis=0), color="gray", ls="--", lw=0.8)
+        ax.set_title(f"S{j}: {m.mean():.0%} of households\n" + ", ".join(f"A{t:02d}" for t in top), fontsize=8)
+        ax.set_xticks([0, 6, 12, 18, 24])
+        rows.append({"segment": f"S{j}", "households": int(m.sum()), "share": float(m.mean()),
+                     "mean_daily_kwh": float(daily[m].mean()), "top_atoms_by_lift": [f"A{t:02d}" for t in top],
+                     "top_atom_lifts": [float(lift[t]) for t in top],
+                     **{f"acorn_{g}": float((info.acorn_group[m] == g).mean()) for g in lcl.GROUPS},
+                     "tou_share": float((info.tariff[m] == "ToU").mean())})
+    np.atleast_1d(axes)[0].set_ylabel("mean relative load")
+    fig.tight_layout(); fig.savefig(OUT / "segments_gmm_sparse.png", dpi=150); plt.close(fig)
+    return rows
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     reps, info, atoms = representations()
@@ -126,21 +169,9 @@ def main() -> None:
         tests[name] = dict(zip(("diff", "ci_lo", "ci_hi"), boot_diff(get(a, "odd"), get(a, "even"), get(b, "odd"), get(b, "even"))))
     avg_over_k = summary.groupby(["rep", "alg"])["retest_ari"].mean().to_dict()
 
-    # Figures: model selection and the four retest curves.
-    fig, axes = plt.subplots(1, 2, figsize=(11, 3.4))
-    for rep, ls in (("sparse", "-"), ("raw", "--")):
-        g = summary[(summary.rep == rep) & (summary.alg == "gmm")]
-        axes[0].plot(g.k, g.bic_train, ls=ls, marker="o", label=f"BIC ({rep})")
-        axes[0].plot(g.k, g.icl_train, ls=ls, marker="s", label=f"ICL ({rep})")
-        for alg, c in (("gmm", "tab:blue"), ("kmeans", "tab:orange")):
-            g2 = summary[(summary.rep == rep) & (summary.alg == alg)]
-            axes[1].plot(g2.k, g2.retest_ari, ls=ls, marker="o", color=c, label=f"{alg} - {rep}")
-    axes[0].axvline(k_star, color="gray", ls=":"); axes[0].set_xlabel("k"); axes[0].set_title("GMM: BIC / ICL trên hộ train"); axes[0].legend(fontsize=7)
-    axes[1].axvline(k_star, color="gray", ls=":"); axes[1].set_xlabel("k"); axes[1].set_ylabel("ARI tuần lẻ vs tuần chẵn")
-    axes[1].set_title("độ tin cậy lặp lại trên hộ test"); axes[1].legend(fontsize=7)
-    fig.tight_layout(); fig.savefig(OUT / "selection_and_retest.png", dpi=150); plt.close(fig)
+    plot_selection(summary, k_star)
 
-    # Segment portraits for GMM on sparse fingerprints at k*, seed 0; posteriors cached for E4.
+    # Segments of the GMM on sparse fingerprints at k*, seed 0; posteriors cached for E4.
     rep = reps["sparse"]
     scaler = StandardScaler().fit(rep["full"][train])
     gmm = model("gmm", k_star, 0, cov_choice[("sparse", k_star)]).fit(scaler.transform(rep["full"][train]))
@@ -149,27 +180,7 @@ def main() -> None:
     km = model("kmeans", k_star, 0).fit(scaler.transform(rep["full"][train]))
     np.savez_compressed(PROCESSED_DIR / "segments.npz", gmm_posterior=post, gmm_label=seg,
                         kmeans_label=km.predict(scaler.transform(rep["full"])), k=k_star)
-    shares = rep["full"] ** 2  # back from sqrt
-    raw = reps["raw"]["full"]
-    kwh, hh, _, _, _ = lcl.load()
-    daily = household_mean(kwh.sum(axis=1, keepdims=True), hh, len(info))[:, 0]
-    portrait = []
-    fig, axes = plt.subplots(1, k_star, figsize=(2.6 * k_star, 2.8), sharey=True)
-    for j, ax in enumerate(np.atleast_1d(axes)):
-        m = seg == j
-        lift = shares[m].mean(axis=0) / shares.mean(axis=0)
-        top = np.argsort(lift)[::-1][:3]
-        ax.plot(HOURS, raw[m].mean(axis=0), color="tab:blue")
-        ax.plot(HOURS, raw.mean(axis=0), color="gray", ls="--", lw=0.8)
-        ax.set_title(f"S{j}: {m.mean():.0%} hộ\n" + ", ".join(f"A{t:02d}" for t in top), fontsize=8)
-        ax.set_xticks([0, 6, 12, 18, 24])
-        portrait.append({"segment": f"S{j}", "households": int(m.sum()), "share": float(m.mean()),
-                         "mean_daily_kwh": float(daily[m].mean()), "top_atoms_by_lift": [f"A{t:02d}" for t in top],
-                         "top_atom_lifts": [float(lift[t]) for t in top],
-                         **{f"acorn_{g}": float((info.acorn_group[m] == g).mean()) for g in lcl.GROUPS},
-                         "tou_share": float((info.tariff[m] == "ToU").mean())})
-    np.atleast_1d(axes)[0].set_ylabel("tải tương đối trung bình")
-    fig.tight_layout(); fig.savefig(OUT / "segments_gmm_sparse.png", dpi=150); plt.close(fig)
+    portrait = portraits(seg, k_star, reps, info)
 
     result = {"k_star": k_star, "cov_choice": {f"{r}_{k}": c for (r, k), c in cov_choice.items()},
               "at_k_star": summary[summary.k == k_star].to_dict(orient="records"),
@@ -180,5 +191,18 @@ def main() -> None:
     print(json.dumps({"k_star": k_star, "tests": tests, "avg_over_k": result["retest_ari_mean_over_k"]}, indent=2))
 
 
+def replot() -> None:
+    """Redraw the figures from e3_summary.csv, e3_result.json and the cached segments."""
+    plot_selection(pd.read_csv(OUT / "e3_summary.csv"), json.loads((OUT / "e3_result.json").read_text())["k_star"])
+    reps, info, _ = representations()
+    seg = np.load(PROCESSED_DIR / "segments.npz")
+    portraits(seg["gmm_label"], int(seg["k"]), reps, info)
+
+
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("--replot", action="store_true", help="only redraw the figures from the saved results")
+    if p.parse_args().replot:
+        replot()
+    else:
+        main()

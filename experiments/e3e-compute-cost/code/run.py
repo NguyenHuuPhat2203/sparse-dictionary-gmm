@@ -5,6 +5,7 @@ Part A times the exact E3/E3b fits on household fingerprints. Part B fits train-
 separate tracemalloc pass."""
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import os
@@ -189,9 +190,9 @@ def plot(hh: pd.DataFrame, day: pd.DataFrame) -> None:
         for m in MODELS:
             t = sub[sub.model == m].groupby("k").fit_s_1t.median() * 1000
             ax.plot(t.index, t.values, marker="o", ms=3, color=COLORS[m], label=NAMES[m])
-        ax.set_yscale("log"); ax.set_xlabel("số cụm k"); ax.set_title(f"{rep} (d = {sub.d.iloc[0]})")
-    axes[0].set_ylabel("thời gian fit (ms, 1 luồng)"); axes[0].legend(fontsize=7)
-    fig.suptitle("Mức hộ: 942 hộ train; k-means n_init=10, GMM n_init=3 (trung vị 5 seed)", fontsize=10)
+        ax.set_yscale("log"); ax.set_xlabel("number of clusters k"); ax.set_title(f"{rep} (d = {sub.d.iloc[0]})")
+    axes[0].set_ylabel("fit time (ms, 1 thread)"); axes[0].legend(fontsize=7)
+    fig.suptitle("Household level: 942 train households; k-means n_init=10, GMM n_init=3 (median of 5 seeds)", fontsize=10)
     fig.tight_layout(); fig.savefig(OUT / "compute_household.png", dpi=150); plt.close(fig)
 
     fig, axes = plt.subplots(2, 2, figsize=(10, 6.4), sharex=True, sharey="row")
@@ -202,11 +203,11 @@ def plot(hh: pd.DataFrame, day: pd.DataFrame) -> None:
             t, p = g.fit_s_1t.median(), g.peak_mb.median()
             axes[0, j].plot(t.index, t.values, marker="o", ms=3, color=COLORS[m], label=NAMES[m])
             axes[1, j].plot(p.index, p.values, marker="o", ms=3, color=COLORS[m])
-        axes[0, j].set_title(f"{rep} (d = {sub.d.iloc[0]}), k = {DAY_K}, 1 lần khởi tạo")
-        axes[1, j].set_xlabel("số ngày n")
+        axes[0, j].set_title(f"{rep} (d = {sub.d.iloc[0]}), k = {DAY_K}, 1 initialisation")
+        axes[1, j].set_xlabel("number of days n")
     for ax in axes.flat:
         ax.set_xscale("log"); ax.set_yscale("log")
-    axes[0, 0].set_ylabel("thời gian fit (giây, 1 luồng)"); axes[1, 0].set_ylabel("bộ nhớ đỉnh (MiB)")
+    axes[0, 0].set_ylabel("fit time (s, 1 thread)"); axes[1, 0].set_ylabel("peak memory (MiB)")
     axes[0, 0].legend(fontsize=7)
     fig.tight_layout(); fig.savefig(OUT / "compute_scaling.png", dpi=150); plt.close(fig)
 
@@ -225,4 +226,9 @@ def main() -> None:
 
 
 if __name__ == "__main__":
-    main()
+    p = argparse.ArgumentParser()
+    p.add_argument("--replot", action="store_true", help="only redraw the figures from the saved timings (no refit)")
+    if p.parse_args().replot:
+        plot(pd.read_csv(OUT / "e3e_household.csv"), pd.read_csv(OUT / "e3e_day.csv"))
+    else:
+        main()

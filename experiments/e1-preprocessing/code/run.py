@@ -62,8 +62,8 @@ def main() -> None:
     hist = np.asarray(q["missing_hist"])
     fig, ax = plt.subplots(figsize=(7, 3.2))
     ax.bar(np.arange(len(hist)), hist, color="tab:blue")
-    ax.axvline(lcl.MAX_GAP_SLOTS + 0.5, color="tab:red", ls="--", label=f"ngưỡng nội suy ({lcl.MAX_GAP_SLOTS} nửa giờ)")
-    ax.set_yscale("log"); ax.set_xlabel("số nửa giờ bị thiếu trong ngày"); ax.set_ylabel("số hộ-ngày (log)")
+    ax.axvline(lcl.MAX_GAP_SLOTS + 0.5, color="tab:red", ls="--", label=f"interpolation limit ({lcl.MAX_GAP_SLOTS} half-hours)")
+    ax.set_yscale("log"); ax.set_xlabel("missing half-hours in the day"); ax.set_ylabel("household-days (log)")
     ax.legend(); fig.tight_layout(); fig.savefig(OUT / "missing_per_day.png", dpi=150); plt.close(fig)
     summary["missing_share_of_days_with_any_gap"] = float(hist[1:].sum() / hist.sum())
 
@@ -88,8 +88,8 @@ def main() -> None:
     fig, ax = plt.subplots(figsize=(7, 3.2))
     for g, c in zip(lcl.GROUPS, ["tab:green", "tab:orange", "tab:red"]):
         v = np.sort(per_hh.loc[per_hh["acorn_group"] == g, "daily_kwh"].to_numpy())
-        ax.step(v, np.arange(1, len(v) + 1) / len(v), color=c, label=f"{g} (n={len(v)}, trung vị {np.median(v):.1f})")
-    ax.set_xscale("log"); ax.set_xlabel("kWh trung bình mỗi ngày của hộ (thang log)"); ax.set_ylabel("tỉ lệ hộ tích luỹ"); ax.legend(fontsize=8)
+        ax.step(v, np.arange(1, len(v) + 1) / len(v), color=c, label=f"{g} (n={len(v)}, median {np.median(v):.1f})")
+    ax.set_xscale("log"); ax.set_xlabel("mean daily kWh of a household (log scale)"); ax.set_ylabel("cumulative share of households"); ax.legend(fontsize=8)
     fig.tight_layout(); fig.savefig(OUT / "daily_kwh_by_acorn.png", dpi=150); plt.close(fig)
 
     # 4. Normalisation: mean relative shape by season x day type (train households only).
@@ -97,12 +97,12 @@ def main() -> None:
     season = cal["season"].to_numpy()[day]
     workday = cal["workday"].to_numpy()[day]
     fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
-    for ax, wd, title in zip(axes, [True, False], ["ngày làm việc", "cuối tuần / ngày lễ"]):
+    for ax, wd, title in zip(axes, [True, False], ["workdays", "weekends / holidays"]):
         for s, c in zip(["Winter", "Spring", "Summer", "Autumn"], ["tab:blue", "tab:green", "tab:red", "tab:orange"]):
             m = train & (season == s) & (workday == wd)
             ax.plot(HOURS, r[m].mean(axis=0), color=c, label=s)
-        ax.set_title(title); ax.set_xlabel("giờ địa phương (London), đầu mỗi nửa giờ"); ax.set_xticks(range(0, 25, 3))
-    axes[0].set_ylabel("tải tương đối (trung bình ngày = 1)"); axes[1].legend()
+        ax.set_title(title); ax.set_xlabel("local time (London), start of half-hour"); ax.set_xticks(range(0, 25, 3))
+    axes[0].set_ylabel("relative load (day mean = 1)"); axes[1].legend()
     fig.tight_layout(); fig.savefig(OUT / "mean_shape_season_daytype.png", dpi=150); plt.close(fig)
 
     # 5. Attribute selection for weather: redundancy (|r| > 0.9) and relevance to daily consumption.
@@ -132,15 +132,15 @@ def main() -> None:
     im = ax.imshow(corr.loc[order, order], cmap="RdBu_r", vmin=-1, vmax=1)
     ax.set_xticks(range(len(order)), order, rotation=60, ha="right", fontsize=8)
     ax.set_yticks(range(len(order)), order, fontsize=8)
-    fig.colorbar(im, ax=ax, shrink=0.8); ax.set_title("tương quan giữa các thuộc tính thời tiết (2013)")
+    fig.colorbar(im, ax=ax, shrink=0.8); ax.set_title("correlation between weather attributes (2013)")
     fig.tight_layout(); fig.savefig(OUT / "weather_corr.png", dpi=150); plt.close(fig)
 
     temp = (cal["temperatureMax"] + cal["temperatureMin"]) / 2
     fig, ax = plt.subplots(figsize=(6, 3.4))
     wd = cal.loc[daily_mean.index, "workday"].to_numpy()
-    ax.scatter(temp[daily_mean.index][wd], daily_mean[wd], s=8, label="ngày làm việc")
-    ax.scatter(temp[daily_mean.index][~wd], daily_mean[~wd], s=8, label="cuối tuần / lễ")
-    ax.set_xlabel("nhiệt độ trung bình ngày (°C)"); ax.set_ylabel("kWh/ngày trung bình mỗi hộ"); ax.legend()
+    ax.scatter(temp[daily_mean.index][wd], daily_mean[wd], s=8, label="workday")
+    ax.scatter(temp[daily_mean.index][~wd], daily_mean[~wd], s=8, label="weekend / holiday")
+    ax.set_xlabel("mean daily temperature (°C)"); ax.set_ylabel("mean kWh/day per household"); ax.legend()
     fig.tight_layout(); fig.savefig(OUT / "kwh_vs_temperature.png", dpi=150); plt.close(fig)
 
     summary.update({k: q[k] for k in ("final_households", "final_days")})
