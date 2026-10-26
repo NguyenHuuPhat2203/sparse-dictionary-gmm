@@ -55,6 +55,7 @@ mỗi tiến trình, chỉ Windows).
 .venv/Scripts/python -m sparse_dictionary_gmm prepare --year 2012  # dữ liệu kiểm tra lại, giữ cách chia 2013
 .venv/Scripts/python experiments/e3c-replication-2012/code/run.py
 .venv/Scripts/python experiments/e3d-segments/code/run.py
+.venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # thời gian, bộ nhớ: k-means vs GMM (~36 phút)
 .venv/Scripts/python experiments/e4-classification/code/run.py
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
 .venv/Scripts/python latex/build.py                                # latex/BaoCao.pdf (cần XeLaTeX, BibTeX)

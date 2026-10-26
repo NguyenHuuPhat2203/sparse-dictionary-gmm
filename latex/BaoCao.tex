@@ -48,14 +48,16 @@ bằng học từ điển thưa và mô hình hỗn hợp Gauss}
 rồi biểu diễn bằng vài ``atom hoạt động'' không âm học bằng học từ điển thưa. Trên biểu diễn này, đồ
 án áp dụng và so sánh ba nhóm kỹ thuật: gom cụm (GMM với bốn dạng hiệp phương sai và $k$-means), phân
 lớp (hồi quy logistic, random forest, gradient boosting để đoán nhóm kinh tế--xã hội ACORN) và luật
-kết hợp (Apriori, FP-Growth). Năm giả thuyết được chốt trong git trước khi chạy. Kết quả: (i) với
+kết hợp (Apriori, FP-Growth). Sáu giả thuyết được chốt trong git trước khi chạy. Kết quả: (i) với
 khoảng 6 hệ số mỗi ngày, mã thưa giải thích 59,6\% phương sai hình dạng ngày của hộ chưa thấy, so với
 40,2\% của PCA cùng số hệ số; 22/24 atom là một sự kiện tại một giờ cố định; (ii) mã thưa biến đường
 cong thành giỏ hàng, cho các luật lặp lại 98,8--100\% trên hộ mới, ví dụ ``sự kiện 15:00 + mùa đông
 $\to$ ngày dùng nhiều'' (lift 2,4); (iii) giả thuyết ``GMM ổn định hơn $k$-means'' bị bác bỏ với
 hiệp phương sai tự do, và nguyên nhân (thành phần lõi/quầng) được xác nhận lại trên dữ liệu năm 2012;
 GMM với hiệp phương sai chung ổn định ít nhất ngang $k$-means và xác suất hậu nghiệm của nó cho biết nhãn
-nào đáng tin (gán có hậu nghiệm $\ge$ 0,9 chỉ đổi 1,8\%); (iv) nhóm ACORN chỉ đoán được yếu (balanced
+nào đáng tin (gán có hậu nghiệm $\ge$ 0,9 chỉ đổi 1,8\%); (iv) về tài nguyên, ở quy mô hộ mọi mô hình
+học dưới 1 giây, còn trên 336.182 ngày mỗi vòng lặp của GMM full tốn 52--72 lần $k$-means và gần gấp đôi
+bộ nhớ; (v) nhóm ACORN chỉ đoán được yếu (balanced
 accuracy 0,487, ngẫu nhiên 0,333). Báo cáo kết thúc bằng hạn chế, hướng phát triển và các ràng buộc thực
 tế (quyền riêng tư, nhãn theo khu vực, công bằng, thiết bị không quan sát được, vận hành).
 \end{abstract}
@@ -130,9 +132,17 @@ test \\
 H4 & Apriori và FP-Growth cho cùng tập phổ biến, FP-Growth nhanh hơn (H4a); $\ge$90\% luật bối cảnh
 $\to$ atom lặp lại trên hộ test (H4b); atom ban ngày tăng vào ngày nghỉ, atom 16--19 giờ tăng vào
 mùa đông (H4c). & E5, ngày của hộ train/test \\
+H5 & Mô hình học trên năm 2013, đóng băng, trên dữ liệu năm 2012: GMM tied ổn định hơn $k$-means (H5a),
+GMM full kém hơn (H5b); hộ có hậu nghiệm GMM tied $\ge$ 0,9 đổi phân khúc $<$2\% (H5c). & E3c, hộ test
+năm 2012 \\
+H6 & Chi phí: ở quy mô hộ mọi lần fit $<$1 giây và cả lưới E3+E3b ít hơn thời gian học từ điển (H6a); ở
+quy mô ngày mỗi vòng lặp GMM full và tied tốn $\ge$5 lần $k$-means, diag và spherical ít hơn full (H6b);
+tỉ lệ full/$k$-means lớn hơn khi $d=48$ so với $d=24$ (H6c); bộ nhớ đỉnh GMM full lớn hơn $k$-means (H6d).
+& E3e, hộ train và ngày của hộ train \\
 \bottomrule
 \end{tabular}
-\caption{Giả thuyết và tiêu chí, chốt trước khi chạy.}
+\caption{Giả thuyết và tiêu chí, chốt trước khi chạy (H5, H6 thêm sau, mỗi giả thuyết chốt trước thí
+nghiệm của nó).}
 \label{tab:hyp}
 \end{table}
 
@@ -568,6 +578,63 @@ mẫu; Tin cậy: tỉ lệ hộ có hậu nghiệm $\ge$ 0,9; ToU: tỉ lệ h�
 \label{fig:seg}
 \end{figure}
 
+\textbf{Chi phí tính toán (H6, E3e).} E3--E3c chỉ so chất lượng; thời gian và bộ nhớ được đo riêng theo
+giao thức chốt trước, trên máy xách tay Intel i7-11800H (8 nhân, 16 luồng), chỉ dùng CPU, scikit-learn
+1.9.1. Theo lý thuyết, mỗi vòng lặp của $k$-means (Lloyd) và GMM spherical/diag tốn $O(nkd)$, còn GMM
+tied/full tốn $O(nkd^2)$ vì phải nhân dữ liệu với nhân tử Cholesky của ma trận chính xác cho từng thành
+phần; mỗi lần khởi tạo GMM lại bắt đầu bằng một lần chạy $k$-means. Thời gian chính được đo với một luồng.
+\begin{itemize}
+  \item \textbf{Ở quy mô của đồ án} (942 hộ train, cấu hình như E3/E3b: $k$-means 10 lần khởi tạo, GMM 3
+  lần): lần fit chậm nhất mất 0,81 giây (GMM full, \textsc{raw}, $k=10$); cả lưới E3+E3b (450 lần fit) mất
+  67 giây, ít hơn thời gian học từ điển (103 giây) mà hai phương pháp dùng chung (\textbf{H6a được ủng
+  hộ}). GMM tied/full tốn 4--8 lần $k$-means mỗi lần fit nhưng không lần nào quá 1 giây. Chạy 16 luồng
+  còn \emph{chậm hơn} 1,4--1,9 lần, vì chi phí khởi động và đồng bộ luồng lớn hơn phần tính trên 942 dòng.
+  \item \textbf{Ở quy mô ngày} (336.182 ngày của hộ train, $k=10$, một lần khởi tạo;
+  Bảng~\ref{tab:e3e}, Hình~\ref{fig:e3e}): mỗi vòng lặp GMM full tốn 52 lần (\textsc{sparse}) và 72 lần
+  (\textsc{raw}) $k$-means, GMM tied 33 và 44 lần, diag và spherical 8--12 lần (\textbf{H6b được ủng hộ}).
+  Tỉ lệ của full và tied tăng khi $d$ tăng từ 24 lên 48, còn của diag/spherical thì không, đúng như
+  $O(nkd^2)$ so với $O(nkd)$ (\textbf{H6c được ủng hộ}). Bộ nhớ đỉnh của GMM full/tied gấp 1,9 và 1,7 lần
+  $k$-means (\textbf{H6d được ủng hộ}): $k$-means cần khoảng 2 lần dữ liệu (một bản sao đã trừ trung
+  bình), GMM 3,4--3,8 lần (ma trận trách nhiệm $n\times k$ và mảng tạm $n\times d$ cho từng thành phần).
+  \item \textbf{Đa luồng.} Với 16 luồng, $k$-means dùng được 5--6 nhân và nhanh hơn 3--4 lần; GMM chỉ dùng
+  1,4--3 nhân và nhanh hơn 1,1--1,5 lần (scikit-learn lặp qua từng thành phần bằng Python, các phép tính
+  theo từng phần tử chạy một luồng). Khoảng cách vì thế nới ra: GMM full chậm hơn $k$-means 61--85 lần.
+  \item \textbf{Theo kích thước dữ liệu.} Thời gian mỗi vòng lặp và bộ nhớ tăng tuyến tính theo $n$ (độ
+  dốc log--log 0,99--1,09 từ 10.000 đến 336.182 ngày); các phương pháp chỉ khác nhau một hằng số phụ thuộc
+  $d$ và dạng hiệp phương sai. Vì vậy dấu vân tay ngắn có lợi: trên 24 atom, mỗi vòng lặp GMM full rẻ bằng
+  nửa so với 48 điểm thô, và cả lần fit nhanh hơn 3,2 lần.
+\end{itemize}
+Về tài nguyên, ở quy mô hộ chi phí không phải tiêu chí chọn giữa hai phương pháp. Ở quy mô hàng trăm
+nghìn ngày, $k$-means rẻ hơn một đến hai bậc độ lớn; GMM tied (mô hình nên dùng vì độ tin cậy) tốn bộ
+nhớ như full và khoảng 60\% thời gian của full mỗi vòng lặp.
+
+\begin{table}[H]
+\centering\small
+\begin{tabular}{lrrrrrr}
+\toprule
+Mô hình & Tham số & Fit, 1 luồng & Mỗi vòng lặp & $\times$ $k$-means & Fit, 16 luồng & Bộ nhớ đỉnh \\
+\midrule
+$k$-means & 240 / 480 & 2,4 / 6,3 & 0,047 / 0,065 & 1 / 1 & 0,8 / 1,5 & 123 / 246 \\
+GMM spherical & 259 / 499 & 16 / 24 & 0,48 / 0,53 & 10 / 8 & 15 / 19 & 165 / 272 \\
+GMM diag & 489 / 969 & 16 / 31 & 0,56 / 0,55 & 12 / 8 & 14 / 23 & 165 / 272 \\
+GMM tied & 549 / 1.665 & 24 / 90 & 1,5 / 2,8 & 33 / 44 & 19 / 61 & 236 / 421 \\
+GMM full & 3.249 / 12.249 & 56 / 180 & 2,5 / 4,7 & 52 / 72 & 48 / 129 & 236 / 421 \\
+\bottomrule
+\end{tabular}
+\caption{Chi phí ở quy mô ngày: 336.182 ngày của hộ train, $k=10$, một lần khởi tạo, seed 0. Mỗi ô:
+\textsc{sparse} ($d=24$) / \textsc{raw} ($d=48$). Tham số: số tham số tự do; thời gian tính bằng giây,
+bộ nhớ bằng MiB. Mỗi vòng lặp của GMM đo bằng 10 vòng EM khởi động ấm (không khởi tạo lại).}
+\label{tab:e3e}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{e3e-compute-cost/results/compute_scaling.png}
+\caption{Thời gian fit với một luồng (trên) và bộ nhớ đỉnh (dưới) theo số ngày $n$, thang log--log;
+$k=10$, một lần khởi tạo. Ở hình dưới, đường tied trùng full và đường diag trùng spherical.}
+\label{fig:e3e}
+\end{figure}
+
 \subsection{Phân lớp: đoán nhóm ACORN từ hành vi dùng điện (E4)}
 \label{sec:classify}
 \textbf{Bài toán.} Nhãn ở cấp hộ: nhóm ACORN (Affluent / Comfortable / Adversity); 942 hộ train, 404 hộ
@@ -718,7 +785,7 @@ tăng khi vế phải hiếm hơn, nên đây không phải phép so sánh ngang
 Nhóm kỹ thuật & So sánh & Chỉ số & Kết quả \\
 \midrule
 Biểu diễn & từ điển thưa / PCA / VQ / NMF & $R^2$ ngày hộ test & thưa 0,596 $>$ PCA 0,402 $>$ VQ 0,329 (cùng số hệ số) \\
-Gom cụm & GMM (4 dạng hiệp phương sai) / $k$-means; \textsc{sparse} / \textsc{raw} & ARI lặp lại tuần lẻ--chẵn & GMM tied $\ge$ $k$-means $\approx$ spherical $>$ diag $\gg$ full; 2012 xác nhận full kém \\
+Gom cụm & GMM (4 dạng hiệp phương sai) / $k$-means; \textsc{sparse} / \textsc{raw} & ARI lặp lại tuần lẻ--chẵn; thời gian, bộ nhớ & GMM tied $\ge$ $k$-means $\approx$ spherical $>$ diag $\gg$ full; 2012 xác nhận full kém; mức hộ mọi lần fit $<$1 giây; mức ngày GMM full tốn 52--72 lần $k$-means mỗi vòng lặp, bộ nhớ gần gấp đôi \\
 Phân lớp & logistic / random forest / gradient boosting; 6 tập đặc trưng & balanced accuracy & logistic tốt nhất; tốt nhất 0,487 (\textsc{level+sparse}), chênh lệch chưa có ý nghĩa \\
 Luật kết hợp & Apriori / FP-Growth; atom / khối 3 giờ & tập phổ biến, thời gian, lift, tỉ lệ lặp lại & cùng 2.627 tập; Apriori nhanh hơn ở quy mô này; luật atom lặp lại 98,8--100\% \\
 \bottomrule
@@ -746,7 +813,9 @@ Luật kết hợp & Apriori / FP-Growth; atom / khối 3 giờ & tập phổ bi
   (mặc định phổ biến, và là lựa chọn của BIC) cho phân khúc kém tin cậy nhất và hậu nghiệm quá tự tin.
   Ràng buộc hiệp phương sai chung (tied) cho phân khúc ít nhất ngang $k$-means, cộng thêm thứ $k$-means
   không có: mức tin cậy theo từng hộ. Công ty điện có thể áp dụng chương trình cho 91\% hộ được gán chắc
-  chắn và coi phần còn lại là ``nằm giữa các phân khúc''.
+  chắn và coi phần còn lại là ``nằm giữa các phân khúc''. Lựa chọn này gần như không tốn thêm tài nguyên ở
+  quy mô hộ (mọi lần fit dưới 1 giây); ở quy mô ngày GMM tied tốn 33--44 lần $k$-means mỗi vòng lặp, nên
+  với nhiều công tơ, gom cụm trên dấu vân tay cấp hộ (một dòng mỗi hộ) giữ chi phí nhỏ.
   \item \textbf{Phân khúc hành vi không phải tầng lớp kinh tế--xã hội.} ACORN chỉ đoán được yếu, và cơ cấu
   ACORN gần như giống nhau giữa các phân khúc. Hệ quả thực tế: không nên dùng hành vi dùng điện làm đại diện
   cho thu nhập khi thiết kế hỗ trợ cho hộ khó khăn.
@@ -823,8 +892,10 @@ thực tế hay không.
   với giá từ dữ liệu này, và kết quả ``không đoán được biểu giá'' không có nghĩa là hộ không phản ứng với giá.
   \item \textbf{Vận hành và tính thời sự.} Mã hoá 481.087 ngày mất 17 giây trên một máy tính xách tay
   (khoảng 28.000 ngày/giây), nên một công ty có một triệu công tơ cần khoảng nửa phút mỗi ngày (ước lượng
-  từ phép đo của đồ án); ràng buộc thực sự là độ trễ và khoảng trống khi thu thập dữ liệu, và việc hành vi
-  thay đổi theo thời gian: dữ liệu năm 2013 cần được học lại trước khi áp dụng cho hiện tại.
+  từ phép đo của đồ án). Gom cụm rẻ ở cấp hộ (dưới 1 giây cho 942 hộ) nhưng đắt ở cấp ngày: 336.182 ngày
+  đường cong thô mất 3 phút với GMM full và 6 giây với $k$-means trên một luồng (Bảng~\ref{tab:e3e}).
+  Ràng buộc thực sự là độ trễ và khoảng trống khi thu thập dữ liệu, và việc hành vi thay đổi theo thời
+  gian: dữ liệu năm 2013 cần được học lại trước khi áp dụng cho hiện tại.
 \end{enumerate}
 
 \section*{Mã nguồn và tái lập}

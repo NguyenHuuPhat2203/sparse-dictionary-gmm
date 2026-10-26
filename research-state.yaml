@@ -59,12 +59,12 @@ hypotheses:            # locked in experiments/*/protocol.md before any confirma
   - id: H6
     parent: H2
     statement: "Compute cost: household-level fits < 1 s and the E3+E3b grid < dictionary fit (H6a); day level per-iteration GMM-full/tied >= 5x k-means, diag/spherical < full (H6b); full/k-means ratio larger on raw d=48 than sparse d=24 (H6c); GMM-full peak memory > k-means (H6d)."
-    status: pending
+    status: supported   # max 0.81 s, grid 67 s < 103 s; per-iteration full 52x/72x, tied 33x/44x; memory 1.9x/1.7x
     experiment: e3e-compute-cost
 
 experiments:
   proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication"
-  total_runs: 8   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E4, E5
+  total_runs: 9   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E3e, E4, E5
   trajectory:
     - {run_id: E2, hypothesis: H1, metric: "test R2 sparse", value: 0.596, baseline: "PCA-6 0.402", delta: "+0.194"}
     - {run_id: E3, hypothesis: H2, metric: "retest ARI k*=2", value: 0.614, baseline: "k-means 0.829", delta: "-0.215"}
@@ -72,6 +72,7 @@ experiments:
     - {run_id: E3c, hypothesis: H5, metric: "2012 retest ARI mean over k (sparse)", value: 0.746, baseline: "k-means 0.723", delta: "+0.023 (tied), full -0.317"}
     - {run_id: E4, hypothesis: H3, metric: "ACORN balanced accuracy", value: 0.487, baseline: "LEVEL 0.442", delta: "+0.045 (n.s.)"}
     - {run_id: E5, hypothesis: H4, metric: "context->atom rule replication", value: 0.988, baseline: "threshold 0.90", delta: "+0.088"}
+    - {run_id: E3e, hypothesis: H6, metric: "day-level time per iteration, GMM-full / k-means (sparse, raw)", value: "52x, 72x", baseline: "threshold 5x", delta: "household grid 67 s total"}
 
 outer_loop:
   cycle: 1

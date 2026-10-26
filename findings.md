@@ -36,6 +36,11 @@ association rules between activities and context?
    in 2012; positive in 4/4 year x representation checks, not significant) and adds calibrated
    confidence: assignments with max posterior >= 0.9 (91% of them) flip in 1.8% of cases, the rest in
    ~55%.
+   **Compute (H6, E3e) does not change this at the study's scale**: every household-level fit takes
+   < 1 s and the whole E3+E3b grid 67 s, less than the shared dictionary fit (103 s). At day scale
+   (336k days, k = 10, one thread) GMM-full costs 52x (d = 24) / 72x (d = 48) k-means per iteration
+   and GMM-tied 33x / 44x (O(nkd^2) vs O(nkd)), with 1.7-1.9x the peak memory; k-means also uses the
+   cores (3-4x faster with 16 threads) while GMM gains 1.1-1.5x. Everything is linear in n.
 4. **Segments are habits, not classes.** GMM-tied segmentation reads as one mainstream group (73%)
    plus small signature-habit groups named by one or two atoms (early risers 06:30, home all day,
    commuter double peak, lunchtime, 17:30 peak, late evening, night block). The night-block group
@@ -63,6 +68,10 @@ association rules between activities and context?
 | H5a 2012: GMM-tied vs k-means | +0.023 [-0.042, 0.077] | inconclusive |
 | H5b 2012: GMM-full vs k-means | -0.317 [-0.371, -0.262] | supported |
 | H5c 2012: tied flips at posterior >= 0.9 | 1.80% (< 2%) | supported |
+| H6a household-level fits < 1 s; grid < dictionary fit | max 0.81 s; 67 s vs 103 s | supported |
+| H6b day level, per iteration vs k-means: full, tied >= 5x | full 52x / 72x, tied 33x / 44x | supported |
+| H6c full / k-means ratio larger at d = 48 than d = 24 | 72x vs 52x | supported |
+| H6d day level peak memory GMM-full > k-means | 1.9x / 1.7x | supported |
 
 ## Patterns and Insights
 
@@ -85,6 +94,10 @@ association rules between activities and context?
 - sklearn `sparse_encode(lasso_cd)` needs float64 for both X and dictionary; per-batch lasso warnings
   during `MiniBatchDictionaryLearning` are immaterial (gaps ~1e-5).
 - GMM full covariance on household fingerprints: unreliable, over-confident. Use tied (or spherical).
+- Threads: with 16 threads, fits on ~1k rows (942 households, 1k days) are slower than with one
+  thread (0.5-0.9x speed); from 10k rows k-means gains 1.8-4.6x, GMM 0.9-1.6x.
+- scikit-learn's tied GMM evaluates the shared covariance once per component in the E-step
+  (O(nkd^2)), so it costs ~60% of full per iteration; whitening X once would make it O(nd^2 + nkd).
 - 404 test households give ~+-0.05 CIs on balanced accuracy: effects of a few points are unresolvable.
 - Report window: no Docker; user asked for a data subset (28 blocks) — do not download the rest.
 
