@@ -12,7 +12,7 @@ project:
   started: "2026-10-26"
   domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
   deliverable: >-
-    Data Mining coursework report (Vietnamese, latex/BaoCao.tex -> PDF) covering the five graded
+    Data Mining coursework report (Vietnamese, latex/Data-Mining-Report.tex -> PDF) covering the five graded
     requirements: (1) problem/data/objective, (2) preprocessing with statistics/figures, (3) >=2 DM
     techniques applied and compared, (4) analysis + limitations + future work, (5) >=3 real-world
     constraints not visible in the data.

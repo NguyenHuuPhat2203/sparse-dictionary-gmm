@@ -20,7 +20,7 @@ E1 là tiền xử lý (thiếu, nhiễu, chuẩn hoá, chọn thuộc tính). G
 chốt (commit git) trước khi chạy, trong `experiments/*/protocol.md`; kết quả và diễn giải trong
 `experiments/*/analysis.md`; tổng hợp trong `findings.md`.
 
-Báo cáo môn học: `latex/BaoCao.pdf` (tiếng Việt, theo 5 yêu cầu của đề).
+Báo cáo môn học: `latex/Data-Mining-Report.pdf` (tiếng Việt, theo 5 yêu cầu của đề).
 
 ## Kết quả chính
 
@@ -58,7 +58,7 @@ mỗi tiến trình, chỉ Windows).
 .venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # thời gian, bộ nhớ: k-means vs GMM (~36 phút)
 .venv/Scripts/python experiments/e4-classification/code/run.py
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
-.venv/Scripts/python latex/build.py                                # latex/BaoCao.pdf (cần XeLaTeX, BibTeX)
+.venv/Scripts/python latex/build.py                                # latex/Data-Mining-Report.pdf (cần XeLaTeX, BibTeX)
 ```
 
 Thứ tự là bắt buộc: E3-E5 dùng `data/processed/sd_codes.npz` của E2, E4 dùng `segments.npz` của E3.
@@ -74,7 +74,7 @@ src/sparse_dictionary_gmm/
   cli.py        lệnh `prepare`
 experiments/<eN-...>/  protocol.md (chốt trước), code/, results/, analysis.md
 literature/            tóm tắt tài liệu, survey.md, references.bib
-latex/                 BaoCao.tex, build.py, BaoCao.pdf
+latex/                 Data-Mining-Report.tex, build.py, Data-Mining-Report.pdf
 to_human/              bản trình bày tiến độ (HTML)
 research-state.yaml, findings.md, research-log.md   trạng thái nghiên cứu
 ```
