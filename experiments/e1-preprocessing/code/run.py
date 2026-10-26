@@ -87,9 +87,9 @@ def main() -> None:
 
     fig, ax = plt.subplots(figsize=(7, 3.2))
     for g, c in zip(lcl.GROUPS, ["tab:green", "tab:orange", "tab:red"]):
-        v = per_hh.loc[per_hh["acorn_group"] == g, "daily_kwh"]
-        ax.hist(np.log10(v), bins=60, alpha=0.5, color=c, label=f"{g} (n={len(v)})", density=True)
-    ax.set_xlabel("log10(kWh trung bình mỗi ngày của hộ)"); ax.set_ylabel("mật độ"); ax.legend()
+        v = np.sort(per_hh.loc[per_hh["acorn_group"] == g, "daily_kwh"].to_numpy())
+        ax.step(v, np.arange(1, len(v) + 1) / len(v), color=c, label=f"{g} (n={len(v)}, trung vị {np.median(v):.1f})")
+    ax.set_xscale("log"); ax.set_xlabel("kWh trung bình mỗi ngày của hộ (thang log)"); ax.set_ylabel("tỉ lệ hộ tích luỹ"); ax.legend(fontsize=8)
     fig.tight_layout(); fig.savefig(OUT / "daily_kwh_by_acorn.png", dpi=150); plt.close(fig)
 
     # 4. Normalisation: mean relative shape by season x day type (train households only).
