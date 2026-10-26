@@ -56,6 +56,11 @@ hypotheses:            # locked in experiments/*/protocol.md before any confirma
     statement: "2012 replication with frozen 2013 models: GMM-tied > k-means (H5a), GMM-full < k-means (H5b), tied flips < 2% at posterior >= 0.9 (H5c)."
     status: partially_supported   # H5a inconclusive +0.023 [-0.042,0.077]; H5b -0.317 [-0.371,-0.262]; H5c 1.80%
     experiment: e3c-replication-2012
+  - id: H6
+    parent: H2
+    statement: "Compute cost: household-level fits < 1 s and the E3+E3b grid < dictionary fit (H6a); day level per-iteration GMM-full/tied >= 5x k-means, diag/spherical < full (H6b); full/k-means ratio larger on raw d=48 than sparse d=24 (H6c); GMM-full peak memory > k-means (H6d)."
+    status: pending
+    experiment: e3e-compute-cost
 
 experiments:
   proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication"
