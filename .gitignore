@@ -5,9 +5,9 @@ __pycache__/
 .pytest_cache/
 .env
 data/
-artifacts/**/*.npz
-artifacts/**/*.pt
-artifacts/**/*.joblib
 latex/*.aux
 latex/*.log
 latex/*.out
+latex/*.toc
+latex/*.bbl
+latex/*.blg

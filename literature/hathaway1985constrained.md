@@ -9,8 +9,8 @@
 - "Estimation in the univariate case is reformulated using simple constraints into an optimization problem having a strongly consistent, global solution."
 - Specific form of the constraints (not stated in the abstract; commonly described as a bound on the ratio of component variances) NOT verified here.
 ## Relevance to our question
-Classical statement that unconstrained normal-mixture ML is ill-posed (degenerate/unbounded likelihood when a component variance -> 0), the failure mode we saw with sklearn's absolute reg_covar=1e-6 on exact-zero coordinates of sparse codes. Constraint formulation is a theoretical justification for a *scale-aware* variance floor.
+Classical statement that unconstrained normal-mixture ML is ill-posed. In E3/E3b the unconstrained (full-covariance) GMM fitted components that differ mostly in spread (core/halo, spread ratio up to 31) and gave the least reliable household segments; constraining the covariance (tied) removed the problem.
 ## How we use it
-- motivation / method justification: cite when arguing a data-scaled variance floor (rather than absolute 1e-6) is a principled fix; note Hathaway's result is for the univariate case.
+- Discussion of E3b/H5: constraints on component covariances as a remedy; note Hathaway's result is for the univariate case and the exact constraint form is not verified here.
 ## Verification notes
 Abstract only; the exact constraint (and multivariate extension) must be checked in the full text before we claim a specific form.

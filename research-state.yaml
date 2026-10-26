@@ -3,70 +3,81 @@
 project:
   title: "Hoạt động thưa, phân khúc hỗn hợp: khai phá hành vi dùng điện hộ gia đình London bằng học từ điển thưa và GMM"
   question: >-
-    On half-hourly smart-meter data of ~5,500 London households (Low Carbon London, 2013),
-    does describing each day as a sparse non-negative combination of learned "activity atoms"
-    make household behaviour mining better than mining raw load curves: (a) GMM segmentation vs
-    k-means, (b) classifying the socio-economic ACORN group, (c) association rules between
-    activities and context (season, temperature, day type)?
-  status: active
+    On half-hourly smart-meter data of London households (Low Carbon London, 2013), does describing
+    each day as a sparse non-negative combination of learned "activity atoms" make household
+    behaviour mining better than mining raw load curves: (a) GMM segmentation vs k-means,
+    (b) classifying the socio-economic ACORN group, (c) association rules between activities and
+    context (season, temperature, day type)?
+  status: concluded
   started: "2026-10-26"
   domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
   deliverable: >-
-    Data Mining coursework report (Vietnamese) covering the five graded requirements:
-    (1) problem/data/objective, (2) preprocessing with statistics/figures, (3) >=2 DM techniques
-    applied and compared, (4) analysis + limitations + future work, (5) >=3 real-world constraints
-    not visible in the data.
+    Data Mining coursework report (Vietnamese, latex/BaoCao.tex -> PDF) covering the five graded
+    requirements: (1) problem/data/objective, (2) preprocessing with statistics/figures, (3) >=2 DM
+    techniques applied and compared, (4) analysis + limitations + future work, (5) >=3 real-world
+    constraints not visible in the data.
   constraints:
-    - "No Docker. Pure Python (.venv, Python 3.12), CPU-first; 16 GB RAM machine with little free RAM -> process per block, float32."
-    - "Image SD-GMM (CIFAR-10/EuroSAT) and PII-redact log triage are out of scope (user: wrong / mistaken); kept only in the pre-rewrite backup (.git/pre-rewrite-backup.bundle)."
+    - "No Docker. Pure Python (.venv, Python 3.12), CPU only."
+    - "User asked for a data subset: 28 of 112 raw blocks (1.9 GB). Do not download the rest."
+    - "Image SD-GMM (CIFAR-10/EuroSAT) and PII-redact log triage are out of scope (user: wrong / mistaken); image code only in the pre-rewrite backup (.git/pre-rewrite-backup.bundle)."
   continuity: >-
     The omp harness has no /loop or cron. Research runs inside the session; these state files
     are the memory between sessions.
 
 data:
   source: "UK Power Networks Low Carbon London smart meters via Kaggle jeanmidev/smart-meters-in-london (v21)"
-  raw: "data/raw/kaggle: halfhourly_dataset blocks 0,4,...,108 only (28 of 112, ~25% of households; user asked for a subset), informations_households.csv, weather_daily_darksky.csv, uk_bank_holidays.csv"
-  processed: "data/processed/lcl2013_{days.npz,households.csv,calendar.csv,quality.json} via `python -m sparse_dictionary_gmm prepare`"
-  split: "households 70/30 train/test, stratified by ACORN group x tariff, seed 42; everything is fitted on train households"
+  raw: "data/raw/kaggle: halfhourly_dataset blocks 0,4,...,108 only (28 of 112, ~25% of households), informations_households.csv, weather_daily_darksky.csv, uk_bank_holidays.csv"
+  processed: "data/processed/lcl{2013,2012}_{days.npz,households.csv,calendar.csv,quality.json} via `python -m sparse_dictionary_gmm prepare [--year 2012]`; sd_codes.npz (E2), segments.npz (E3)"
+  split: "households 70/30 train/test (942/404), stratified by ACORN group x tariff, seed 42; 2012 data keeps the 2013 split (1,002 households, 293 test)"
 
 literature:
-  key_papers: []        # filled from literature/survey.md
-  open_problems: []
-  evidence_gaps: []
+  survey: "literature/survey.md (36 sources, references.bib)"
+  key_papers: [wang2017sparse, kwac2014household, haben2016analysis, beckel2014revealing, mairal2010online, fraley2007bayesian, hathaway1985constrained, biernacki2000icl, agrawal1994fast, han2000mining]
 
 hypotheses:            # locked in experiments/*/protocol.md before any confirmatory result
   - id: H1
     statement: "Non-negative sparse atoms reconstruct test-day shapes better than PCA with the same nnz and VQ with K centroids (H1a), and are more time-local than PCA components by >= 0.20 (H1b)."
-    status: pending
+    status: partially_supported   # H1a supported (0.596 vs 0.402/0.329); H1b 0.1999 < 0.20
     experiment: e2-dictionary
-    priority: high
   - id: H2
-    statement: "At k* (ICL of GMM-SPARSE), odd-vs-even-week retest ARI of GMM on sparse fingerprints beats k-means on sparse (H2a, primary) and GMM on raw shapes (H2b)."
-    status: pending
+    statement: "At k* (ICL of GMM-SPARSE), retest ARI of full-covariance GMM on sparse fingerprints beats k-means on sparse (H2a) and GMM on raw shapes (H2b)."
+    status: refuted   # -0.215 [-0.337,-0.098]; -0.174 [-0.280,-0.063]
     experiment: e3-clustering
-    priority: high
   - id: H3
-    statement: "ACORN balanced accuracy: LEVEL+SPARSE > LEVEL (H3a); LEVEL+SPARSE non-inferior to LEVEL+RAW at 0.02 (H3b); GMM posteriors > k-means one-hot (H3c)."
-    status: pending
+    statement: "ACORN balanced accuracy: LEVEL+SPARSE > LEVEL (H3a); non-inferior to LEVEL+RAW at 0.02 (H3b); GMM posteriors > k-means one-hot (H3c)."
+    status: inconclusive   # best 0.487 vs chance 0.333; CIs ~+-0.05 on 404 test households
     experiment: e4-classification
-    priority: high
   - id: H4
-    statement: "Apriori == FP-Growth itemsets, FP-Growth faster (H4a); >= 90% of context->atom rules replicate on test households (H4b); daytime atoms lift >= 1.2 on non-workdays and 16-19h atoms lift >= 1.2 in winter (H4c)."
-    status: pending
+    statement: "Apriori == FP-Growth itemsets, FP-Growth faster (H4a); >= 90% of context->atom rules replicate (H4b); daytime atoms on non-workdays, 16-19h atoms in winter, lift >= 1.2 (H4c)."
+    status: mostly_supported   # H4a identical itemsets but FP-Growth slower; H4b 98.8%; H4c 1.25/1.26
     experiment: e5-association-rules
-    priority: medium
+  - id: H5
+    parent: H2
+    statement: "2012 replication with frozen 2013 models: GMM-tied > k-means (H5a), GMM-full < k-means (H5b), tied flips < 2% at posterior >= 0.9 (H5c)."
+    status: partially_supported   # H5a inconclusive +0.023 [-0.042,0.077]; H5b -0.317 [-0.371,-0.262]; H5c 1.80%
+    experiment: e3c-replication-2012
 
 experiments:
-  proxy_metric: "per experiment, see protocol.md (reconstruction R2, test-retest ARI, balanced accuracy, rule replication)"
-  baseline_value: null
-  best_value: null
-  total_runs: 0
-  trajectory: []
+  proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication"
+  total_runs: 8   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E4, E5
+  trajectory:
+    - {run_id: E2, hypothesis: H1, metric: "test R2 sparse", value: 0.596, baseline: "PCA-6 0.402", delta: "+0.194"}
+    - {run_id: E3, hypothesis: H2, metric: "retest ARI k*=2", value: 0.614, baseline: "k-means 0.829", delta: "-0.215"}
+    - {run_id: E3b, hypothesis: exploratory, metric: "retest ARI mean over k (sparse, test)", value: 0.796, baseline: "k-means 0.743", delta: "+0.053 (GMM tied)"}
+    - {run_id: E3c, hypothesis: H5, metric: "2012 retest ARI mean over k (sparse)", value: 0.746, baseline: "k-means 0.723", delta: "+0.023 (tied), full -0.317"}
+    - {run_id: E4, hypothesis: H3, metric: "ACORN balanced accuracy", value: 0.487, baseline: "LEVEL 0.442", delta: "+0.045 (n.s.)"}
+    - {run_id: E5, hypothesis: H4, metric: "context->atom rule replication", value: 0.988, baseline: "threshold 0.90", delta: "+0.088"}
 
 outer_loop:
-  cycle: 0
-  last_direction: null
-  last_reflection: ""
+  cycle: 1
+  last_direction: conclude
+  last_reflection: >-
+    Positive results are about interpretation and stability (atoms, replicating rules, calibrated
+    GMM-tied posteriors); negatives about beating strong simple baselines on weak structure
+    (full-covariance GMM vs k-means; ACORN accuracy). H2's failure was explained (free covariance,
+    core/halo components) and the explanation replicated on 2012 data. Remaining open questions need
+    data the user excluded (more households, price schedule), so the study concludes with the
+    coursework report.
 
 workspace:
   findings: "findings.md"

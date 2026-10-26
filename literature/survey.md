@@ -30,12 +30,16 @@ Every source below was checked against a primary page (DOI resolver, publisher/J
 - [fraley2002modelbased](fraley2002modelbased.md) (2002): model-based clustering, covariance structures, BIC (abstract-level only; see its notes).
 - [fraley2007bayesian](fraley2007bayesian.md) (2007): MAP/priors against singular covariances.
 - [schwarz1978bic](schwarz1978bic.md) (1978): BIC.
+- [biernacki2000icl](biernacki2000icl.md) (2000): ICL criterion for choosing the number of clusters (used in E3).
+- [hathaway1985constrained](hathaway1985constrained.md) (1985): unconstrained normal-mixture ML is ill-posed; constrained formulation (E3b discussion).
+- [pedregosa2011sklearn](pedregosa2011sklearn.md) (2011): scikit-learn (software used for every model).
 
 ## 6. Inferring household characteristics and privacy
 - [beckel2014revealing](beckel2014revealing.md) (2014): 18 characteristics from 4,232 Irish households, >70% accuracy for many.
 - [viegas2016classification](viegas2016classification.md) (2016): cluster then classify new customers using survey + meter data.
 - [hopf2018enhancing](hopf2018enhancing.md) (2018): 133 features incl. weather, Random Forest, up to 95% accuracy.
 - [molina2010private](molina2010private.md) (2010): meter data leaks household activities (privacy).
+- [beis2018dapf](beis2018dapf.md) (2018): GB rules: half-hourly data only with opt-in consent; marketing use needs explicit consent.
 
 ## 7. Association rule mining
 - [agrawal1994fast](agrawal1994fast.md) (1994): Apriori family.

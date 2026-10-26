@@ -2,41 +2,100 @@
 
 ## Research Question
 
-On half-hourly smart-meter data of ~5,500 London households (Low Carbon London, 2013), does
-describing each day as a sparse non-negative combination of learned "activity atoms" make
-household behaviour mining better than mining raw load curves: GMM segmentation vs k-means,
-classification of the ACORN socio-economic group, and association rules between activities and
-context?
+On half-hourly smart-meter data of London households (Low Carbon London, 2013; 28 of 112 raw
+blocks = 1,346 households after cleaning), does describing each day as a sparse non-negative
+combination of learned "activity atoms" make household behaviour mining better than mining raw load
+curves: GMM segmentation vs k-means, classification of the ACORN socio-economic group, and
+association rules between activities and context?
 
 ## Current Understanding
 
-Bootstrap in progress; no experimental results yet.
+1. **A day of electricity use is a few timed events, and a sparse non-negative dictionary finds them.**
+   With 24 atoms and ~6 active per day, the codes explain 59.6% of the variance of single-day shapes
+   on unseen households, vs 40.2% for PCA with the same number of coefficients and 32.9% for
+   one-centroid vector quantisation (H1a). 22 of the 24 atoms are one sharp event at a given
+   half-hour; one is a daytime plateau, one a night block. Their use follows daylight and work
+   schedules exactly as physics predicts (16:00-19:00 events 1.2-1.4x more frequent in winter,
+   0.7-0.8x in summer; 10:00-16:00 events 1.25x on non-working days), and these context->atom rules
+   replicate on held-out households (98.8%). Atoms are more time-local than PCA components but missed
+   the pre-registered margin by 1e-4 (0.1999 vs 0.20; H1b not met).
+2. **Sparsity is what makes association rules on load curves possible and readable.** Thresholding
+   atom energy shares turns a continuous curve into ~8.7 items per day. Rules such as
+   "mid-afternoon event & winter -> high-use day" (lift 2.44 train / 2.40 test, confidence 0.55) and
+   "night block & winter -> high-use day" (2.17 / 2.06) replicate 100% on test households (H4b, H4c).
+   Apriori and FP-Growth give identical itemsets, but FP-Growth is slower here (5.1 s vs 1.7 s;
+   41 items, max length 3): the textbook speed advantage needs many items or long patterns.
+3. **For segmentation, the GMM covariance matters more than the representation.** The pre-registered
+   H2 (full-covariance GMM on sparse fingerprints more reliable than k-means) was refuted: odd-vs-even-
+   week retest ARI 0.61 vs 0.83 at k* = 2. Exploration (E3b) traced it to the free covariance: with no
+   well-separated groups (silhouette 0.01-0.30), full-covariance components specialise in spread
+   (core/halo; spread ratio up to 31) so boundaries cut through dense regions and the posterior is
+   over-confident (11-13% of >= 0.9-confident assignments flip). The 2012 replication on households-
+   year data never used (H5) confirmed it: full GMM -0.317 ARI vs k-means [-0.371, -0.262]. A tied
+   covariance (shared Mahalanobis metric) is at least as reliable as k-means (+0.023 [-0.042, 0.077]
+   in 2012; positive in 4/4 year x representation checks, not significant) and adds calibrated
+   confidence: assignments with max posterior >= 0.9 (91% of them) flip in 1.8% of cases, the rest in
+   ~55%.
+4. **Segments are habits, not classes.** GMM-tied segmentation reads as one mainstream group (73%)
+   plus small signature-habit groups named by one or two atoms (early risers 06:30, home all day,
+   commuter double peak, lunchtime, 17:30 peak, late evening, night block). The night-block group
+   uses 20.9 kWh/day and none of its 22 households is on the dynamic tariff ([INFERENCE] night-rate
+   storage heating). ACORN mixes barely differ between segments.
+5. **Socio-economic group is only weakly identifiable from electricity use.** Best test balanced
+   accuracy 0.487 (chance 0.333); consumption level alone gives 0.442; timing adds at most a few points
+   and 404 test households cannot resolve that (all H3 sub-hypotheses inconclusive). The tariff group is
+   not identifiable at all (0.45-0.53). Linear models beat trees on ~900 training households.
 
 ## Key Results
 
-None yet.
+| Hypothesis | Result | Verdict |
+|---|---|---|
+| H1a sparse vs PCA-6 / VQ-24 (test R^2) | 0.596 vs 0.402 / 0.329 | supported |
+| H1b locality gap >= 0.20 | 0.1999 | not met |
+| H2a GMM-full-sparse vs k-means-sparse retest ARI (k*=2) | -0.215 [-0.337, -0.098] | refuted |
+| H2b GMM-full-sparse vs GMM-full-raw | -0.174 [-0.280, -0.063] | refuted |
+| H3a LEVEL+SPARSE vs LEVEL (balanced acc.) | logreg +0.045 [-0.010, 0.102]; RF, HGB ~0 | inconclusive |
+| H3b non-inferiority vs LEVEL+RAW (0.02) | met for 1 of 3 models | inconclusive |
+| H3c GMM posteriors vs k-means one-hot | +0.011 / +0.013 / +0.055* | inconclusive |
+| H4a Apriori == FP-Growth itemsets; FP faster | identical; 5.1 s vs 1.7 s | half refuted |
+| H4b context->atom rules replicate | 98.8% (atom->high use: 100%) | supported |
+| H4c daytime atoms on non-workdays; 16-19h atoms in winter | mean lift 1.25 / 1.26 | supported |
+| H5a 2012: GMM-tied vs k-means | +0.023 [-0.042, 0.077] | inconclusive |
+| H5b 2012: GMM-full vs k-means | -0.317 [-0.371, -0.262] | supported |
+| H5c 2012: tied flips at posterior >= 0.9 | 1.80% (< 2%) | supported |
 
 ## Patterns and Insights
 
-None yet.
+- Every positive result is about *interpretation and stability* (atoms that mean something, rules that
+  replicate, posteriors that predict which labels flip); the negative/inconclusive ones are about
+  *beating a strong simple baseline on a weak target* (segment reliability vs k-means, ACORN accuracy).
+- Model flexibility hurts when structure is weak: full covariances (vs tied), trees (vs logistic
+  regression), many segments (BIC keeps decreasing slowly) — all symptoms of a continuum of household
+  behaviour rather than discrete types.
+- Lift comparisons across encodings are confounded by item base rates (atoms 11% vs blocks 33%).
 
 ## Lessons and Constraints
 
-- Raw LCL data (block 0 inspection): energy is a string column with "Null" readings and trailing
-  spaces; ~1 off-grid timestamp per household (seconds != 0); timestamps are GMT (clock-change days
-  still have 48 readings); partial first/last days. The Kaggle `hhblock_dataset` is already pivoted
-  and drops partial days, so it hides the cleaning problem; use `halfhourly_dataset`.
-- Households are ordered by ACORN letter across blocks (Affluent in blocks 0-43, Comfortable 43-74,
-  Adversity 74-110): any block subset must be spread over the range, or use all blocks.
-- Carried over from the earlier image study in this repo: a GMM on sparse codes with sklearn's
-  absolute `reg_covar=1e-6` can collapse onto exact-zero coordinates; check component variances.
-- No Docker; pure Python.
+- Raw LCL stamps are GMT at the end of each half-hour; re-index by local time (Europe/London) or
+  summer behaviour shifts by an hour. Clock-change days must be dropped or handled (23 h / 25 h).
+- Each household has exactly one "Null" reading on an off-grid timestamp (mostly 18 Dec 2012): a
+  back-end event, not consumption.
+- Blocks are sorted by ACORN letter: subsets must stride across blocks; the `file` column leaks labels.
+- Lasso scale on relative shapes: alpha ~1 gives ~6 non-zeros with 24 atoms; alpha 0.05-0.2 gives 10+.
+- sklearn `sparse_encode(lasso_cd)` needs float64 for both X and dictionary; per-batch lasso warnings
+  during `MiniBatchDictionaryLearning` are immaterial (gaps ~1e-5).
+- GMM full covariance on household fingerprints: unreliable, over-confident. Use tied (or spherical).
+- 404 test households give ~+-0.05 CIs on balanced accuracy: effects of a few points are unresolvable.
+- Report window: no Docker; user asked for a data subset (28 blocks) — do not download the rest.
 
 ## Open Questions
 
-- How many atoms / how sparse should a day be to stay interpretable?
-- Does behaviour (shape) add information about ACORN beyond the consumption level?
+- Does timing add to ACORN prediction once the full 5,500 households are used (needs the data the user
+  asked not to download)?
+- Do dynamic-tariff households shift atoms on High/Low price days? (needs the 2013 price schedule,
+  Tariffs.xlsx on the London Datastore, not in the Kaggle mirror).
+- Is a hierarchical model (day-level mixture over atoms -> household mixture) more reliable still?
 
 ## Optimization Trajectory
 
-No runs yet.
+Not an optimisation study: each experiment tests one locked hypothesis (see table above).
