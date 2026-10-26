@@ -30,7 +30,7 @@ def md(df: pd.DataFrame, floatfmt: str = "{:,.3f}") -> str:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    q = json.loads((PROCESSED_DIR / f"{lcl.PREFIX}_quality.json").read_text())
+    q = json.loads((PROCESSED_DIR / f"{lcl.prefix()}_quality.json").read_text())
     kwh, hh, day, info, cal = lcl.load()
     r, total = relative_shapes(kwh)
     tables, summary = [], {}

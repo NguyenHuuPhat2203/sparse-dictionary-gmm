@@ -39,6 +39,23 @@ def atom_label(atom: np.ndarray) -> str:
     return f"{lo // 2:02d}:{30 * (lo % 2):02d}-{(hi + 1) // 2:02d}:{30 * ((hi + 1) % 2):02d}"
 
 
+def plot_atoms(atoms: np.ndarray, cat: pd.DataFrame, alpha: float) -> None:
+    """Atom catalogue figure: shape, peak time and share of days on which the atom is active."""
+    k = len(atoms)
+    ncol = 8
+    nrow = int(np.ceil(k / ncol))
+    fig, axes = plt.subplots(nrow, ncol, figsize=(2.1 * ncol, 1.7 * nrow), sharex=True)
+    for i, ax in enumerate(axes.flat):
+        if i >= k:
+            ax.axis("off")
+            continue
+        ax.fill_between(HOURS, atoms[i], color="tab:blue", alpha=0.7)
+        ax.set_title(f"A{i:02d} đỉnh {cat.peak_time[i]}\n{100 * cat.active_days_share[i]:.0f}% ngày", fontsize=7)
+        ax.set_xticks([0, 6, 12, 18, 24]); ax.tick_params(labelsize=6); ax.set_yticks([])
+    fig.suptitle(f"{k} atom hoạt động (từ điển thưa không âm, alpha={alpha:g})", fontsize=10)
+    fig.tight_layout(); fig.savefig(OUT / "atoms.png", dpi=150); plt.close(fig)
+
+
 def main(k: int, alpha: float, seed: int = 42) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     kwh, hh, day, info, cal = lcl.load()
@@ -98,18 +115,7 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
     })
     cat.to_csv(OUT / "e2_atoms.csv", index=False)
 
-    ncol = 8
-    nrow = int(np.ceil(k / ncol))
-    fig, axes = plt.subplots(nrow, ncol, figsize=(2.1 * ncol, 1.7 * nrow), sharex=True)
-    for i, ax in enumerate(axes.flat):
-        if i >= k:
-            ax.axis("off")
-            continue
-        ax.fill_between(HOURS, atoms[i], color="tab:blue", alpha=0.7)
-        ax.set_title(f"A{i:02d} {cat.window[i]}\n{100 * cat.active_days_share[i]:.0f}% ngày", fontsize=7)
-        ax.set_xticks([0, 6, 12, 18, 24]); ax.tick_params(labelsize=6); ax.set_yticks([])
-    fig.suptitle(f"{k} atom hoạt động (từ điển thưa không âm, alpha={alpha})", fontsize=10)
-    fig.tight_layout(); fig.savefig(OUT / "atoms.png", dpi=150); plt.close(fig)
+    plot_atoms(atoms, cat, alpha)
 
     fig, axes = plt.subplots(1, 6, figsize=(13, 1.9), sharex=True)
     for i, ax in enumerate(axes):
@@ -141,7 +147,12 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
 
 if __name__ == "__main__":
     p = argparse.ArgumentParser()
-    p.add_argument("--atoms", type=int, required=True)
-    p.add_argument("--alpha", type=float, required=True)
+    p.add_argument("--atoms", type=int)
+    p.add_argument("--alpha", type=float)
+    p.add_argument("--replot", action="store_true", help="only redraw atoms.png from the cached dictionary")
     a = p.parse_args()
-    main(a.atoms, a.alpha)
+    if a.replot:
+        sd = np.load(PROCESSED_DIR / "sd_codes.npz")
+        plot_atoms(sd["atoms"], pd.read_csv(OUT / "e2_atoms.csv", dtype={"peak_time": str}), float(sd["alpha"]))
+    else:
+        main(a.atoms, a.alpha)

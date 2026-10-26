@@ -26,7 +26,7 @@ DATASET = "jeanmidev/smart-meters-in-london"
 # Blocks are sorted by ACORN letter, so a stride keeps every socio-economic group in proportion.
 BLOCKS = range(0, 112, 4)
 SLOTS = 48
-START, END = pd.Timestamp("2013-01-01"), pd.Timestamp("2014-01-01")  # study window [START, END)
+SPLIT_YEAR = 2013  # main study year; households are split train/test once, on this year
 MAX_KWH_HH = 10.0  # 20 kW for a whole half-hour exceeds a domestic supply: meter error
 MAX_GAP_SLOTS = 4  # a day missing more than 2 h is dropped; shorter gaps are interpolated
 MIN_DAY_KWH = 0.1  # below this the home is vacant or the meter is off; the shape is undefined
@@ -34,8 +34,18 @@ MIN_DAYS = 180  # a household needs half of the study year
 GROUPS = ("Affluent", "Comfortable", "Adversity")  # ACORN-U / missing ACORN are dropped
 WEATHER = ["temperatureMax", "temperatureMin", "apparentTemperatureMax", "apparentTemperatureMin",
            "dewPoint", "humidity", "cloudCover", "windSpeed", "pressure", "visibility", "uvIndex"]
-PREFIX = "lcl2013"
-CLOCK_CHANGES = (pd.Timestamp("2013-03-31"), pd.Timestamp("2013-10-27"))
+
+
+def window(year: int) -> tuple[pd.Timestamp, pd.Timestamp, tuple[pd.Timestamp, ...]]:
+    """Local-time window [start, end) of a calendar year and its clock-change days (23 h / 25 h)."""
+    start, end = pd.Timestamp(f"{year}-01-01"), pd.Timestamp(f"{year + 1}-01-01")
+    midnights = pd.date_range(start, end, tz="Europe/London")
+    offsets = np.array([m.utcoffset() for m in midnights])
+    return start, end, tuple(midnights[:-1][offsets[1:] != offsets[:-1]].tz_localize(None))
+
+
+def prefix(year: int = SPLIT_YEAR) -> str:
+    return f"lcl{year}"
 
 
 def fetch(path: str) -> str:
@@ -43,8 +53,9 @@ def fetch(path: str) -> str:
     return kagglehub.dataset_download(DATASET, path=path)
 
 
-def _clean_block(b: int, counts: dict) -> tuple[list[str], np.ndarray, np.ndarray]:
+def _clean_block(b: int, counts: dict, year: int = SPLIT_YEAR) -> tuple[list[str], np.ndarray, np.ndarray]:
     """Rows of one raw block -> cleaned household-day matrix inside the study window."""
+    start, end, clock_changes = window(year)
     df = pd.read_csv(fetch(f"halfhourly_dataset/halfhourly_dataset/block_{b}.csv"), dtype=str)
     energy = df["energy(kWh/hh)"].str.strip()
     t = pd.to_datetime(df["tstp"].str.slice(0, 19), format="%Y-%m-%d %H:%M:%S")
@@ -60,12 +71,12 @@ def _clean_block(b: int, counts: dict) -> tuple[list[str], np.ndarray, np.ndarra
     counts["raw_households"] += df["LCLid"].nunique()
 
     local = (t - pd.Timedelta(minutes=30)).dt.tz_localize("UTC").dt.tz_convert("Europe/London").dt.tz_localize(None)
-    keep = ~off_grid & ~dup & (local >= START) & (local < END)
-    clock = keep & local.dt.normalize().isin(CLOCK_CHANGES)
+    keep = ~off_grid & ~dup & (local >= start) & (local < end)
+    clock = keep & local.dt.normalize().isin(clock_changes)
     counts["days_dropped_clock_change"] += pd.MultiIndex.from_arrays([df["LCLid"][clock], local.dt.normalize()[clock]]).nunique()
     keep &= ~clock
     ids, t, kwh = df["LCLid"][keep], local[keep], kwh[keep].mask(implausible[keep])
-    day = (t - START).dt.days.to_numpy()
+    day = (t - start).dt.days.to_numpy()
     slot = (t.dt.hour * 2 + t.dt.minute // 30).to_numpy()
     key = pd.MultiIndex.from_arrays([ids.to_numpy(), day])
     rows, uniq = pd.factorize(key)
@@ -78,7 +89,7 @@ def _clean_block(b: int, counts: dict) -> tuple[list[str], np.ndarray, np.ndarra
     missing = np.isnan(x).sum(axis=1)
     counts["missing_hist"] = (np.asarray(counts["missing_hist"]) + np.bincount(missing, minlength=SLOTS + 1)).tolist()
     span = pd.Series(days).groupby(hh).agg(["min", "max", "size"])  # whole days without any reading
-    dropped_in_span = sum((span["min"] <= c) & (span["max"] >= c) for c in ((d - START).days for d in CLOCK_CHANGES))
+    dropped_in_span = sum((span["min"] <= c) & (span["max"] >= c) for c in ((d - start).days for d in clock_changes))
     counts["days_absent"] += int((span["max"] - span["min"] + 1 - span["size"] - dropped_in_span).sum())
     counts["days_interpolated"] += int(((missing > 0) & (missing <= MAX_GAP_SLOTS)).sum())
     counts["slots_interpolated"] += int(missing[missing <= MAX_GAP_SLOTS].sum())
@@ -95,9 +106,10 @@ def _clean_block(b: int, counts: dict) -> tuple[list[str], np.ndarray, np.ndarra
     return list(hh[ok]), days[ok].astype(np.int16), x[ok]
 
 
-def _calendar() -> pd.DataFrame:
+def _calendar(year: int = SPLIT_YEAR) -> pd.DataFrame:
     """One row per study day: calendar flags and raw weather candidates (selection happens in E1)."""
-    dates = pd.date_range(START, END, inclusive="left")
+    start, end, _ = window(year)
+    dates = pd.date_range(start, end, inclusive="left")
     cal = pd.DataFrame({"date": dates, "dow": dates.dayofweek})
     holidays = pd.to_datetime(pd.read_csv(fetch("uk_bank_holidays.csv"))["Bank holidays"])
     cal["holiday"] = cal["date"].isin(holidays)
@@ -116,8 +128,12 @@ def _calendar() -> pd.DataFrame:
     return cal
 
 
-def prepare(seed: int = 42) -> dict:
-    """Clean every raw block, keep 2013, split households 70/30 (stratified), write data/processed."""
+def prepare(seed: int = 42, year: int = SPLIT_YEAR) -> dict:
+    """Clean every raw block for one local calendar year and write data/processed.
+
+    The main year is split 70/30 by household (stratified by ACORN group x tariff); another year
+    keeps the households of the main year's sample with their split (replication data).
+    """
     counts = {k: 0 for k in (
         "raw_rows", "raw_null", "raw_off_grid", "raw_duplicates", "raw_implausible", "raw_households",
         "days_dropped_clock_change", "window_household_days", "days_absent", "days_interpolated",
@@ -125,7 +141,7 @@ def prepare(seed: int = 42) -> dict:
     counts["missing_hist"] = [0] * (SLOTS + 1)  # household-days by number of missing half-hours
     ids, days, xs = [], [], []
     for b in BLOCKS:
-        hh, d, x = _clean_block(b, counts)
+        hh, d, x = _clean_block(b, counts, year)
         ids += hh
         days.append(d)
         xs.append(x)
@@ -142,9 +158,14 @@ def prepare(seed: int = 42) -> dict:
     keep = (info["n_days"] >= MIN_DAYS) & info["acorn_group"].isin(GROUPS)
     counts["households_dropped_unknown_acorn"] = int(((info["n_days"] >= MIN_DAYS) & ~info["acorn_group"].isin(GROUPS)).sum())
     info = info[keep].reset_index(drop=True)
-    strata = info["acorn_group"] + "_" + info["tariff"]
-    train, _ = train_test_split(info.index, test_size=0.3, stratify=strata, random_state=seed)
-    info["split"] = np.where(info.index.isin(train), "train", "test")
+    if year == SPLIT_YEAR:
+        strata = info["acorn_group"] + "_" + info["tariff"]
+        train, _ = train_test_split(info.index, test_size=0.3, stratify=strata, random_state=seed)
+        info["split"] = np.where(info.index.isin(train), "train", "test")
+    else:
+        split = pd.read_csv(PROCESSED_DIR / f"{prefix()}_households.csv").set_index("LCLid")["split"]
+        info = info[info["LCLid"].isin(split.index)].reset_index(drop=True)
+        info["split"] = info["LCLid"].map(split)
 
     index = pd.Series(info.index, index=info["LCLid"])
     rows = np.isin(ids, info["LCLid"])
@@ -155,16 +176,16 @@ def prepare(seed: int = 42) -> dict:
     counts["final_days"] = int(rows.sum())
 
     PROCESSED_DIR.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(PROCESSED_DIR / f"{PREFIX}_days.npz", kwh=x[rows][order], household=hh_idx[order], day=days[rows][order])
-    info.to_csv(PROCESSED_DIR / f"{PREFIX}_households.csv", index=False)
-    _calendar().to_csv(PROCESSED_DIR / f"{PREFIX}_calendar.csv", index=False)
-    (PROCESSED_DIR / f"{PREFIX}_quality.json").write_text(json.dumps(counts, indent=2))
+    np.savez_compressed(PROCESSED_DIR / f"{prefix(year)}_days.npz", kwh=x[rows][order], household=hh_idx[order], day=days[rows][order])
+    info.to_csv(PROCESSED_DIR / f"{prefix(year)}_households.csv", index=False)
+    _calendar(year).to_csv(PROCESSED_DIR / f"{prefix(year)}_calendar.csv", index=False)
+    (PROCESSED_DIR / f"{prefix(year)}_quality.json").write_text(json.dumps(counts, indent=2))
     return counts
 
 
-def load() -> tuple[np.ndarray, np.ndarray, np.ndarray, pd.DataFrame, pd.DataFrame]:
+def load(year: int = SPLIT_YEAR) -> tuple[np.ndarray, np.ndarray, np.ndarray, pd.DataFrame, pd.DataFrame]:
     """kwh (n_days, 48), household row index, day-of-year index, households table, calendar."""
-    z = np.load(PROCESSED_DIR / f"{PREFIX}_days.npz")
-    info = pd.read_csv(PROCESSED_DIR / f"{PREFIX}_households.csv")
-    cal = pd.read_csv(PROCESSED_DIR / f"{PREFIX}_calendar.csv", parse_dates=["date"])
+    z = np.load(PROCESSED_DIR / f"{prefix(year)}_days.npz")
+    info = pd.read_csv(PROCESSED_DIR / f"{prefix(year)}_households.csv")
+    cal = pd.read_csv(PROCESSED_DIR / f"{prefix(year)}_calendar.csv", parse_dates=["date"])
     return z["kwh"], z["household"], z["day"], info, cal

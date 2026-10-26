@@ -13,13 +13,14 @@ def main(argv: list[str] | None = None) -> None:
     logging.getLogger("sparse_dictionary_gmm").setLevel(logging.INFO)
     parser = argparse.ArgumentParser(prog="sdgmm", description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    prep = commands.add_parser("prepare", help="download raw half-hourly blocks, clean 2013, split households")
+    prep = commands.add_parser("prepare", help="clean one local calendar year of the raw blocks, split households")
     prep.add_argument("--seed", type=int, default=42, help="seed of the stratified 70/30 household split")
+    prep.add_argument("--year", type=int, default=2013, help="2013: main study year (split here); other years reuse its split")
     args = parser.parse_args(argv)
     apply_ram_limit_from_env()
     from sparse_dictionary_gmm.lcl import prepare
 
-    print(json.dumps(prepare(args.seed), indent=2))
+    print(json.dumps(prepare(args.seed, args.year), indent=2))
 
 
 if __name__ == "__main__":

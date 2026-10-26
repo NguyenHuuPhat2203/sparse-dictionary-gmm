@@ -1,0 +1,80 @@
+{
+  "paired_bootstrap_balanced_acc": {
+    "LEVEL+SPARSE - LEVEL | logreg": {
+      "diff": 0.04506070799859446,
+      "ci_lo": -0.010222492720890054,
+      "ci_hi": 0.10226500468620102
+    },
+    "LEVEL+SPARSE - LEVEL | random_forest": {
+      "diff": 0.0005858193965347924,
+      "ci_lo": -0.05425297188460394,
+      "ci_hi": 0.05116270526879925
+    },
+    "LEVEL+SPARSE - LEVEL | hist_gb": {
+      "diff": -0.017348557089505057,
+      "ci_lo": -0.07940761413682147,
+      "ci_hi": 0.042461978158862754
+    },
+    "LEVEL+SPARSE - LEVEL+RAW | logreg": {
+      "diff": 0.030059202564354237,
+      "ci_lo": -0.011940290607724098,
+      "ci_hi": 0.0703563987272768
+    },
+    "LEVEL+SPARSE - LEVEL+RAW | random_forest": {
+      "diff": 0.001370406433697624,
+      "ci_lo": -0.04193835409980528,
+      "ci_hi": 0.04220996753856092
+    },
+    "LEVEL+SPARSE - LEVEL+RAW | hist_gb": {
+      "diff": -0.023262523409712133,
+      "ci_lo": -0.0739902842864169,
+      "ci_hi": 0.02577065639640576
+    },
+    "LEVEL+RAW - LEVEL | logreg": {
+      "diff": 0.015001505434240225,
+      "ci_lo": -0.03731024558193529,
+      "ci_hi": 0.07329101663665111
+    },
+    "LEVEL+RAW - LEVEL | random_forest": {
+      "diff": -0.0007845870371628316,
+      "ci_lo": -0.05105150985502016,
+      "ci_hi": 0.05264335897989733
+    },
+    "LEVEL+RAW - LEVEL | hist_gb": {
+      "diff": 0.005913966320207076,
+      "ci_lo": -0.05538049072585596,
+      "ci_hi": 0.06700828406401745
+    },
+    "LEVEL+SEG_GMM - LEVEL+SEG_KM | logreg": {
+      "diff": 0.010813546727588552,
+      "ci_lo": -0.027098058047585152,
+      "ci_hi": 0.04914297350769392
+    },
+    "LEVEL+SEG_GMM - LEVEL+SEG_KM | random_forest": {
+      "diff": 0.012501394308871427,
+      "ci_lo": -0.02911744997594767,
+      "ci_hi": 0.05371990869068059
+    },
+    "LEVEL+SEG_GMM - LEVEL+SEG_KM | hist_gb": {
+      "diff": 0.05464013412202989,
+      "ci_lo": 0.012133350188364556,
+      "ci_hi": 0.09747176621226872
+    },
+    "LEVEL+SEG_GMM - LEVEL | logreg": {
+      "diff": 0.002430500517047518,
+      "ci_lo": -0.036957177665193366,
+      "ci_hi": 0.04218828178905835
+    },
+    "LEVEL+SEG_GMM - LEVEL | random_forest": {
+      "diff": -0.001952871102120446,
+      "ci_lo": -0.03923826993870841,
+      "ci_hi": 0.03527623669479705
+    },
+    "LEVEL+SEG_GMM - LEVEL | hist_gb": {
+      "diff": 0.040506664586735186,
+      "ci_lo": -0.003476171185170267,
+      "ci_hi": 0.08427115022447636
+    }
+  },
+  "best_level_sparse_model": "logreg"
+}
