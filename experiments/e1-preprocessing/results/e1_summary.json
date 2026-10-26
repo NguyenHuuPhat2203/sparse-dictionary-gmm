@@ -1,0 +1,13 @@
+{
+  "missing_share_of_days_with_any_gap": 0.006275182625217021,
+  "weather_kept": [
+    "apparentTemperatureMax",
+    "dewPoint",
+    "daylight_h",
+    "humidity",
+    "cloudCover",
+    "visibility"
+  ],
+  "final_households": 1346,
+  "final_days": 481087
+}

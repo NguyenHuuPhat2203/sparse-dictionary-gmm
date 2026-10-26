@@ -1,0 +1,78 @@
+# Research State — central tracking (updated after every experiment / reflection)
+
+project:
+  title: "Hoạt động thưa, phân khúc hỗn hợp: khai phá hành vi dùng điện hộ gia đình London bằng học từ điển thưa và GMM"
+  question: >-
+    On half-hourly smart-meter data of ~5,500 London households (Low Carbon London, 2013),
+    does describing each day as a sparse non-negative combination of learned "activity atoms"
+    make household behaviour mining better than mining raw load curves: (a) GMM segmentation vs
+    k-means, (b) classifying the socio-economic ACORN group, (c) association rules between
+    activities and context (season, temperature, day type)?
+  status: active
+  started: "2026-10-26"
+  domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
+  deliverable: >-
+    Data Mining coursework report (Vietnamese) covering the five graded requirements:
+    (1) problem/data/objective, (2) preprocessing with statistics/figures, (3) >=2 DM techniques
+    applied and compared, (4) analysis + limitations + future work, (5) >=3 real-world constraints
+    not visible in the data.
+  constraints:
+    - "No Docker. Pure Python (.venv, Python 3.12), CPU-first; 16 GB RAM machine with little free RAM -> process per block, float32."
+    - "Image SD-GMM (CIFAR-10/EuroSAT) and PII-redact log triage are out of scope (user: wrong / mistaken); kept only in the pre-rewrite backup (.git/pre-rewrite-backup.bundle)."
+  continuity: >-
+    The omp harness has no /loop or cron. Research runs inside the session; these state files
+    are the memory between sessions.
+
+data:
+  source: "UK Power Networks Low Carbon London smart meters via Kaggle jeanmidev/smart-meters-in-london (v21)"
+  raw: "data/raw/kaggle: halfhourly_dataset blocks 0,4,...,108 only (28 of 112, ~25% of households; user asked for a subset), informations_households.csv, weather_daily_darksky.csv, uk_bank_holidays.csv"
+  processed: "data/processed/lcl2013_{days.npz,households.csv,calendar.csv,quality.json} via `python -m sparse_dictionary_gmm prepare`"
+  split: "households 70/30 train/test, stratified by ACORN group x tariff, seed 42; everything is fitted on train households"
+
+literature:
+  key_papers: []        # filled from literature/survey.md
+  open_problems: []
+  evidence_gaps: []
+
+hypotheses:            # locked in experiments/*/protocol.md before any confirmatory result
+  - id: H1
+    statement: "Non-negative sparse atoms reconstruct test-day shapes better than PCA with the same nnz and VQ with K centroids (H1a), and are more time-local than PCA components by >= 0.20 (H1b)."
+    status: pending
+    experiment: e2-dictionary
+    priority: high
+  - id: H2
+    statement: "At k* (ICL of GMM-SPARSE), odd-vs-even-week retest ARI of GMM on sparse fingerprints beats k-means on sparse (H2a, primary) and GMM on raw shapes (H2b)."
+    status: pending
+    experiment: e3-clustering
+    priority: high
+  - id: H3
+    statement: "ACORN balanced accuracy: LEVEL+SPARSE > LEVEL (H3a); LEVEL+SPARSE non-inferior to LEVEL+RAW at 0.02 (H3b); GMM posteriors > k-means one-hot (H3c)."
+    status: pending
+    experiment: e4-classification
+    priority: high
+  - id: H4
+    statement: "Apriori == FP-Growth itemsets, FP-Growth faster (H4a); >= 90% of context->atom rules replicate on test households (H4b); daytime atoms lift >= 1.2 on non-workdays and 16-19h atoms lift >= 1.2 in winter (H4c)."
+    status: pending
+    experiment: e5-association-rules
+    priority: medium
+
+experiments:
+  proxy_metric: "per experiment, see protocol.md (reconstruction R2, test-retest ARI, balanced accuracy, rule replication)"
+  baseline_value: null
+  best_value: null
+  total_runs: 0
+  trajectory: []
+
+outer_loop:
+  cycle: 0
+  last_direction: null
+  last_reflection: ""
+
+workspace:
+  findings: "findings.md"
+  log: "research-log.md"
+  literature_dir: "literature/"
+  experiments_dir: "experiments/"
+  to_human_dir: "to_human/"
+  paper_dir: "latex/"
+  code: "src/sparse_dictionary_gmm/"

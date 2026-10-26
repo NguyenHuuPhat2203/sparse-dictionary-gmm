@@ -1,0 +1,13 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+.env
+data/
+artifacts/**/*.npz
+artifacts/**/*.pt
+artifacts/**/*.joblib
+latex/*.aux
+latex/*.log
+latex/*.out
