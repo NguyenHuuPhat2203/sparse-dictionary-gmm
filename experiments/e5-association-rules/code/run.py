@@ -24,6 +24,7 @@ TAU = 0.10
 MIN_SUPPORT = 0.01
 MAX_LEN = 3
 MIN_LIFT = 1.2
+HIGH_USE, LOW_USE = 1.25, 0.8  # day kWh relative to the household's median day
 CONTEXT = ("day", "season", "temp", "acorn", "tariff")
 
 
@@ -45,7 +46,7 @@ def build_items() -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray, p
         "temp": temp_lab[day],
         "acorn": info["acorn_group"].to_numpy()[hh],
         "tariff": info["tariff"].to_numpy()[hh],
-        "use": np.where(ratio > 1.25, "High", np.where(ratio < 0.8, "Low", "Normal")),
+        "use": np.where(ratio > HIGH_USE, "High", np.where(ratio < LOW_USE, "Low", "Normal")),
     }
     base = pd.DataFrame({f"{k}={v}": lab == v for k, lab in ctx.items() for v in np.unique(lab)})
     atom_items = pd.DataFrame(shares >= TAU, columns=[f"A{i:02d}" for i in range(len(atoms))])

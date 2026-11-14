@@ -1,16 +1,13 @@
-import collections
-
 import numpy as np
 import pandas as pd
 
 from sparse_dictionary_gmm import lcl
 
 
-def _block(tmp_path, readings: dict[pd.Timestamp, str]) -> str:
-    path = tmp_path / "block.csv"
-    pd.DataFrame({"LCLid": "MAC1", "tstp": [f"{t:%Y-%m-%d %H:%M:%S}.0000000" for t in readings],
-                  "energy(kWh/hh)": list(readings.values())}).to_csv(path, index=False)
-    return str(path)
+def _raw(readings: dict[pd.Timestamp, str]) -> pd.DataFrame:
+    """Raw rows as read from a block file (all strings, energy with a trailing space)."""
+    return pd.DataFrame({"LCLid": "MAC1", "tstp": [f"{t:%Y-%m-%d %H:%M:%S}.0000000" for t in readings],
+                         "energy(kWh/hh)": list(readings.values())})
 
 
 def _day(local_day: str, values) -> dict[pd.Timestamp, str]:
@@ -21,7 +18,7 @@ def _day(local_day: str, values) -> dict[pd.Timestamp, str]:
     return {t: f"{v} " for t, v in zip(ends, values)}
 
 
-def test_slots_follow_local_clock_and_gaps_are_handled(tmp_path, monkeypatch):
+def test_slots_follow_local_clock_and_gaps_are_handled():
     summer = np.arange(1, 49) / 10  # value encodes the local slot
     winter = 0.5 + 0.01 * np.arange(48)  # linear, so interpolating slot 10 restores it exactly
     winter_raw = [*winter[:10], "Null", *winter[11:]]  # one missing half-hour: interpolated
@@ -30,10 +27,9 @@ def test_slots_follow_local_clock_and_gaps_are_handled(tmp_path, monkeypatch):
         del gappy[t]
     readings = {**_day("2013-01-02", winter_raw), **_day("2013-07-02", summer), **gappy,
                 **_day("2013-03-31", np.ones(46))}  # clock-change day (23 h): dropped
-    monkeypatch.setattr(lcl, "fetch", lambda path: _block(tmp_path, readings))
-    counts = collections.defaultdict(int, missing_hist=[0] * 49)
+    counts = lcl.new_counts()
 
-    _, days, x = lcl._clean_block(0, counts)
+    _, days, x = lcl.clean_frame(_raw(readings), counts)
 
     by_day = dict(zip(days.tolist(), x))
     assert sorted(by_day) == [1, 182]  # 2 Jan and 2 Jul 2013

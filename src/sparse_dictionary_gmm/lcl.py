@@ -34,6 +34,8 @@ MIN_DAYS = 180  # a household needs half of the study year
 GROUPS = ("Affluent", "Comfortable", "Adversity")  # ACORN-U / missing ACORN are dropped
 WEATHER = ["temperatureMax", "temperatureMin", "apparentTemperatureMax", "apparentTemperatureMin",
            "dewPoint", "humidity", "cloudCover", "windSpeed", "pressure", "visibility", "uvIndex"]
+SEASONS = {12: "Winter", 1: "Winter", 2: "Winter", 3: "Spring", 4: "Spring", 5: "Spring",
+           6: "Summer", 7: "Summer", 8: "Summer", 9: "Autumn", 10: "Autumn", 11: "Autumn"}
 
 
 def window(year: int) -> tuple[pd.Timestamp, pd.Timestamp, tuple[pd.Timestamp, ...]]:
@@ -53,10 +55,20 @@ def fetch(path: str) -> str:
     return kagglehub.dataset_download(DATASET, path=path)
 
 
-def _clean_block(b: int, counts: dict, year: int = SPLIT_YEAR) -> tuple[list[str], np.ndarray, np.ndarray]:
-    """Rows of one raw block -> cleaned household-day matrix inside the study window."""
+def new_counts() -> dict:
+    """Zeroed counters of what each cleaning step removes (filled by clean_frame)."""
+    counts = {k: 0 for k in (
+        "raw_rows", "raw_null", "raw_off_grid", "raw_duplicates", "raw_implausible", "raw_households",
+        "days_dropped_clock_change", "window_household_days", "days_absent", "days_interpolated",
+        "slots_interpolated", "days_dropped_missing", "days_dropped_near_zero", "days_dropped_constant")}
+    counts["missing_hist"] = [0] * (SLOTS + 1)  # household-days by number of missing half-hours
+    return counts
+
+
+def clean_frame(df: pd.DataFrame, counts: dict, year: int = SPLIT_YEAR) -> tuple[list[str], np.ndarray, np.ndarray]:
+    """Raw rows (columns LCLid, tstp, energy(kWh/hh), read as strings) -> cleaned household-day matrix
+    inside the local-time window of `year`: household ids, day-of-year index, kWh (n, 48)."""
     start, end, clock_changes = window(year)
-    df = pd.read_csv(fetch(f"halfhourly_dataset/halfhourly_dataset/block_{b}.csv"), dtype=str)
     energy = df["energy(kWh/hh)"].str.strip()
     t = pd.to_datetime(df["tstp"].str.slice(0, 19), format="%Y-%m-%d %H:%M:%S")
     kwh = pd.to_numeric(energy, errors="coerce")
@@ -114,9 +126,7 @@ def _calendar(year: int = SPLIT_YEAR) -> pd.DataFrame:
     holidays = pd.to_datetime(pd.read_csv(fetch("uk_bank_holidays.csv"))["Bank holidays"])
     cal["holiday"] = cal["date"].isin(holidays)
     cal["workday"] = (cal["dow"] < 5) & ~cal["holiday"]
-    cal["season"] = cal["date"].dt.month.map(
-        {12: "Winter", 1: "Winter", 2: "Winter", 3: "Spring", 4: "Spring", 5: "Spring",
-         6: "Summer", 7: "Summer", 8: "Summer", 9: "Autumn", 10: "Autumn", 11: "Autumn"})
+    cal["season"] = cal["date"].dt.month.map(SEASONS)
     w = pd.read_csv(fetch("weather_daily_darksky.csv"))
     w["date"] = pd.to_datetime(w["time"]).dt.normalize()
     w["daylight_h"] = (pd.to_datetime(w["sunsetTime"]) - pd.to_datetime(w["sunriseTime"])).dt.total_seconds() / 3600
@@ -134,14 +144,11 @@ def prepare(seed: int = 42, year: int = SPLIT_YEAR) -> dict:
     The main year is split 70/30 by household (stratified by ACORN group x tariff); another year
     keeps the households of the main year's sample with their split (replication data).
     """
-    counts = {k: 0 for k in (
-        "raw_rows", "raw_null", "raw_off_grid", "raw_duplicates", "raw_implausible", "raw_households",
-        "days_dropped_clock_change", "window_household_days", "days_absent", "days_interpolated",
-        "slots_interpolated", "days_dropped_missing", "days_dropped_near_zero", "days_dropped_constant")}
-    counts["missing_hist"] = [0] * (SLOTS + 1)  # household-days by number of missing half-hours
+    counts = new_counts()
     ids, days, xs = [], [], []
     for b in BLOCKS:
-        hh, d, x = _clean_block(b, counts, year)
+        hh, d, x = clean_frame(pd.read_csv(fetch(f"halfhourly_dataset/halfhourly_dataset/block_{b}.csv"), dtype=str),
+                               counts, year)
         ids += hh
         days.append(d)
         xs.append(x)
