@@ -47,9 +47,10 @@ association rules between activities and context?
    uses 20.9 kWh/day and none of its 22 households is on the dynamic tariff ([INFERENCE] night-rate
    storage heating). ACORN mixes barely differ between segments.
 5. **Socio-economic group is only weakly identifiable from electricity use.** Best test balanced
-   accuracy 0.487 (chance 0.333); consumption level alone gives 0.442; timing adds at most a few points
-   and 404 test households cannot resolve that (all H3 sub-hypotheses inconclusive). The tariff group is
-   not identifiable at all (0.45-0.53). Linear models beat trees on ~900 training households.
+   accuracy 0.487 (chance 0.333; test AUC 0.632, chance 0.5); consumption level alone gives 0.442; timing adds
+   at most a few points and 404 test households cannot resolve that (all H3 sub-hypotheses inconclusive). The
+   tariff group is not identifiable at all (balanced accuracy 0.45-0.53, AUC 0.46-0.54). Linear models beat
+   trees on ~900 training households.
 
 ## Key Results
 

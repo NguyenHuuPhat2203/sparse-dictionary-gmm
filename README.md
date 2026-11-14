@@ -16,12 +16,12 @@ On that representation:
 | Classification | E4: predicting the ACORN group (Affluent / Comfortable / Adversity) | logistic regression, random forest, gradient boosting; 6 feature sets |
 | Association rules | E5: rules between atoms, consumption level and context (day type, season, temperature) | Apriori vs FP-Growth; atoms vs 3-hour blocks |
 
-E1 is the preprocessing (missing values, noise, normalisation, attribute selection). Hypotheses and decision
+E1 is the preprocessing (missing values, noise, outliers, normalisation, attribute selection). Hypotheses and decision
 rules were locked (git commit) before running, in `experiments/*/protocol.md`; results and interpretation are in
 `experiments/*/analysis.md`; the synthesis is in `findings.md`.
 
-Course report: `latex/Data-Mining-Report.pdf` (Vietnamese, following the five assignment requirements) and its
-English version `latex/Data-Mining-Report-EN.pdf`.
+Course report: `latex/Data-Mining-Report.pdf` (Vietnamese, following the course rubric) and its English version
+`latex/Data-Mining-Report-EN.pdf`. Demo application: `app/` (see [Demo](#demo)).
 
 ## Main results
 
@@ -30,7 +30,7 @@ English version `latex/Data-Mining-Report-EN.pdf`.
 | Representation (E2) | ~6 atoms per day explain 59.6% of the shape variance of test-household days; PCA with the same number of coefficients 40.2%, VQ 32.9% |
 | Clustering (E3-E3c) | the full-covariance GMM is the least reliable (odd/even-week ARI 0.61 vs 0.83 for k-means; 2012 difference -0.32); the tied GMM at least matches k-means, and its assignments with posterior >= 0.9 change in only 1.8% of cases |
 | Compute cost (E3e) | household-level fits take under 1 s; on 336,182 days one GMM-full iteration costs 52-72 times a k-means iteration |
-| Classification (E4) | ACORN is only weakly predictable: 0.487 balanced accuracy (chance 0.333; consumption level alone 0.442) |
+| Classification (E4) | ACORN is only weakly predictable: 0.487 balanced accuracy, AUC 0.632 (chance 0.333 / 0.5; consumption level alone 0.442) |
 | Association rules (E5) | 98.8-100% of the rules replicate on test households, e.g. "15:00 event + winter -> high-use day" (lift 2.4); Apriori and FP-Growth find the same frequent itemsets |
 
 ## Setup
@@ -39,7 +39,7 @@ Python 3.12, CPU only, no Docker.
 
 ```bash
 py -3.12 -m venv .venv
-.venv/Scripts/python -m pip install -e ".[dev]"
+.venv/Scripts/python -m pip install -r requirements.txt   # pinned versions; installs this package too
 ```
 
 `.env` (template `.env.example`): `KAGGLEHUB_CACHE=data/raw/kaggle`, `SDGMM_MAX_RAM_GB` (RAM cap per process,
@@ -60,12 +60,27 @@ Windows only).
 .venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # time and memory: k-means vs GMM (~36 min)
 .venv/Scripts/python experiments/e4-classification/code/run.py
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
+.venv/Scripts/python app/export_model.py                         # demo model + sample households -> app/
 .venv/Scripts/python latex/build.py                                # both reports (needs XeLaTeX, BibTeX)
 ```
 
 The order matters: E3-E5 use `data/processed/sd_codes.npz` from E2, and E4 uses `segments.npz` from E3.
 With `--replot`, the E2, E3, E3b, E3c, E3e and E4 scripts only redraw their figures from the saved results
 (E2: the atom and reconstruction figures).
+
+## Demo
+
+```bash
+.venv/Scripts/streamlit run app/streamlit_app.py
+```
+
+Input: a CSV in the Low Carbon London format (`LCLid`, `tstp`, `energy(kWh/hh)`), e.g. one half-hourly block of the
+Kaggle dataset or a file in `app/samples/` (three test households, never used for fitting). The app cleans the
+readings exactly as `prepare` does, codes every day with the 24 atoms, and shows the household's segment (tied GMM,
+posterior), its predicted ACORN group with per-feature contributions (coefficient x standardised value, the SHAP
+value of a linear model), and the mined high-use-day rules re-counted on its days with a suggested demand-response
+target. It needs only `app/model.joblib` (committed, 34 KB), not the 1.9 GB raw data; `app/export_model.py`
+rebuilds it from the experiment results.
 
 ## Layout
 
@@ -76,6 +91,8 @@ src/sparse_dictionary_gmm/
   resources.py  RAM cap (Windows job object)
   settings.py   paths, .env loading
   cli.py        `prepare` command
+  demo.py       one household: clean, code and apply the saved models (used by the app)
+app/                   streamlit_app.py, export_model.py, model.joblib, samples/, screenshots/
 experiments/<eN-...>/  protocol.md (locked before running), code/, results/, analysis.md
 literature/            paper notes, survey.md, references.bib
 latex/                 Data-Mining-Report.tex (Vietnamese), Data-Mining-Report-EN.tex (English), build.py, PDFs

@@ -63,6 +63,8 @@ k-means, và xác suất hậu nghiệm cho biết hộ nào được xếp nhó
 được yếu: độ chính xác cân bằng tốt nhất là 0,487, so với 0,333 khi đoán ngẫu nhiên. Khi mỗi hộ là một
 dòng dữ liệu, mọi mô hình gom cụm học xong trong chưa tới 1 giây; với 336.182 ngày, mỗi vòng lặp của GMM
 có hiệp phương sai đầy đủ tốn từ 52 đến 72 lần thời gian của k-means.
+Các mô hình được đóng gói thành một ứng dụng web: người dùng tải lên số liệu nửa giờ của một hộ và nhận
+nhóm hộ, nhóm ACORN dự đoán kèm giải thích, và loại ngày nên nhắm tới trong chương trình điều chỉnh phụ tải.
 \end{abstract}
 
 \tableofcontents
@@ -75,7 +77,9 @@ có hiệp phương sai đầy đủ tốn từ 52 đến 72 lần thời gian c
 Viết tắt & Tên đầy đủ & Ý nghĩa \\
 \midrule
 ACORN & Tên riêng (CACI viết là Acorn) & Bộ phân loại địa nhân khẩu học các khu dân cư ở Anh của công ty CACI \\
+AI & Artificial Intelligence & Trí tuệ nhân tạo \\
 ARI & Adjusted Rand Index & Chỉ số Rand hiệu chỉnh, đo mức trùng khớp giữa hai cách chia nhóm \\
+AUC & Area Under the Curve & Diện tích dưới đường cong ROC; bằng 0,5 khi đoán ngẫu nhiên \\
 BIC & Bayesian Information Criterion & Tiêu chí thông tin Bayes, dùng để chọn mô hình \\
 BST & British Summer Time & Giờ mùa hè ở Anh, sớm hơn GMT một giờ \\
 CPU & Central Processing Unit & Bộ xử lý trung tâm \\
@@ -86,6 +90,7 @@ GB & Gigabyte & Đơn vị dung lượng, $10^9$ byte \\
 GMM & Gaussian Mixture Model & Mô hình hỗn hợp Gauss \\
 GMT & Greenwich Mean Time & Giờ chuẩn Greenwich \\
 ICL & Integrated Completed Likelihood & Tiêu chí chọn số cụm, phạt các cụm chồng lấn \\
+IQR & Interquartile Range & Khoảng tứ phân vị, $Q_3-Q_1$ \\
 ISO & International Organization for Standardization & Tổ chức Tiêu chuẩn hoá Quốc tế; tuần ISO là cách đánh số tuần theo chuẩn ISO 8601 \\
 K-SVD & Tên thuật toán & Thuật toán học từ điển cho biểu diễn thưa của Aharon và cộng sự \\
 kW, kWh & Kilowatt, kilowatt giờ & Đơn vị công suất và đơn vị điện năng \\
@@ -96,6 +101,8 @@ MiB & Mebibyte & Đơn vị dung lượng, $2^{20}$ byte \\
 NMF & Non-negative Matrix Factorization & Phân rã ma trận không âm \\
 NMI & Normalized Mutual Information & Thông tin tương hỗ chuẩn hoá \\
 PCA & Principal Component Analysis & Phân tích thành phần chính \\
+ROC & Receiver Operating Characteristic & Đường cong tỉ lệ dương tính thật theo tỉ lệ dương tính giả khi thay đổi ngưỡng \\
+SHAP & SHapley Additive exPlanations & Cách giải thích một dự đoán bằng giá trị Shapley của từng đặc trưng \\
 Std & Standard (tariff) & Biểu giá điện tiêu chuẩn, giá cố định \\
 ToU & Time-of-Use (tariff) & Biểu giá theo thời điểm sử dụng; trong dự án LCL là biểu giá động \\
 UV & Ultraviolet & Tia cực tím (chỉ số UV trong dữ liệu thời tiết) \\
@@ -321,6 +328,24 @@ Còn lại: số hộ / số hộ-ngày & 1.346 / 481.087 \\
 \label{tab:funnel}
 \end{table}
 
+\subsection{Phân tích ngoại biên}
+\label{sec:outliers}
+Sau khi đã bỏ các giá trị sai về mặt vật lý, đồ án tìm ngoại biên theo quy tắc hộp (boxplot): một giá trị là
+ngoại biên nếu nằm ngoài khoảng $[Q_1-1{,}5\,\mathrm{IQR};\;Q_3+1{,}5\,\mathrm{IQR}]$, trong đó $Q_1$, $Q_3$ là
+tứ phân vị dưới và trên, còn khoảng tứ phân vị (interquartile range, IQR) là $Q_3-Q_1$
+\cite{han2022datamining}. Quy tắc được áp dụng trên logarit điện năng mỗi ngày, vì phân bố này lệch phải, ở
+hai mức:
+\begin{itemize}
+  \item Trong từng hộ: 10.426 hộ-ngày (2,2\%) thấp hơn và 4.519 hộ-ngày (0,9\%) cao hơn khoảng của chính hộ
+  đó. Ngày cao bất thường dùng gấp 2,3 lần ngày trung vị của hộ, và 53\% số ngày này rơi vào mùa đông trong
+  khi mùa đông chỉ chiếm 25\% số ngày: đây là những ngày sưởi. Ngày thấp bất thường chỉ bằng 0,33 lần ngày
+  trung vị và rơi vào ngày nghỉ nhiều hơn (37\% so với 30\%): đây là những ngày vắng nhà.
+  \item Giữa các hộ: 8 hộ dùng trung bình dưới 1,49 kWh mỗi ngày và 6 hộ dùng trên 47,3 kWh mỗi ngày.
+\end{itemize}
+Các ngoại biên này được giữ lại vì chúng là hành vi thật chứ không phải lỗi đo: hình dạng tương đối đã loại
+bỏ mức điện năng của ngày, luật kết hợp dùng chính những ngày dùng nhiều này làm một mục, và các đặc trưng
+mức dùng của hộ được lấy logarit rồi chuẩn hoá.
+
 \subsection{Chuẩn hoá}
 Mỗi ngày $x\in\mathbb{R}^{48}_{\ge0}$ được tách thành tổng điện năng $T=\sum_t x_t$ (kWh mỗi ngày) và
 hình dạng tương đối $r = 48\,x/T$. Hình dạng có trung bình bằng 1, nên $r_t=2$ nghĩa là nửa giờ $t$ dùng
@@ -392,7 +417,7 @@ Tổng & 1.346 & 753 / 189 & 323 / 81 & 357,4 & & \\
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.95\linewidth]{e1-preprocessing/results/mean_shape_season_daytype.png}
+\includegraphics[width=0.85\linewidth]{e1-preprocessing/results/mean_shape_season_daytype.png}
 \caption{Hình dạng tương đối trung bình theo mùa và loại ngày (hộ huấn luyện, giờ địa phương).}
 \label{fig:shape}
 \end{figure}
@@ -475,7 +500,7 @@ A23, xếp theo giờ đỉnh), giờ đỉnh và tỉ lệ số ngày mà atom 
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{e2-dictionary/results/reconstruction_examples.png}
+\includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
 \caption{Bốn ngày của hộ kiểm tra: đường cong thật, tái tạo bằng mã thưa và tái tạo bằng PCA 6 thành phần.}
 \label{fig:recon}
 \end{figure}
@@ -544,7 +569,7 @@ tra, năm 2013.}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{e3-clustering/results/selection_and_retest.png}
+\includegraphics[width=0.85\linewidth]{e3-clustering/results/selection_and_retest.png}
 \caption{Trái: BIC và ICL của GMM đầy đủ trên hộ huấn luyện. Phải: ARI khi gán lại trên hộ kiểm tra theo
 $k$. Trong hình, sparse là vân tay atom, raw là vân tay đường cong, gmm là GMM đầy đủ.}
 \label{fig:cluster}
@@ -597,8 +622,8 @@ làm sau khi biết kết quả của giả thuyết 2.}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}\\
-\includegraphics[width=0.6\linewidth]{e3b-gmm-reliability/results/flip_by_posterior.png}
+\includegraphics[width=0.85\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}\\
+\includegraphics[width=0.5\linewidth]{e3b-gmm-reliability/results/flip_by_posterior.png}
 \caption{Trên: ARI khi gán lại theo dạng hiệp phương sai (hộ kiểm tra năm 2013); spherical, diag, tied và
 full lần lượt là dạng cầu, chéo, dùng chung và đầy đủ. Dưới: tỉ lệ hộ đổi nhóm giữa tuần lẻ và tuần chẵn
 theo xác suất hậu nghiệm lớn nhất của hộ.}
@@ -639,7 +664,7 @@ và theo seed.}
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{e3c-replication-2012/results/retest_2012.png}
+\includegraphics[width=0.8\linewidth]{e3c-replication-2012/results/retest_2012.png}
 \caption{ARI khi gán lại trên dữ liệu năm 2012, theo $k$ (sparse là vân tay atom, raw là vân tay đường
 cong).}
 \label{fig:retest}
@@ -757,7 +782,7 @@ ghi giá trị với vân tay atom ($d=24$) và với vân tay đường cong ($
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=\linewidth]{e3e-compute-cost/results/compute_scaling.png}
+\includegraphics[width=0.75\linewidth]{e3e-compute-cost/results/compute_scaling.png}
 \caption{Thời gian huấn luyện với một luồng (trên) và bộ nhớ đỉnh (dưới) theo số ngày $n$, cả hai trục theo
 thang logarit; $k=10$, một lần khởi tạo. Ở hình dưới, đường của dạng dùng chung trùng với dạng đầy đủ, và
 đường của dạng chéo trùng với dạng cầu.}
@@ -780,12 +805,24 @@ không. Sáu tập đặc trưng được so sánh:
   \item mức dùng, đường cong và atom (75 đặc trưng).
 \end{itemize}
 
-Ba mô hình được dùng, đều có cân bằng trọng số giữa các lớp \cite{pedregosa2011sklearn}: hồi quy logistic
-đa lớp (đặc trưng đã chuẩn hoá, tham số điều chuẩn $C\in\{0{,}01;\,0{,}1;\,1;\,10\}$), rừng ngẫu nhiên
-(random forest, 500 cây, số mẫu tối thiểu ở lá thuộc $\{1,5,20\}$) và gradient boosting dạng histogram (số
-lá tối đa thuộc $\{7,15,31\}$). Siêu tham số được chọn bằng kiểm định chéo 5 phần có phân tầng trên hộ huấn
-luyện. Mỗi mô hình chỉ được chấm điểm một lần trên hộ kiểm tra, bằng độ chính xác cân bằng (balanced
-accuracy), tức trung bình độ phủ (recall) của ba lớp; đoán ngẫu nhiên cho giá trị 1/3.
+Ba mô hình được dùng, đều có cân bằng trọng số giữa các lớp \cite{pedregosa2011sklearn,han2022datamining}:
+\begin{itemize}
+  \item Hồi quy logistic đa lớp: mỗi lớp có một điểm số tuyến tính $w_c^\top x+b_c$ trên các đặc trưng đã
+  chuẩn hoá, và hàm softmax biến các điểm số thành xác suất. Mức điều chuẩn $L_2$ được chọn trong
+  $C\in\{0{,}01;\,0{,}1;\,1;\,10\}$; $C$ càng nhỏ thì phạt càng mạnh.
+  \item Rừng ngẫu nhiên (random forest): 500 cây quyết định, mỗi cây học trên một mẫu bootstrap của hộ huấn
+  luyện và chỉ xét một tập con ngẫu nhiên các đặc trưng ở mỗi lần tách nút; xác suất dự đoán là trung bình
+  của các cây. Số mẫu tối thiểu ở lá được chọn trong $\{1,5,20\}$.
+  \item Gradient boosting dạng histogram: lần lượt thêm 300 cây nhỏ, mỗi cây khớp với gradient của hàm mất
+  mát log của mô hình hiện tại, với tốc độ học 0,05; mỗi đặc trưng được chia sẵn thành các khoảng để tìm
+  điểm tách nhanh. Số lá tối đa được chọn trong $\{7,15,31\}$.
+\end{itemize}
+Siêu tham số được chọn bằng tìm kiếm lưới (GridSearchCV) với kiểm định chéo 5 phần có phân tầng trên hộ huấn
+luyện, tối đa hoá độ chính xác cân bằng. Mỗi mô hình chỉ được chấm điểm một lần trên hộ kiểm tra, bằng ba chỉ
+số: độ chính xác cân bằng (balanced accuracy), tức trung bình độ phủ (recall) của ba lớp, bằng 1/3 khi đoán
+ngẫu nhiên; F1 trung bình theo lớp (macro-F1); và diện tích dưới đường cong ROC (Receiver Operating
+Characteristic), viết tắt là AUC (area under the curve), tính theo kiểu một lớp so với các lớp còn lại rồi
+lấy trung bình ba lớp. AUC đo khả năng xếp hạng của xác suất dự đoán và bằng 0,5 khi đoán ngẫu nhiên.
 
 \begin{table}[H]
 \centering\small
@@ -793,15 +830,16 @@ accuracy), tức trung bình độ phủ (recall) của ba lớp; đoán ngẫu 
 \toprule
 Tập đặc trưng (số đặc trưng) & Hồi quy logistic & Rừng ngẫu nhiên & Gradient boosting \\
 \midrule
-Mức dùng (3) & 0,442 & 0,431 & 0,395 \\
-Mức dùng và đường cong (51) & 0,457 & 0,431 & 0,401 \\
-Mức dùng và atom (27) & \textbf{0,487} & 0,432 & 0,378 \\
-Mức dùng và nhóm GMM (5) & 0,444 & 0,429 & 0,435 \\
-Mức dùng và nhóm k-means (5) & 0,433 & 0,417 & 0,381 \\
-Mức dùng, đường cong và atom (75) & 0,467 & 0,433 & 0,392 \\
+Mức dùng (3) & 0,442 / 0,621 & 0,431 / 0,600 & 0,395 / 0,570 \\
+Mức dùng và đường cong (51) & 0,457 / 0,631 & 0,431 / 0,604 & 0,401 / 0,603 \\
+Mức dùng và atom (27) & \textbf{0,487} / \textbf{0,632} & 0,432 / 0,615 & 0,378 / 0,566 \\
+Mức dùng và nhóm GMM (5) & 0,444 / 0,623 & 0,429 / 0,604 & 0,435 / 0,593 \\
+Mức dùng và nhóm k-means (5) & 0,433 / 0,619 & 0,417 / 0,602 & 0,381 / 0,572 \\
+Mức dùng, đường cong và atom (75) & 0,467 / 0,626 & 0,433 / 0,610 & 0,392 / 0,593 \\
 \bottomrule
 \end{tabular}
-\caption{Độ chính xác cân bằng trên hộ kiểm tra khi đoán nhóm ACORN (đoán ngẫu nhiên: 0,333).}
+\caption{Độ chính xác cân bằng / AUC trên hộ kiểm tra khi đoán nhóm ACORN (đoán ngẫu nhiên: 0,333 / 0,5).
+Macro-F1 không lệch quá 0,014 so với độ chính xác cân bằng ở mọi ô.}
 \label{tab:classify}
 \end{table}
 
@@ -847,8 +885,9 @@ về Affluent, còn các atom 12:00, 6:30, 18:00 và 16:30 nghiêng về Adversi
 yếu: ở nhóm Adversity, ngày bắt đầu sớm hơn và có người ở nhà buổi trưa; ở nhóm Affluent, buổi tối kéo dài
 hơn.
 
-Dùng cùng quy trình để đoán biểu giá (Std hay ToU) chỉ cho độ chính xác cân bằng từ 0,45 đến 0,53, ngang
-với đoán ngẫu nhiên: dấu vân tay cả năm không cho biết hộ nào dùng biểu giá động.
+Dùng cùng quy trình để đoán biểu giá (Std hay ToU) chỉ cho độ chính xác cân bằng từ 0,45 đến 0,53 và AUC từ
+0,46 đến 0,54, ngang với đoán ngẫu nhiên: dấu vân tay cả năm không cho biết hộ nào dùng biểu giá động. Với
+nhóm ACORN, AUC của mọi mô hình cũng chỉ từ 0,57 đến 0,63.
 
 \subsection{Luật kết hợp}
 \label{sec:rules}
@@ -939,7 +978,7 @@ Nhóm kỹ thuật & Các phương pháp so sánh & Chỉ số & Kết quả \\
 \midrule
 Biểu diễn & từ điển thưa, PCA, VQ, NMF & $R^2$ trên ngày của hộ kiểm tra & từ điển thưa 0,596, PCA 0,402, VQ 0,329 với cùng số hệ số \\
 Gom cụm & GMM với 4 dạng hiệp phương sai và k-means; vân tay atom và vân tay đường cong & ARI khi gán lại; thời gian; bộ nhớ & GMM dùng chung ổn định nhất, ngang hoặc hơn k-means; GMM đầy đủ kém nhất, năm 2012 xác nhận; mỗi lần huấn luyện trên dữ liệu hộ dưới 1 giây; với dữ liệu ngày, mỗi vòng lặp GMM đầy đủ tốn 52 đến 72 lần k-means và gần gấp đôi bộ nhớ \\
-Phân lớp & hồi quy logistic, rừng ngẫu nhiên, gradient boosting; 6 tập đặc trưng & độ chính xác cân bằng & hồi quy logistic tốt nhất; cao nhất 0,487 với mức dùng và atom; các mức chênh chưa có ý nghĩa thống kê \\
+Phân lớp & hồi quy logistic, rừng ngẫu nhiên, gradient boosting; 6 tập đặc trưng & độ chính xác cân bằng, macro-F1, AUC & hồi quy logistic tốt nhất; cao nhất 0,487 (AUC 0,632) với mức dùng và atom; các mức chênh chưa có ý nghĩa thống kê \\
 Luật kết hợp & Apriori và FP-Growth; mục atom và mục khối 3 giờ & tập phổ biến, thời gian, độ nâng, tỉ lệ lặp lại & cùng 2.627 tập phổ biến; Apriori nhanh hơn ở quy mô này; luật trên atom lặp lại từ 98,8\% đến 100\% \\
 \bottomrule
 \end{tabular}
@@ -969,6 +1008,42 @@ Giả thuyết & Kết luận & Bằng chứng \\
 \caption{Kết quả kiểm tra sáu giả thuyết.}
 \label{tab:verdict}
 \end{table}
+
+\section{Ứng dụng minh hoạ}
+\label{sec:demo}
+Các mô hình của đồ án được đóng gói thành một ứng dụng web viết bằng Streamlit
+(\texttt{app/streamlit\_app.py}), dành cho người phân tích của công ty điện lực. Người dùng chọn một hộ mẫu
+hoặc tải lên một tệp CSV theo định dạng của dữ liệu LCL (ba cột \texttt{LCLid}, \texttt{tstp},
+\texttt{energy(kWh/hh)}), ví dụ nguyên một khối dữ liệu Kaggle gồm khoảng 50 hộ, rồi chọn hộ và năm. Tệp sai
+định dạng bị từ chối kèm thông báo lỗi. Ứng dụng xử lý số liệu đúng như chương~\ref{sec:prep}: đổi sang giờ
+London, nội suy và loại bỏ ngày theo cùng các ngưỡng, rồi mã hoá mỗi ngày bằng từ điển 24 atom. Kết quả gồm
+năm phần:
+\begin{enumerate}
+  \item Tóm tắt làm sạch: số giá trị, số ngày sạch, số ngày được nội suy và số ngày bị bỏ.
+  \item Atom: tỉ lệ điện năng trung bình của từng atom so với toàn mẫu, và đường cong của một ngày chọn tuỳ ý
+  cùng bản tái tạo bằng mã thưa.
+  \item Nhóm hộ theo GMM dùng chung ($k=10$): xác suất hậu nghiệm của từng nhóm, kèm lưu ý khi xác suất cao
+  nhất dưới 0,9 vì những hộ như vậy hay đổi nhóm (mục~\ref{sec:retest}).
+  \item Nhóm ACORN dự đoán bằng hồi quy logistic trên mức dùng và atom, kèm giải thích: đóng góp của mỗi đặc
+  trưng vào điểm số của lớp bằng hệ số nhân với giá trị đã chuẩn hoá. Với mô hình tuyến tính và các đặc trưng
+  độc lập, đóng góp này chính là giá trị SHAP (SHapley Additive exPlanations) trên thang log-odds. Ứng dụng
+  ghi rõ độ chính xác cân bằng của mô hình chỉ là 0,487.
+  \item Các luật ``hành vi $\to$ ngày dùng nhiều'' đã khai phá được đếm lại trên các ngày của hộ, và ứng dụng
+  đề xuất loại ngày nên nhắm tới trong chương trình điều chỉnh phụ tải. Ví dụ, với hộ kiểm tra MAC004670,
+  56\% số ngày mùa đông có sự kiện 11:30 là ngày dùng nhiều, so với 28\% trung bình của hộ này.
+\end{enumerate}
+Ứng dụng không học lại mô hình: tệp \texttt{app/model.joblib} chứa từ điển, mô hình GMM, mô hình phân lớp và
+các luật đúng như trong các thí nghiệm (tạo bằng \texttt{app/export\_model.py}). Một kiểm thử tự động xác
+nhận rằng khi đi từ số liệu thô của ba hộ kiểm tra qua ứng dụng, nhóm hộ và nhãn ACORN dự đoán trùng với kết
+quả trong thí nghiệm. Hình~\ref{fig:demo} là một phần giao diện.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.72\linewidth]{../app/screenshots/demo_segment_acorn.png}
+\caption{Giao diện ứng dụng với hộ kiểm tra MAC004670: nhóm hộ theo GMM dùng chung (trên) và nhóm ACORN dự
+đoán kèm đóng góp của từng đặc trưng (dưới).}
+\label{fig:demo}
+\end{figure}
 
 \section{Phân tích và thảo luận}
 
@@ -1044,49 +1119,31 @@ riêng từng hộ, còn các nghiên cứu đó dùng dữ liệu khảo sát c
   hay mua xe điện.
 \end{itemize}
 
-\section{Các ràng buộc trong thực tế}
-Các ràng buộc dưới đây không thể hiện trong dữ liệu, nhưng quyết định việc kết quả có dùng được trong thực tế
-hay không.
-
-\subsection{Quyền riêng tư và sự đồng ý}
-Dữ liệu công tơ chi tiết làm lộ hoạt động trong nhà \cite{molina2010private}, và các atom của đồ án cho thấy
-điều này rất trực tiếp: giờ thức dậy, có người ở nhà buổi trưa hay không, có sưởi ban đêm hay không. Ở Anh,
-nhà cung cấp điện chỉ được truy cập dữ liệu nửa giờ của một hộ khi hộ đồng ý, và muốn dùng dữ liệu tiêu thụ
-ở bất kỳ độ chi tiết nào cho tiếp thị thì cần sự đồng ý rõ ràng \cite{beis2018dapf}. Vì vậy phương pháp chỉ
-áp dụng được cho các hộ đã đồng ý, và nhóm hộ này có thể khác với toàn bộ khách hàng. Kết quả cần được tổng
-hợp hoặc ẩn danh, và không được dùng các nhóm hộ cho tiếp thị khi chưa có sự đồng ý.
-
-\subsection{Nhãn kinh tế xã hội gán theo khu vực}
-ACORN phân loại theo khu vực mã bưu chính \cite{caci2024acorn}: một hộ được ghi là Affluent chỉ có nghĩa là
-hộ sống trong khu vực được xếp vào nhóm Affluent. Sai lệch nhãn này không nhìn thấy trong dữ liệu, nhưng nó
-giới hạn độ chính xác có thể đạt được của bài toán phân lớp, và không cho phép dùng kết quả để ra quyết định
-về từng hộ.
-
-\subsection{Công bằng}
-Nếu nhóm hành vi hoặc nhóm kinh tế xã hội suy ra được dùng để định giá hay chọn đối tượng cho chương trình,
-các hộ khó khăn có thể bị thiệt. Ví dụ, một hộ ở nhà cả ngày có thể bị xếp vào nhóm dùng nhiều và nhận ưu
-đãi kém hơn. Với độ chính xác cân bằng 0,49, những sai lệch như vậy sẽ xảy ra thường xuyên, nên kết quả chỉ
-nên dùng ở cấp nhóm và cần được kiểm tra tác động lên từng nhóm khách hàng.
-
-\subsection{Thiết bị và hoàn cảnh không quan sát được}
-Loại thiết bị sưởi, biểu giá ban đêm, số người trong nhà, xe điện hay pin mặt trời đều không có trong dữ
-liệu, nhưng quyết định ý nghĩa của từng nhóm hộ. Ví dụ, nhóm khối ban đêm có lẽ đã dùng điện vào giờ thấp
-điểm, nên yêu cầu họ dời tải là vô ích. Nhóm ở nhà cả ngày có thể gồm người già hay người bệnh, những người
-không thể dời nhu cầu dùng điện.
-
-\subsection{Thiết kế của thử nghiệm biểu giá}
-Khoảng 1.100 hộ được đưa vào biểu giá động trong năm 2013, với giá được báo trước một ngày qua màn hình trong
-nhà hoặc tin nhắn \cite{ukpn2022smartmeter}. Lịch giá không có trong bản Kaggle, và các hộ tham gia không
-phải là mẫu ngẫu nhiên của toàn bộ khách hàng. Vì vậy không thể ước lượng phản ứng với giá từ dữ liệu này,
-và việc không đoán được biểu giá từ hành vi không có nghĩa là các hộ không phản ứng với giá.
-
-\subsection{Vận hành}
-Mã hoá 481.087 ngày mất 17 giây trên một máy tính xách tay, khoảng 28.000 ngày mỗi giây. Suy ra từ phép đo
-này, một công ty có một triệu công tơ cần khoảng nửa phút mỗi ngày để mã hoá. Gom cụm rẻ khi mỗi hộ là một
-dòng dữ liệu (dưới 1 giây cho 942 hộ) nhưng tốn hơn nhiều với dữ liệu theo ngày: với 336.182 ngày và đường
-cong thô, GMM đầy đủ mất 3 phút còn k-means mất 6 giây khi chạy một luồng (Bảng~\ref{tab:cost}). Các ràng
-buộc lớn hơn là độ trễ và các khoảng trống khi thu thập dữ liệu, cùng với việc hành vi thay đổi theo thời
-gian: mô hình học từ dữ liệu năm 2013 cần được học lại trước khi áp dụng cho hiện tại.
+\subsection{Ràng buộc khi áp dụng trong thực tế}
+Các ràng buộc dưới đây không thể hiện trong dữ liệu nhưng quyết định việc kết quả có dùng được hay không.
+\begin{itemize}
+  \item Quyền riêng tư và sự đồng ý: các atom cho thấy giờ thức dậy, có người ở nhà buổi trưa hay có sưởi ban
+  đêm \cite{molina2010private}. Ở Anh, nhà cung cấp chỉ được truy cập dữ liệu nửa giờ của hộ đã đồng ý, và
+  dùng dữ liệu tiêu thụ cho tiếp thị cần sự đồng ý rõ ràng \cite{beis2018dapf}. Nhóm hộ đã đồng ý có thể khác
+  toàn bộ khách hàng, và kết quả cần được tổng hợp hoặc ẩn danh.
+  \item Nhãn gán theo khu vực: ACORN phân loại theo khu vực mã bưu chính \cite{caci2024acorn}, nên nhãn của
+  một hộ chỉ là nhãn của khu vực. Sai lệch này giới hạn độ chính xác của bài toán phân lớp và không cho phép
+  dùng kết quả để ra quyết định về từng hộ.
+  \item Công bằng: với độ chính xác cân bằng 0,49, dùng nhóm suy ra để định giá hay chọn đối tượng sẽ thường
+  xuyên xếp sai, ví dụ một hộ ở nhà cả ngày bị coi là hộ dùng nhiều và nhận ưu đãi kém hơn. Kết quả chỉ nên
+  dùng ở cấp nhóm.
+  \item Thiết bị và hoàn cảnh không quan sát được: loại sưởi, biểu giá ban đêm, số người trong nhà, xe điện
+  hay pin mặt trời không có trong dữ liệu. Nhóm khối ban đêm có lẽ đã dùng điện vào giờ thấp điểm nên yêu cầu
+  dời tải là vô ích; nhóm ở nhà cả ngày có thể gồm người già hay người bệnh, không thể dời nhu cầu dùng điện.
+  \item Thiết kế của thử nghiệm biểu giá: khoảng 1.100 hộ dùng biểu giá động năm 2013, với giá báo trước một
+  ngày \cite{ukpn2022smartmeter}. Lịch giá không có trong bản Kaggle và các hộ tham gia không phải mẫu ngẫu
+  nhiên, nên không ước lượng được phản ứng với giá; không đoán được biểu giá từ hành vi không có nghĩa là các
+  hộ không phản ứng với giá.
+  \item Vận hành: mã hoá khoảng 28.000 ngày mỗi giây, tức khoảng nửa phút mỗi ngày cho một triệu công tơ. Gom
+  cụm theo ngày tốn hơn nhiều: với 336.182 ngày và đường cong thô, GMM đầy đủ mất 3 phút còn k-means mất 6
+  giây khi chạy một luồng (Bảng~\ref{tab:cost}). Hành vi cũng thay đổi theo thời gian, nên mô hình học từ năm
+  2013 cần được học lại trước khi áp dụng cho hiện tại.
+\end{itemize}
 
 \section{Kết luận}
 Đồ án đã làm sạch dữ liệu công tơ nửa giờ của 1.346 hộ ở London trong năm 2013, biểu diễn mỗi ngày bằng vài
@@ -1099,6 +1156,22 @@ nó không đáng kể. Nhóm kinh tế xã hội ACORN chỉ đoán được y�
 dùng toàn bộ 5.567 hộ để thu hẹp khoảng tin cậy, và ghép lịch giá động để nghiên cứu phản ứng của các hộ với
 giá điện.
 
+\section*{Kê khai sử dụng công cụ trí tuệ nhân tạo (AI)}
+\addcontentsline{toc}{section}{Kê khai sử dụng công cụ trí tuệ nhân tạo (AI)}
+Đồ án sử dụng trợ lý lập trình Claude của công ty Anthropic, chạy dưới dạng tác tử (agent) trong cửa sổ
+dòng lệnh, có quyền đọc, ghi tệp của dự án và chạy lệnh trên máy. Theo yêu cầu của sinh viên, công cụ này
+đã:
+\begin{itemize}
+  \item tìm tài liệu tham khảo và kiểm tra từng nguồn trên trang của nhà xuất bản hoặc cơ sở dữ liệu trích dẫn;
+  \item viết mã Python cho việc tải và làm sạch dữ liệu, các thí nghiệm, hình vẽ, ứng dụng minh hoạ và các
+  kiểm thử; chạy thí nghiệm và tổng hợp kết quả;
+  \item soạn bản báo cáo tiếng Việt này và bản tiếng Anh.
+\end{itemize}
+Sinh viên chọn hướng đề tài (học từ điển thưa kết hợp mô hình hỗn hợp Gauss) và bộ dữ liệu, quyết định phạm
+vi dữ liệu (28 trong 112 khối) và môi trường chạy (Python, chỉ dùng CPU, không dùng Docker), yêu cầu thêm
+phép so sánh thời gian và tài nguyên tính toán, kiểm tra kết quả và yêu cầu chỉnh sửa báo cáo. Giả thuyết
+của mỗi thí nghiệm được commit vào git trước khi chạy, nên lịch sử git ghi lại thứ tự công việc.
+
 \section*{Phụ lục: Mã nguồn và cách chạy lại}
 \addcontentsline{toc}{section}{Phụ lục: Mã nguồn và cách chạy lại}
 Toàn bộ mã viết bằng Python và chạy trên CPU. Thư mục \texttt{src/sparse\_dictionary\_gmm} chứa phần tải
@@ -1106,7 +1179,8 @@ dữ liệu, làm sạch và biểu diễn. Mỗi thí nghiệm nằm trong mộ
 thuyết viết trước (\texttt{protocol.md}), mã (\texttt{code/}), kết quả gốc (\texttt{results/}) và phân tích
 (\texttt{analysis.md}). Bảng~\ref{tab:folders} cho biết mỗi thư mục ứng với phần nào của báo cáo. Các lệnh
 chạy theo đúng thứ tự được ghi trong \texttt{README.md}; báo cáo này được dựng bằng lệnh
-\texttt{python latex/build.py}.
+\texttt{python latex/build.py}. Ứng dụng minh hoạ nằm trong thư mục \texttt{app/} và chạy bằng lệnh
+\texttt{streamlit run app/streamlit\_app.py}; các thư viện cần cài được ghi trong \texttt{requirements.txt}.
 
 \begin{table}[H]
 \centering\small

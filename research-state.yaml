@@ -12,10 +12,10 @@ project:
   started: "2026-10-26"
   domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
   deliverable: >-
-    Data Mining coursework report in Vietnamese (latex/Data-Mining-Report.tex -> PDF) with an English version
-    (latex/Data-Mining-Report-EN.tex -> PDF), covering the five graded requirements: (1) problem/data/objective,
-    (2) preprocessing with statistics/figures, (3) >=2 DM techniques applied and compared, (4) analysis +
-    limitations + future work, (5) >=3 real-world constraints not visible in the data.
+    Data Mining course project (CO3029, HK261, self-chosen topic) graded by the course rubric: EDA and
+    preprocessing 20%, modelling and tuning 30%, demo application 20%, report 15% (15-25 pages, AI-use
+    declaration), presentation 15%. Deliverables: Vietnamese report latex/Data-Mining-Report.tex with an
+    English version latex/Data-Mining-Report-EN.tex, Streamlit demo in app/, requirements.txt.
   constraints:
     - "No Docker. Pure Python (.venv, Python 3.12), CPU only."
     - "User asked for a data subset: 28 of 112 raw blocks (1.9 GB). Do not download the rest."
