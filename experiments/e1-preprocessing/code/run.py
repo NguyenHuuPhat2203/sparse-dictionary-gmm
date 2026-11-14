@@ -92,6 +92,36 @@ def main() -> None:
     ax.set_xscale("log"); ax.set_xlabel("mean daily kWh of a household (log scale)"); ax.set_ylabel("cumulative share of households"); ax.legend(fontsize=8)
     fig.tight_layout(); fig.savefig(OUT / "daily_kwh_by_acorn.png", dpi=150); plt.close(fig)
 
+    # 3b. Outliers: Tukey fences (1.5 IQR) on log daily kWh, within each household (days) and across households.
+    log_total = np.log(total)
+    quart = pd.Series(log_total).groupby(hh).quantile([0.25, 0.75]).unstack()
+    iqr = (quart[0.75] - quart[0.25]).to_numpy()
+    low_day = log_total < (quart[0.25].to_numpy() - 1.5 * iqr)[hh]
+    high_day = log_total > (quart[0.75].to_numpy() + 1.5 * iqr)[hh]
+    log_hh = np.log(per_hh["daily_kwh"].to_numpy())
+    h1, h3 = np.quantile(log_hh, [0.25, 0.75])
+    hh_lo, hh_hi = np.exp(h1 - 1.5 * (h3 - h1)), np.exp(h3 + 1.5 * (h3 - h1))
+    outl = pd.DataFrame({"count": [int(low_day.sum()), int(high_day.sum()), int((per_hh["daily_kwh"] < hh_lo).sum()),
+                                   int((per_hh["daily_kwh"] > hh_hi).sum())],
+                         "share": [low_day.mean(), high_day.mean(), (per_hh["daily_kwh"] < hh_lo).mean(),
+                                   (per_hh["daily_kwh"] > hh_hi).mean()]},
+                        index=pd.Index(["household-days below their household's lower fence",
+                                        "household-days above their household's upper fence",
+                                        f"households below the lower fence ({hh_lo:.2f} kWh/day)",
+                                        f"households above the upper fence ({hh_hi:.1f} kWh/day)"],
+                                       name="Tukey fences, 1.5 IQR of log daily kWh"))
+    tables.append(("Outliers (kept, see analysis.md)", md(outl, "{:.4f}")))
+    median_day = pd.Series(total).groupby(hh).median().to_numpy()[hh]
+    season_all, workday_all = cal["season"].to_numpy()[day], cal["workday"].to_numpy()[day]
+    summary["outliers"] = {
+        "high_days_winter_share": float((season_all[high_day] == "Winter").mean()),
+        "all_days_winter_share": float((season_all == "Winter").mean()),
+        "low_days_nonworkday_share": float((~workday_all[low_day]).mean()),
+        "all_days_nonworkday_share": float((~workday_all).mean()),
+        "high_days_median_ratio_to_household_median": float(np.median(total[high_day] / median_day[high_day])),
+        "low_days_median_ratio_to_household_median": float(np.median(total[low_day] / median_day[low_day])),
+    }
+
     # 4. Normalisation: mean relative shape by season x day type (train households only).
     train = info["split"].to_numpy()[hh] == "train"
     season = cal["season"].to_numpy()[day]

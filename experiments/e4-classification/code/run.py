@@ -18,7 +18,7 @@ import pandas as pd
 from sklearn.base import clone
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import balanced_accuracy_score, confusion_matrix, f1_score
+from sklearn.metrics import balanced_accuracy_score, confusion_matrix, f1_score, roc_auc_score
 from sklearn.model_selection import GridSearchCV, StratifiedKFold
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
@@ -85,11 +85,15 @@ def run(target: str, sets: dict[str, pd.DataFrame], info: pd.DataFrame, names: l
         for mname, (est, grid) in MODELS.items():
             search = GridSearchCV(est, grid, cv=cv, scoring="balanced_accuracy", n_jobs=1).fit(x[train], y[train])
             p = search.predict(x[~train])
+            proba = search.predict_proba(x[~train])  # columns follow search.classes_
+            auc = (roc_auc_score(y[~train], proba[:, 1]) if proba.shape[1] == 2
+                   else roc_auc_score(y[~train], proba, multi_class="ovr", labels=search.classes_))
             preds[(fs, mname)] = p
             rows.append({"target": target, "features": fs, "n_features": x.shape[1], "model": mname,
                          "best_params": json.dumps(search.best_params_), "cv_balanced_acc": search.best_score_,
                          "test_balanced_acc": balanced_accuracy_score(y[~train], p),
                          "test_macro_f1": f1_score(y[~train], p, average="macro"),
+                         "test_auc_ovr": auc,
                          "test_accuracy": float((y[~train] == p).mean())})
             print(rows[-1], flush=True)
     return pd.DataFrame(rows), {"y_test": y[~train], "preds": preds}
@@ -147,17 +151,25 @@ def main() -> None:
     print(json.dumps(tests, indent=2))
 
 
+def fit_best(sets: dict[str, pd.DataFrame], info: pd.DataFrame, table: pd.DataFrame,
+             features: str = "LEVEL+SPARSE") -> tuple[str, object]:
+    """The model with the best CV score on one feature set, refitted on train households with its saved
+    best parameters (the same fit GridSearchCV makes after the search)."""
+    best = table[table.features == features].sort_values("cv_balanced_acc").iloc[-1]
+    train = info["split"].to_numpy() == "train"
+    model = clone(MODELS[best.model][0]).set_params(**json.loads(best.best_params))
+    return best.model, model.fit(sets[features].to_numpy()[train], info["acorn_group"].to_numpy()[train])
+
+
 def replot() -> None:
-    """Redraw the figures from e4_results.csv; only the best LEVEL+SPARSE model is refitted (with its saved
-    best parameters) to get the test predictions of the confusion matrix."""
+    """Redraw the figures from e4_results.csv; only the best LEVEL+SPARSE model is refitted to get the test
+    predictions of the confusion matrix."""
     sets, info = feature_sets()
     results = pd.read_csv(OUT / "e4_results.csv")
     table = results[results.target == "acorn_group"]
-    best = table[table.features == "LEVEL+SPARSE"].sort_values("cv_balanced_acc").iloc[-1]
-    train = info["split"].to_numpy() == "train"
-    x, y = sets["LEVEL+SPARSE"].to_numpy(), info["acorn_group"].to_numpy()
-    model = clone(MODELS[best.model][0]).set_params(**json.loads(best.best_params))
-    plot(table, y[~train], model.fit(x[train], y[train]).predict(x[~train]), best.model)
+    name, model = fit_best(sets, info, table)
+    test = info["split"].to_numpy() == "test"
+    plot(table, info["acorn_group"].to_numpy()[test], model.predict(sets["LEVEL+SPARSE"].to_numpy()[test]), name)
 
 
 if __name__ == "__main__":

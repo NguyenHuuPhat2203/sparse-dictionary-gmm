@@ -27,6 +27,17 @@ Tables: `results/e1_tables.md`. Figures: `results/*.png`.
 - Final: 1,346 households, 481,087 household-days (357 days per household on average);
   train 942 / test 404 households with the same ACORN x tariff mix.
 
+## Outliers (Tukey fences, 1.5 IQR of log daily kWh; added for the course rubric, descriptive)
+
+- Within each household: 10,426 household-days (2.2%) fall below the household's lower fence and
+  4,519 (0.9%) above its upper fence. High outlier days are 2.3x the household's median day and 53%
+  of them are in winter (25% of all days are); low outlier days are 0.33x the median and fall slightly
+  more often on non-working days (37% against 30%). They are heating days and days away from home,
+  i.e. real behaviour: physical errors were already removed (negative, > 10 kWh/hh, constant, near zero).
+- Across households: 8 households below 1.49 kWh/day and 6 above 47.3 kWh/day on average.
+- Decision: keep them. The relative shape removes the daily level, the association rules use exactly
+  these high-use days as an item, and household level features are log-transformed and standardised.
+
 ## What the clean data says
 
 - Daily use is skewed: median 7.9 kWh, mean 10.4, 99th percentile 48 kWh, max 278 kWh.

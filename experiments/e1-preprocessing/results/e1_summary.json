@@ -1,5 +1,13 @@
 {
   "missing_share_of_days_with_any_gap": 0.006275182625217021,
+  "outliers": {
+    "high_days_winter_share": 0.5271077672051339,
+    "all_days_winter_share": 0.24714656600573284,
+    "low_days_nonworkday_share": 0.3722424707462114,
+    "all_days_nonworkday_share": 0.3028807679276306,
+    "high_days_median_ratio_to_household_median": 2.3088037967681885,
+    "low_days_median_ratio_to_household_median": 0.330452024936676
+  },
   "weather_kept": [
     "apparentTemperatureMax",
     "dewPoint",

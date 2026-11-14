@@ -60,6 +60,15 @@
 | 99% | 48.387 |
 | max | 278.137 |
 
+### Outliers (kept, see analysis.md)
+
+| Tukey fences, 1.5 IQR of log daily kWh | count | share |
+|---|---|---|
+| household-days below their household's lower fence | 10,426 | 0.0217 |
+| household-days above their household's upper fence | 4,519 | 0.0094 |
+| households below the lower fence (1.49 kWh/day) | 8 | 0.0059 |
+| households above the upper fence (47.3 kWh/day) | 6 | 0.0045 |
+
 ### Weather attribute selection (train households, 365 days)
 
 | weather attribute | r with mean daily kWh | decision |
