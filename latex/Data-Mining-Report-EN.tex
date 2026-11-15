@@ -49,7 +49,8 @@ consumption and the relative shape of its load curve; the shape is represented b
 project applies and compares three groups of techniques: clustering households with k-means, with
 Gaussian mixture models (GMM) with four covariance structures and with hierarchical clustering; classifying the socio-economic group of
 a household with logistic regression, random forests and gradient boosting; and mining association
-rules with Apriori and Frequent Pattern Growth (FP-Growth). With about 6 coefficients per day, the atoms
+rules with Apriori and Frequent Pattern Growth (FP-Growth). These classifiers are also used to forecast in
+advance the days on which a household will use a lot of electricity. With about 6 coefficients per day, the atoms
 explain 59.6\% of the variance of the daily shape for households that were not used for training, while
 principal component analysis with the same number of coefficients explains only 40.2\%. The atoms turn
 each day into a transaction of a few items, and from 98.8\% to 100\% of the rules found on the training
@@ -58,12 +59,15 @@ k-means, and this result repeats on the 2012 data. When the clusters share one c
 segments are at least as stable as those of k-means, and the posterior probabilities show which
 households are assigned to a segment with confidence. Ward hierarchical clustering is as stable as
 k-means. The socio-economic group can only be predicted
-weakly: the best balanced accuracy is 0.487, against 0.333 for random guessing. When each household is
+weakly: the best balanced accuracy is 0.487, against 0.333 for random guessing. In contrast, from the weather,
+the calendar and the household's habits in 2012, a model predicts the high-use days of 2013 with an AUC of
+0.79; when 25\% of the household-days are targeted, 53\% of the targeted days are high-use days, against 42\%
+when only the weather and the calendar are used. When each household is
 one row of data, every clustering model is trained in under 1 second; with 336,182 days, each iteration
 of a GMM with full covariance takes from 52 to 72 times as long as one iteration of k-means.
 The models are packaged as a web application: a user uploads the half-hourly readings of a household and gets
-its segment, the predicted ACORN group with an explanation, and the type of day to target in a demand response
-programme.
+its segment, the predicted ACORN group with an explanation, the type of day to target in a demand response
+programme and a forecast of the high-use days of the year.
 \end{abstract}
 
 \tableofcontents
@@ -161,7 +165,7 @@ lighting or heating. A continuous curve also cannot be used directly for associa
 association rules need transactions made of discrete items.
 
 The project learns from the data a dictionary of $K$ non-negative ``activity atoms'', represents each day
-as a combination of a few atoms (called the sparse code), and then mines the sparse codes. The four
+as a combination of a few atoms (called the sparse code), and then mines the sparse codes. The five
 specific goals are:
 \begin{enumerate}
   \item Representation: learn the sparse dictionary and compare it with three familiar ways of reducing
@@ -174,6 +178,9 @@ specific goals are:
   \item Association rules: find rules linking activities, consumption level and the context of the day
   (working day or day off, season, temperature, ACORN group, tariff), and compare the Apriori and
   FP-Growth algorithms.
+  \item Forecasting: predict in advance which days a household will use a lot of electricity, from the
+  weather, the calendar and the household's habits in the previous year, to choose the days of a demand
+  response programme.
 \end{enumerate}
 
 \subsection{Evaluation}
@@ -181,46 +188,50 @@ The households are split once into training households and test households (sect
 Every model is learned on the training households only and evaluated on the test households. Before each
 experiment is run, its hypotheses, metrics and decision thresholds are written in the experiment's
 \texttt{protocol.md} file, so that the results cannot change how the experiment is judged.
-Table~\ref{tab:hyp} lists the seven hypotheses. Hypotheses 5 and 6 were set after the results for
-hypothesis 2 were available, and hypothesis 7 when a third clustering algorithm was added; all three were
-also written down before their experiments were run.
+Table~\ref{tab:hyp} lists the eight hypotheses. Hypotheses 5 and 6 were set after the results for
+hypothesis 2 were available, hypothesis 7 when a third clustering algorithm was added, and hypothesis 8 when
+the forecasting task was added; all four were also written down before their experiments were run.
 
 \begin{table}[!htbp]
 \centering\small
-\begin{tabular}{C{0.05\linewidth}L{0.65\linewidth}L{0.22\linewidth}}
+\begin{tabular}{C{0.04\linewidth}L{0.75\linewidth}L{0.13\linewidth}}
 \toprule
 No. & Hypothesis & Data used for the test \\
 \midrule
 1 & With the same number of non-zero coefficients per day, the sparse code reconstructs the daily shape
 better than PCA and VQ (a); the components of the dictionary concentrate on a narrower window of hours
 than the components of a PCA with the same number of components (24), with a median locality index at
-least 0.20 higher (b). & Days of the test households \\
+least 0.20 higher (b). & Days, test households \\
 2 & A GMM on the atom description of households gives more stable segments than k-means on the same
-description (a) and more stable segments than a GMM on the raw-curve description (b). & Test households,
+description (a) and more stable segments than a GMM on the raw-curve description (b). & Test households
 2013 \\
 3 & Adding atom information to the consumption-level features raises the balanced accuracy of predicting
 the ACORN group (a); it is no worse than the raw curve by more than 0.02 (b); the posterior probabilities
 of the GMM are better features than the k-means labels (c). & Test households \\
 4 & Apriori and FP-Growth give the same frequent itemsets and FP-Growth runs faster (a); at least 90\% of
 the context rules leading to an atom repeat on the test households (b); daytime atoms appear more often on
-days off and atoms from 16:00 to 19:00 appear more often in winter (c). & Days of the training and test
-households \\
+days off and atoms from 16:00 to 19:00 appear more often in winter (c). & Days, all households \\
 5 & The model learned on 2013 is kept unchanged and applied to 2012: a GMM whose clusters share one
 covariance matrix is more stable than k-means (a); a GMM with full covariance is less stable than k-means
 (b); households with a posterior probability of 0.9 or more change segment in under 2\% of cases (c). &
-Test households, 2012 \\
+Test households 2012 \\
 6 & When each household is one row of data, every training run takes under 1 second and all the training
 runs of the clustering part take less time than the dictionary learning step (a). With daily data, each
 iteration of a GMM with full or tied covariance takes at least 5 times as long as one iteration of
 k-means, while diagonal and spherical GMMs take less than the full one (b); the time ratio between the
 full GMM and k-means grows when the dimension rises from 24 to 48 (c); the peak memory of the full GMM is
-larger than that of k-means (d). & Training households and days of the training households \\
+larger than that of k-means (d). & Households and days, training set \\
 7 & Ward hierarchical clustering on the atom fingerprint is no worse than k-means by more than 0.05 in
 reassignment stability, on the test households of 2013 (a) and of 2012 with the models kept unchanged (b).
-& Test households, 2013 and 2012 \\
+& Test households 2013, 2012 \\
+8 & When predicting the high-use days of 2013 from the context of the day and the household's 2012 profile:
+the household's habits raise the AUC over the context alone (a); the atoms raise the AUC over the consumption
+level alone (b); once the habits are known, adding the atoms changes the AUC by at most 0.01 (c); when
+25\% of the household-days are targeted, the best model has a higher precision than the context-only model
+(d). & 2013 days, test households \\
 \bottomrule
 \end{tabular}
-\caption{The seven hypotheses, written down before the corresponding experiments were run.}
+\caption{The eight hypotheses, written down before the corresponding experiments were run.}
 \label{tab:hyp}
 \end{table}
 
@@ -436,7 +447,7 @@ electricity use of a household.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{e1-preprocessing/results/mean_shape_season_daytype.png}
+\includegraphics[width=0.8\linewidth]{e1-preprocessing/results/mean_shape_season_daytype.png}
 \caption{Mean relative shape by season and day type (training households, local time).}
 \label{fig:shape}
 \end{figure}
@@ -470,7 +481,8 @@ and $R^2=0.584$. The final dictionary was learned on 200,000 days of the trainin
 seconds; the codes of all 481,087 days were computed in 17 seconds.
 
 \subsubsection*{Comparison with other dimension reduction methods}
-Table~\ref{tab:dict} compares the methods on 100,000 days of the test households. With the same roughly 6
+Table~\ref{tab:dict} compares the methods on 100,000 days of the test households (Figure~\ref{fig:recon} in
+the appendix shows four examples). With the same roughly 6
 coefficients per day, the sparse code explains 59.6\% of the variance of the daily shape, PCA explains
 40.2\% and VQ (each day replaced by a k-means centre) explains 32.9\%, so part (a) of hypothesis 1 holds.
 The median locality of the atoms (0.412) is 0.1999 higher than that of the 24-component PCA (0.212),
@@ -514,19 +526,11 @@ days, and atoms from 10:00 to 15:00 appear more often on days off.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{e2-dictionary/results/atoms.png}
+\includegraphics[width=0.92\linewidth]{e2-dictionary/results/atoms.png}
 \caption{The 24 activity atoms; the horizontal axis is local time. The title of each panel gives the atom
 number (A00 to A23, sorted by peak time), the peak time and the share of days on which the atom explains
 at least 10\% of the energy.}
 \label{fig:atoms}
-\end{figure}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
-\caption{Four days of a test household: the actual curve, the reconstruction with the sparse code and the
-reconstruction with 6 PCA components.}
-\label{fig:recon}
 \end{figure}
 
 \subsection{Clustering households with k-means, Gaussian mixture models and hierarchical clustering}
@@ -578,7 +582,7 @@ are not used in clustering.
 
 \subsubsection*{Results for hypothesis 2}
 BIC chooses full covariance at every $k$, and the ICL of the GMM on the atom fingerprint is smallest at
-$k=2$. The silhouette coefficient is only between 0.01 and 0.30, and the NMI with the ACORN group or with
+$k=2$ (Figure~\ref{fig:cluster} in the appendix). The silhouette coefficient is only between 0.01 and 0.30, and the NMI with the ACORN group or with
 the tariff is below 0.016 in every case: the behaviour of households is spread continuously and does not
 split into clear groups, and the segments found are almost unrelated to the socio-economic label.
 Table~\ref{tab:cluster} shows that the full GMM on the atom fingerprint gives the least stable segments.
@@ -603,22 +607,13 @@ assigned from even-week data) on the 404 test households, 2013.}
 \label{tab:cluster}
 \end{table}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.85\linewidth]{e3-clustering/results/selection_and_retest.png}
-\caption{Left: BIC and ICL of the full GMM on the training households. Right: reassignment ARI on the
-test households by $k$. In the figure, sparse is the atom fingerprint, raw is the curve fingerprint and
-gmm is the full GMM.}
-\label{fig:cluster}
-\end{figure}
-
 \subsubsection*{Why the full GMM is less stable}
 This analysis was done after hypothesis 2 turned out false and on the same data, so it needs to be checked
 again on other data (section~\ref{sec:retest}). The explanation is as follows. When the data have no
 separated groups, a free covariance lets clusters differ mainly in width (a narrow cluster at the core and
 a wide one around it) rather than in position. The boundary between two clusters is then a curved surface
 cutting through the region with the most households, where the variation between weeks is enough to push a
-household into the other cluster. Table~\ref{tab:cov} and Figure~\ref{fig:cov} compare k-means with GMMs
+household into the other cluster. Table~\ref{tab:cov} and Figure~\ref{fig:cov} (appendix) compare k-means with GMMs
 with the four covariance structures.
 \begin{itemize}
   \item The width ratio is the geometric mean standard deviation of the widest cluster divided by that of
@@ -658,14 +653,6 @@ analysis, done after the result for hypothesis 2 was known.}
 \label{tab:cov}
 \end{table}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.8\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}
-\caption{Reassignment ARI by covariance structure (test households, 2013); spherical, diag, tied and full
-are the spherical, diagonal, tied and full structures.}
-\label{fig:cov}
-\end{figure}
-
 \subsubsection*{Re-test on 2012}
 \label{sec:retest}
 The covariance structure above was chosen after looking at the results on the test households, so the
@@ -703,7 +690,7 @@ and over seeds.}
 Hierarchical clustering is learned on the same fingerprints of the 2013 training households, with $k$ from
 2 to 10 and four linkages, and then assigns the test households of 2013 and 2012 as in the parts above.
 k-means is learned again in exactly the same way and gives exactly the earlier values (0.743 and 0.800).
-The results are in Table~\ref{tab:hier} and Figure~\ref{fig:hier}:
+The results are in Table~\ref{tab:hier} and Figure~\ref{fig:hier} (appendix):
 \begin{itemize}
   \item With the atom fingerprint, the ARI of Ward minus the ARI of k-means is $-0.019$ in 2013 (95\%
   confidence interval from $-0.059$ to $+0.024$) and $+0.025$ in 2012 (from $-0.023$ to $+0.070$). The
@@ -743,14 +730,6 @@ also over 5 seeds), on the test households of 2013 (404 households) and 2012 (29
 column is the range over $k$ of the share of test households in the largest cluster.}
 \label{tab:hier}
 \end{table}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.8\linewidth]{e3f-hierarchical/results/dendrogram_and_retest.png}
-\caption{Left: Ward merge tree (dendrogram) of the training households on the atom fingerprint (last 30
-merges), cut at $k=2$. Right: reassignment ARI on the 2013 test households by $k$, atom fingerprint.}
-\label{fig:hier}
-\end{figure}
 
 \subsubsection*{The segments found}
 This part describes the segments found by the tied GMM on the atom fingerprint, with $k$ chosen by BIC on
@@ -798,7 +777,7 @@ Figure~\ref{fig:seg}.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{e3d-segments/results/segments_gmm_tied.png}
+\includegraphics[width=0.92\linewidth]{e3d-segments/results/segments_gmm_tied.png}
 \caption{Mean relative shape of each segment (blue) against the whole sample (grey). The title of each
 panel gives the segment number, the share of households, the mean energy per day and the characteristic
 atoms (numbered as in Figure~\ref{fig:atoms}).}
@@ -806,81 +785,42 @@ atoms (numbered as in Figure~\ref{fig:atoms}).}
 \end{figure}
 
 \subsubsection*{Computational cost}
-The parts above only compare the quality of the segmentation. Time and memory were measured separately on
-a laptop with an Intel i7-11800H (8 cores, 16 threads), using only the central processing unit (CPU), with
-scikit-learn 1.9.1. In theory, each iteration of k-means and of the spherical or diagonal GMM takes time
-proportional to $nkd$, where $n$ is the number of samples, $k$ is the number of clusters and $d$ is the
-dimension. The tied and full GMMs take time proportional to $nkd^2$, because the data must be multiplied
-by the Cholesky factor of the precision matrix of each cluster. Each GMM initialisation also starts with a
-run of k-means. The times were measured mainly with one thread.
+Time and memory were measured on a laptop with an Intel i7-11800H (8 cores, 16 threads), using only the
+central processing unit (CPU), with scikit-learn 1.9.1, mainly with one thread. In theory, each iteration of
+k-means and of the spherical or diagonal GMM takes time proportional to $nkd$ ($n$ samples, $k$ clusters, $d$
+dimensions), while the tied and full GMMs take time proportional to $nkd^2$, because the data must be
+multiplied by the Cholesky factor of the precision matrix of each cluster.
 
-With the configuration of the project (942 training households, k-means with 10 initialisations, GMM with
-3), the slowest training run takes 0.81 seconds (full GMM, curve fingerprint, $k=10$). All 450 training
-runs (2 kinds of fingerprint, 9 values of $k$, 5 seeds and 5 models) take 67 seconds, less than the
-dictionary learning time (103 seconds) that both GMM and k-means need when they use atom fingerprints, so
-part (a) of hypothesis 6 holds. The
-tied and full GMMs take 4 to 8 times as long as k-means for each training run, but no run takes more than 1
-second. Running with 16 threads is 1.4 to 1.9 times slower than with one thread, because with 942 rows the
-cost of starting and synchronising threads is larger than the computation.
+With the configuration of the project (942 training households), the slowest training run takes 0.81 seconds
+(full GMM, curve fingerprint, $k=10$), and all 450 training runs take 67 seconds, less than the dictionary
+learning time (103 seconds) that both GMM and k-means need when they use atom fingerprints, so part (a) of
+hypothesis 6 holds. Running with 16 threads is 1.4 to 1.9 times slower than with one thread, because with 942
+rows the cost of starting the threads is larger than the computation.
 
-With daily data (336,182 days of the training households, $k=10$, one initialisation;
-Table~\ref{tab:cost}), each iteration of the full GMM takes 52 times (atom
-fingerprint, $d=24$) and 72 times (curve fingerprint, $d=48$) as long as k-means. The tied GMM takes 33 and
-44 times; the diagonal and spherical GMMs take 8 to 12 times. Part (b) of hypothesis 6 holds. The ratio of
-the full and tied structures grows when $d$ rises from 24 to 48, while the ratio of the diagonal and
-spherical structures does not, as the $nkd^2$ versus $nkd$ theory predicts, so part (c) holds. The peak
-memory of the full and tied GMMs is 1.9 times (atom fingerprint) and 1.7 times (curve fingerprint) that of
-k-means, so part (d) holds. k-means needs about 2 times the size of the data because it keeps an extra
-mean-subtracted copy; a GMM needs 3.4 to 3.8 times because of the $n\times k$ probability matrix and the
-temporary $n\times d$ arrays for each cluster.
-
-With 16 threads, k-means uses 5 to 6 cores and is 3 to 4 times faster. The GMM uses only 1.4 to 3 cores and
-is 1.1 to 1.5 times faster, because scikit-learn processes the clusters one by one in a Python loop and the
-element-wise operations run on one thread. So with many threads, the full GMM is 61 to 85 times slower than
-k-means. The time per iteration and the memory grow linearly with $n$ (the slope on a logarithmic scale is
-from 0.99 to 1.09, as $n$ grows from 10,000 to 336,182 days); the methods differ only by a constant that
-depends on $d$ and the covariance structure. A short fingerprint is therefore an advantage: with 24 atoms,
-each iteration of the full GMM takes only half the time that it takes with the 48 points of the raw curve,
-and the whole training run is 3.2 times faster.
+With daily data (Table~\ref{tab:cost}, appendix), each iteration of the full GMM takes 52 times ($d=24$) and 72
+times ($d=48$) as long as k-means, the tied GMM 33 and 44 times, and the diagonal and spherical GMMs 8 to 12
+times, so part (b) holds. The ratio of the full and tied structures grows when $d$ rises from 24 to 48, while
+that of the diagonal and spherical structures does not, as the $nkd^2$ versus $nkd$ theory predicts, so part
+(c) holds. The peak memory of the full and tied GMMs is 1.9 times ($d=24$) and 1.7 times ($d=48$) that of
+k-means, because a GMM keeps an $n\times k$ probability matrix and temporary $n\times d$ arrays for each
+cluster, so part (d) holds. With 16 threads, k-means is 3 to 4 times faster, while the GMM is only 1.1 to 1.5
+times faster because scikit-learn processes the clusters one by one. Time and memory grow linearly with $n$,
+and a short fingerprint is an advantage: with 24 atoms, each iteration of the full GMM takes only half the
+time that it takes with the 48 points of the raw curve.
 
 Hierarchical clustering stores the distance between every pair of samples, so its memory grows as $n^2$.
-With the 942 training households, each run (including the cluster centres) takes 16 to 33 milliseconds and
-needs no repeated initialisation. With daily data ($k=10$, one thread), Ward takes 0.03 seconds and 4 MiB
-for 1,000 days, but 4.5 to 5.8 seconds and 429 MiB for 10,000 days, while k-means needs only 0.05 to 0.11
-seconds and 4 to 7 MiB. The distance matrix of the 336,182 days alone would need about 452 GB, so Ward
-cannot run at day level on this machine.
-
-In terms of resources, when each household is one row of data, the cost does not affect the choice of
-method. With hundreds of thousands of days, k-means is cheaper than a GMM by one to two orders of magnitude,
-and hierarchical clustering cannot run at all. The tied
-GMM, the model to prefer because it is the most stable, needs the same memory as the full GMM and about 60\%
-of the time of the full GMM per iteration.
-
-\begin{table}[!htbp]
-\centering\small
-\setlength{\tabcolsep}{4pt}
-\begin{tabular}{L{0.17\linewidth}C{0.12\linewidth}C{0.12\linewidth}C{0.11\linewidth}C{0.1\linewidth}C{0.12\linewidth}C{0.13\linewidth}}
-\toprule
-Model & Number of parameters & Training, 1 thread (s) & Per iteration (s) & Times k-means & Training, 16 threads (s) & Peak memory (mebibytes, MiB) \\
-\midrule
-k-means & 240 / 480 & 2.4 / 6.3 & 0.047 / 0.065 & 1 / 1 & 0.8 / 1.5 & 123 / 246 \\
-Spherical GMM & 259 / 499 & 16 / 24 & 0.48 / 0.53 & 10 / 8 & 15 / 19 & 165 / 272 \\
-Diagonal GMM & 489 / 969 & 16 / 31 & 0.56 / 0.55 & 12 / 8 & 14 / 23 & 165 / 272 \\
-Tied GMM & 549 / 1,665 & 24 / 90 & 1.5 / 2.8 & 33 / 44 & 19 / 61 & 236 / 421 \\
-Full GMM & 3,249 / 12,249 & 56 / 180 & 2.5 / 4.7 & 52 / 72 & 48 / 129 & 236 / 421 \\
-\bottomrule
-\end{tabular}
-\caption{Cost with daily data: 336,182 days of the training households, $k=10$, one initialisation. Each
-cell gives the value for the atom fingerprint ($d=24$) and for the curve fingerprint ($d=48$). The time per
-iteration of a GMM was measured with 10 EM iterations continued from the learned parameters.}
-\label{tab:cost}
-\end{table}
+With 942 households, each run takes 16 to 33 milliseconds. With 10,000 days, Ward takes 4.5 to 5.8 seconds and
+429 MiB, against 0.05 to 0.11 seconds and 4 to 7 MiB for k-means; the distance matrix of the 336,182 days alone
+would need about 452 GB. In short, when each household is one row of data, the cost does not affect the
+choice of method; with hundreds of thousands of days, k-means is cheaper than a GMM by one to two orders of
+magnitude, and hierarchical clustering cannot run at all.
 
 \subsection{Classifying the socio-economic group of households}
 \label{sec:classify}
 The label at household level is the ACORN group (Affluent, Comfortable or Adversity), with 942 training
 households and 404 test households. The question is whether the time of use gives extra information about
-the ACORN group beyond the amount of electricity used. Six feature sets are compared:
+the ACORN group beyond the amount of electricity used. Eight feature sets are compared; the last two were added
+after hypothesis 3, as an exploratory analysis:
 \begin{itemize}
   \item consumption level (3 features): the mean and standard deviation of the logarithm of daily energy,
   and the mean logarithm of the highest half hour of the day; this set contains no information about
@@ -890,7 +830,14 @@ the ACORN group beyond the amount of electricity used. Six feature sets are comp
   \item consumption level and GMM segment, consumption level and k-means segment (5 features each): adds
   the posterior probabilities of the full GMM, or the one-hot encoded k-means label, both with $k=2$ on
   the atom fingerprint (section~\ref{sec:cluster});
-  \item consumption level, curve and atoms (75 features).
+  \item consumption level, curve and atoms (75 features);
+  \item consumption level and habits (13 features), consumption level, atoms and habits (37 features). The
+  habits are 10 hand-crafted features commonly used in load profiling: the difference in log daily energy
+  between winter and summer; the slope of log daily energy against temperature; the difference between days
+  off and working days; the share of energy from 10:00 to 16:00 on working days and the share from 0:00 to
+  6:00; the base-load ratio (lowest half hour against the mean of the day); regularity (the correlation between
+  each day's shape and the household's mean shape); the spread of the peak time; the share of high-use days
+  (above 1.25 times the household's median day) and the share of away days (below 0.5 times).
 \end{itemize}
 
 Three models are used, all with class weights balanced \cite{pedregosa2011sklearn,han2022datamining}:
@@ -920,14 +867,17 @@ Feature set (number of features) & Logistic regression & Random forest & Gradien
 \midrule
 Consumption level (3) & 0.442 / 0.621 & 0.431 / 0.600 & 0.395 / 0.570 \\
 Consumption level and curve (51) & 0.457 / 0.631 & 0.431 / 0.604 & 0.401 / 0.603 \\
-Consumption level and atoms (27) & \textbf{0.487} / \textbf{0.632} & 0.432 / 0.615 & 0.378 / 0.566 \\
+Consumption level and atoms (27) & \textbf{0.487} / 0.632 & 0.432 / 0.615 & 0.378 / 0.566 \\
 Consumption level and GMM segment (5) & 0.444 / 0.623 & 0.429 / 0.604 & 0.435 / 0.593 \\
 Consumption level and k-means segment (5) & 0.433 / 0.619 & 0.417 / 0.602 & 0.381 / 0.572 \\
 Consumption level, curve and atoms (75) & 0.467 / 0.626 & 0.433 / 0.610 & 0.392 / 0.593 \\
+Consumption level and habits (13) & 0.450 / \textbf{0.644} & 0.457 / 0.627 & 0.440 / 0.615 \\
+Consumption level, atoms and habits (37) & 0.479 / \textbf{0.644} & 0.443 / 0.640 & 0.424 / 0.613 \\
 \bottomrule
 \end{tabular}
 \caption{Balanced accuracy / AUC on the test households when predicting the ACORN group (random guessing:
-0.333 / 0.5). Macro-F1 is within 0.014 of balanced accuracy in every cell.}
+0.333 / 0.5). The last two rows are an exploratory analysis. Macro-F1 is within 0.014 of balanced accuracy in
+every cell.}
 \label{tab:classify}
 \end{table}
 
@@ -949,34 +899,45 @@ confidence interval is about $\pm0.05$ wide, so a difference of that size cannot
 regression is best on every feature set; the tree models fall to 0.38 to 0.43 when timing features are
 added, because 942 households are too few for a flexible model on a weak signal.
 
+The exploratory analysis then tried the 10 habit features (the last two rows of Table~\ref{tab:classify}).
+The habits carry about as much information about the ACORN group as the atoms (logistic regression 0.450
+against 0.487, random forest 0.457 against 0.432), but combining the two adds nothing (0.479). The habits help
+the tree models, which are weak with atoms: gradient boosting gains 0.062, with a confidence interval just
+above 0. Two chance-level models (DummyClassifier) serve as baselines: predicting the most frequent class
+(Comfortable, 39\% of the test households) gives 0.333, and predicting at random in proportion to the class
+shares gives 0.320. Over all 8 feature sets and 3 models, the balanced accuracy is only 0.38 to 0.49 and the
+AUC 0.57 to 0.64, so the weak result comes from the label, which is assigned by postcode area, and not from
+the representation.
+
 \begin{figure}[!htbp]
 \centering
-\begin{minipage}{0.6\linewidth}\centering
-\includegraphics[width=\linewidth]{e4-classification/results/acorn_balanced_accuracy.png}
-\end{minipage}\hfill
-\begin{minipage}{0.37\linewidth}\centering
+\begin{minipage}{0.36\linewidth}\centering
 \includegraphics[width=\linewidth]{e4-classification/results/confusion_level_sparse.png}
+\end{minipage}\hfill
+\begin{minipage}{0.6\linewidth}\centering
+\includegraphics[width=\linewidth]{e4b-acorn-features/results/e4b_importance.png}
 \end{minipage}
-\caption{Left: balanced accuracy by feature set and model. In the figure, LEVEL is consumption level, RAW
-is the curve, SPARSE is the atoms, SEG\_GMM and SEG\_KM are the segment of the GMM and of k-means; logreg,
-random\_forest and hist\_gb are logistic regression, random forest and gradient boosting. Right: confusion
-matrix, normalised by row, of logistic regression on the consumption level and atoms set.}
+\caption{Logistic regression on consumption level and atoms. Left: confusion matrix, normalised by row. Right:
+permutation importance, that is, the drop in balanced accuracy on the test households when one consumption
+level feature (log\_kwh\_mean, log\_kwh\_std, log\_peak\_mean) or one group of atoms by peak time is shuffled
+(30 repeats; the horizontal bars are the standard deviation).}
 \label{fig:classify}
 \end{figure}
 
 \subsubsection*{Reading the results}
-The confusion matrix is ordinal: the middle group (Comfortable) is the hardest to predict, with a recall of
-0.41, which fits a label assigned by area on a continuous socio-economic scale. The standardised weights of
-the logistic regression for Affluent against Adversity show that high and strongly varying daily energy
-leans towards Affluent (weights $+0.58$ and $+0.54$). The 21:00, 19:00 and 11:30 atoms and the daytime atom
-also lean towards Affluent, while the 12:00, 6:30, 18:00 and 16:30 atoms lean towards Adversity. This
-picture is consistent but weak: in the Adversity group the day starts earlier and someone is at home at
-midday; in the Affluent group the evening lasts longer.
+The confusion matrix (Figure~\ref{fig:classify}) is ordinal: the middle group (Comfortable) is the hardest to
+predict, with a recall of 0.41, which fits a label assigned by area on a continuous socio-economic scale.
+Permutation importance shows that in the best model the time of use matters as much as the amount used:
+shuffling the evening atoms lowers the balanced accuracy by 0.075, shuffling the mean or the standard
+deviation of the logarithm of daily energy lowers it by about 0.07, and the morning or afternoon atoms by
+about 0.06. The weights of the logistic regression show that high and strongly varying energy, with the
+21:00, 19:00 and 11:30 atoms, leans towards Affluent, while the 12:00, 6:30, 18:00 and 16:30 atoms lean
+towards Adversity: in the Adversity group the day starts earlier and someone is at home at midday, in the
+Affluent group the evening lasts longer.
 
 Using the same procedure to predict the tariff (Std or ToU) gives a balanced accuracy of only 0.45 to 0.53
 and an AUC of 0.46 to 0.54, about the same as random guessing: the fingerprint over the whole year does not
-show which households are on the dynamic tariff. For the ACORN group, the AUC of every model is also only
-0.57 to 0.63.
+show which households are on the dynamic tariff.
 
 \subsection{Association rules}
 \label{sec:rules}
@@ -1038,29 +999,104 @@ the afternoon (someone at home) or with a block of night consumption (storage he
 high-use day for that household, 2.2 to 2.4 times as likely as normal, with a confidence of about 50\%. A
 demand response programme can target exactly this type of day and household.
 
-Table~\ref{tab:atomblock} compares rules on atom items with rules on 3-hour block items. The rules on atoms
-have a higher lift, but atom items are also rarer, so the two numbers cannot be compared directly.
+Table~\ref{tab:atomblock} (appendix) compares rules on atom items with rules on 3-hour block items. The rules
+on atoms have a higher lift, but atom items are also rarer, so the two numbers cannot be compared directly.
+
+\subsection{Forecasting high-use days}
+\label{sec:forecast}
+The rules of section~\ref{sec:rules} show that winter days with an afternoon event or a night block are often
+high-use days, but the atoms of a day are only known once the day is over, while a demand response programme
+has to choose its days in advance. The forecasting task is therefore: from the weather and calendar of the day
+and the household's habits in the previous year, predict the probability that a day of 2013 is a high-use
+day, that is, a day using more than 1.25 times the household's own median day of 2012. The sample is the 2013
+household-days of the 1,002 households with at least 180 clean days in 2012 (709 training and 293 test
+households). Every feature is known before the day to be predicted: the context of the day (mean London
+temperature, measured but used in place of a day-ahead forecast; hours of daylight; working day or day off;
+month) and the 2012 profile of the household, made of the three consumption-level features and the 10 habit
+features of section~\ref{sec:classify}, the 24-atom fingerprint and the posterior probabilities of the 10
+tied-GMM segments (Table~\ref{tab:seg}, with the 2013 model kept unchanged).
+Six feature sets are compared: context only; plus level; plus level and atoms; plus level and GMM segments;
+plus level and habits; plus level, habits and atoms. The three models of section~\ref{sec:classify} are reused
+(a random forest of 200 trees, gradient boosting with 300 trees). Hyperparameters are chosen by 3-fold
+cross-validation grouped by household (GroupKFold), so that the days of one household are never in both the
+fitting and the validation part. The main metric is the AUC on the household-days of the test households. To
+measure the practical value, the programme is assumed to target only the 25\% of household-days with the
+highest probability; precision (the share of targeted days that are high-use days), recall (the share of
+high-use days that are targeted) and the share of the 17:00 to 20:00 peak-hour energy that falls on the
+targeted days are reported. The reference without a model is to target every winter day. A quick probe within
+2013 (habits learned from odd weeks, days of even weeks predicted) was run on the test households before
+hypothesis 8 was written, so the main test uses a harder design: the habits come only from the previous year.
+
+\subsubsection*{Results for hypothesis 8}
+The sample has 357,967 household-days; 25.7\% of the household-days of the training households and 24.0\% of
+those of the test households are high-use days. Table~\ref{tab:forecast} gives the AUC on the test households.
+Each part of the hypothesis is checked with a 95\% bootstrap confidence interval (1,000 resamples of the test
+households, shared by all models), with the same rule of ``at least two of the three models'' as for
+hypothesis 3.
+\begin{itemize}
+  \item Part (a), habits: against the context alone, the AUC rises by 0.066, 0.092 and 0.087 for the three
+  models, and the confidence intervals all lie above 0. Part (a) holds, with a gain larger than predicted
+  (0.05).
+  \item Part (b), atoms against consumption level: the AUC changes by $-0.004$, $-0.007$ and $-0.002$; only the
+  loss for the random forest is statistically significant. By the rule this is not decided, but the prediction
+  was wrong: the atoms add no predictive information beyond the consumption level.
+  \item Part (c), adding atoms once the habits are known: $-0.003$, $-0.012$ and $+0.002$; the confidence
+  intervals lie within $\pm0.01$ for two models. Part (c) holds.
+  \item Part (d), practical value: the best model by cross-validation is gradient boosting on context,
+  consumption level, habits and atoms (AUC 0.790). When 25\% of the household-days are targeted, its precision
+  is 0.533, against 0.415 for the best context-only model; the difference is $+0.118$ (confidence interval
+  from $+0.097$ to $+0.139$). Part (d) holds.
+\end{itemize}
+The GMM segments also add nothing beyond the consumption level (differences from $-0.006$ to $+0.002$, all
+confidence intervals containing 0).
 
 \begin{table}[!htbp]
 \centering\small
-\begin{tabular}{llcC{0.25\linewidth}c}
+\begin{tabular}{lccc}
 \toprule
-Type of rule & Encoding & Number of rules & Mean lift of the 20 strongest rules (training / test) & Repeat rate \\
+Feature set (number of features) & Logistic regression & Random forest & Gradient boosting \\
 \midrule
-Context $\to$ behaviour & atom & 81 & 1.37 / 1.37 & 98.8\% \\
-& 3-hour block & 48 & 1.29 / 1.29 & 100\% \\
-Behaviour $\to$ high-use day & atom & 93 & 2.10 / 2.10 & 100\% \\
-& 3-hour block & 43 & 1.73 / 1.72 & 100\% \\
+Context (4) & 0.696 & 0.701 & 0.701 \\
+Context and consumption level (7) & 0.749 & 0.761 & 0.758 \\
+Context, consumption level and atoms (31) & 0.746 & 0.754 & 0.756 \\
+Context, consumption level and GMM segment (17) & 0.752 & 0.762 & 0.752 \\
+Context, consumption level and habits (17) & 0.761 & \textbf{0.793} & 0.788 \\
+Context, consumption level, habits and atoms (41) & 0.758 & 0.781 & 0.790 \\
 \bottomrule
 \end{tabular}
-\caption{Atom items against 3-hour block items (additional analysis). Atom items are rarer (frequency 11\%
-against 33\%), and lift grows when the right-hand side is rarer, so this is not a like-for-like
-comparison.}
-\label{tab:atomblock}
+\caption{AUC on the days of 2013 of the 293 test households when predicting high-use days (random guessing:
+0.5). The 95\% confidence interval of each cell is about $\pm0.02$ wide.}
+\label{tab:forecast}
 \end{table}
+
+Figure~\ref{fig:forecast} shows the value in use. When 25\% of the household-days are targeted, the best model
+gives 53\% of targeted days that are high-use days and catches 55\% of all high-use days. The context-only
+model reaches 42\% and 43\%, and targeting every winter day (25\% of the days) reaches 40\% and 41\%. By
+permutation importance, the model relies most on the hours of daylight (the AUC drops by 0.063 when it is
+shuffled), the household's share of high-use days in 2012 (0.058), the temperature (0.036), the
+winter-summer difference (0.020) and the day type (0.018); the atom fingerprint contributes only 0.005. The
+weather and the calendar say when demand is high, and the profile of the previous year says which households
+react strongly. The atoms describe when in the day electricity is used, whereas a high-use day is about how
+much more than usual is used, so the atoms do not help in this task.
+
+The label is computed against each household's own median day, so the share of the 17:00 to 20:00 energy that
+falls on the targeted days hardly changes (34\% against 32\%; random selection gives 25\%): absolute energy is
+dominated by large households. If the goal is to cut the peak load in kWh, a label in kWh or a weighting by
+the household's consumption level is needed.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{e6-high-use-forecast/results/e6_targeting.png}
+\caption{Targeting household-days by predicted probability (test households, 2013). Left: share of the
+targeted days that are high-use days; right: share of the 17:00 to 20:00 energy that falls on the targeted
+days. The grey line is the best context-only model, the red line is the best model, the square is targeting
+every winter day, the dotted line is random selection; the dashed line marks the 25\% level.}
+\label{fig:forecast}
+\end{figure}
 
 \subsection{Summary of the comparisons}
 Table~\ref{tab:summary} summarises the comparisons between the techniques, and Table~\ref{tab:verdict}
+(appendix)
 gives the outcome of each hypothesis.
 
 \begin{table}[!htbp]
@@ -1071,37 +1107,13 @@ Group of techniques & Methods compared & Metric & Result \\
 \midrule
 Representation & sparse dictionary, PCA, VQ, NMF & $R^2$ on days of the test households & sparse dictionary 0.596, PCA 0.402, VQ 0.329 with the same number of coefficients \\
 Clustering & k-means, GMM with 4 covariance structures, hierarchical clustering with 4 linkages; atom fingerprint and curve fingerprint & reassignment ARI; cluster sizes; time; memory & tied GMM most stable, at least equal to k-means; Ward equal to k-means; single and average linkage put almost all households in one cluster; full GMM worst, confirmed in 2012; with daily data, each iteration of the full GMM takes 52 to 72 times as long as k-means, and Ward needs memory growing as $n^2$ \\
-Classification & logistic regression, random forest, gradient boosting; 6 feature sets & balanced accuracy, macro-F1, AUC & logistic regression best; highest 0.487 (AUC 0.632) with consumption level and atoms; the differences are not statistically significant \\
+Classification & logistic regression, random forest, gradient boosting; 8 feature sets; two chance-level models & balanced accuracy, macro-F1, AUC & logistic regression best; highest 0.487 with consumption level and atoms, highest AUC 0.644; every set between 0.38 and 0.49; the differences are not statistically significant \\
 Association rules & Apriori and FP-Growth; atom items and 3-hour block items & frequent itemsets, time, lift, repeat rate & the same 2,627 frequent itemsets; Apriori faster at this scale; rules on atoms repeat in 98.8\% to 100\% of cases \\
+Forecasting & logistic regression, random forest, gradient boosting; 6 feature sets; context-only and every-winter-day references & AUC; precision and recall when 25\% are targeted & AUC 0.79 with the habits of the previous year, 0.70 with the context only; precision 0.53 against 0.42 and 0.40; atoms and GMM segments add nothing \\
 \bottomrule
 \end{tabular}
 \caption{Summary of the comparisons.}
 \label{tab:summary}
-\end{table}
-
-\begin{table}[!htbp]
-\centering\small
-\begin{tabular}{lL{0.22\linewidth}L{0.5\linewidth}}
-\toprule
-Hypothesis & Outcome & Evidence \\
-\midrule
-1(a) & True & $R^2$ 0.596 against 0.402 (PCA) and 0.329 (VQ) \\
-1(b) & Threshold not met & locality difference 0.1999, threshold 0.20 \\
-2(a), 2(b) & False & the full GMM is less stable: $-0.215$ and $-0.174$ \\
-3(a), 3(b), 3(c) & Not decided & confidence interval about $\pm0.05$ wide \\
-4(a) & Half true & same frequent itemsets, but FP-Growth is slower \\
-4(b) & True & 98.8\% of rules repeat \\
-4(c) & True & mean lift 1.25 (days off) and 1.26 (winter) \\
-5(a) & Not decided & $+0.023$, confidence interval contains 0 \\
-5(b) & True & $-0.317$ \\
-5(c) & True & 1.80\% of confident assignments change segment \\
-6(a) to 6(d) & True & slowest 0.81 seconds; 52 and 72 times; memory 1.9 and 1.7 times \\
-7(a) & Not decided & $-0.019$, lower bound $-0.059$ below the threshold $-0.05$ \\
-7(b) & True & $+0.025$, lower bound $-0.023$ \\
-\bottomrule
-\end{tabular}
-\caption{Outcome of the tests of the seven hypotheses.}
-\label{tab:verdict}
 \end{table}
 
 \section{Demo application}
@@ -1114,31 +1126,35 @@ household and the year. A file in the wrong format is rejected with an error mes
 the readings exactly as in Section~\ref{sec:prep}: conversion to London time, interpolation and dropping of
 days with the same thresholds, then coding of every day with the 24-atom dictionary. The output has five parts:
 \begin{enumerate}
-  \item A cleaning summary: number of readings, clean days, interpolated days and dropped days.
-  \item Atoms: the mean share of energy of each atom against the whole sample, and the curve of any chosen day
-  with its reconstruction by the sparse code.
-  \item The segment from the tied GMM ($k=10$): the posterior probability of each segment, with a note when the
-  largest one is below 0.9, because such households often change segment (Section~\ref{sec:retest}).
-  \item The ACORN group predicted by logistic regression on consumption level and atoms, with an explanation:
-  the contribution of each feature to the score of a class is its coefficient times its standardised value.
-  For a linear model with independent features, this contribution is exactly the SHAP (SHapley Additive
-  exPlanations) value on the log-odds scale. The application states that the model's balanced accuracy is
-  only 0.487.
-  \item The mined ``behaviour $\to$ high-use day'' rules re-counted on the household's days, and a suggested
-  type of day to target in a demand response programme. For example, for the test household MAC004670, 56\% of
-  the winter days with an 11:30 event are high-use days, against 28\% on average for this household.
+  \item A cleaning summary (number of readings, clean days, interpolated and dropped days) and the atoms: the
+  share of energy of each atom against the whole sample, and the curve of any chosen day with its
+  reconstruction by the sparse code.
+  \item The segment from the tied GMM ($k=10$) with the posterior probability of each segment, with a note
+  when the largest one is below 0.9, because such households often change segment
+  (Section~\ref{sec:retest}).
+  \item The ACORN group predicted by logistic regression, with the contribution of each feature: its
+  coefficient times its standardised value, which is the SHAP (SHapley Additive exPlanations) value of a
+  linear model on the log-odds scale. The application states that the model's balanced accuracy is only 0.487.
+  \item The mined ``behaviour $\to$ high-use day'' rules re-counted on the household's days, with the type of
+  day to target. For example, for the test household MAC004518, all 14 winter days with a 19:00 event in 2013
+  are high-use days, against 28\% on average for this household.
+  \item A forecast with the best model of section~\ref{sec:forecast}: the probability that each day of the year
+  is a high-use day, computed from the household's profile in the previous year, with the 25\% of days to
+  target and the actual high-use days if the file has data for that year. For household MAC004518, the 92
+  targeted days catch 62 of the 95 high-use days of 2013 (Figure~\ref{fig:demo}).
 \end{enumerate}
 The application does not retrain any model: the file \texttt{app/model.joblib} holds the dictionary, the GMM,
-the classifier and the rules exactly as in the experiments (written by \texttt{app/export\_model.py}). An
-automated test confirms that going from the raw readings of three test households through the application
-gives the same segment and the same predicted ACORN label as the experiments. Figure~\ref{fig:demo} shows part
-of the interface.
+the classifier, the rules and the forecasting model exactly as in the experiments (written by
+\texttt{app/export\_model.py}). An automated test confirms that going from the raw readings of three test
+households through the application gives the same segment, the same predicted ACORN label and the same
+forecast probability for each day as the experiments.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\linewidth]{../app/screenshots/demo_segment_acorn.png}
-\caption{The application with the test household MAC004670: segment from the tied GMM (top) and predicted
-ACORN group with the contribution of each feature (bottom).}
+\includegraphics[width=0.72\linewidth]{../app/screenshots/demo_forecast.png}
+\caption{The forecast part of the application with the test household MAC004518: probability that each day of
+2013 is a high-use day (blue line), threshold of the 25\% of days targeted (dashed line) and the actual
+high-use days (red dots).}
 \label{fig:demo}
 \end{figure}
 
@@ -1165,17 +1181,22 @@ the least stable segments and overconfident posterior probabilities. When the cl
 covariance matrix, the segments are at least as stable as those of k-means, and the GMM adds a measure of
 confidence for each household, which k-means does not have. An electricity company can apply a programme
 to the roughly 90\% of households assigned with confidence and treat the remaining households as lying
-between segments. When each household is one row of data, this choice needs almost no extra resources (every
-training run takes under 1 second). With daily data, each iteration of the tied GMM takes 33 to 44 times
-as long as k-means, so with many meters, clustering on household-level fingerprints keeps the cost small.
-Ward hierarchical clustering gives almost the same result as k-means because it has the same objective. The
-difference is the merge tree: its first split of the curve fingerprints finds the most distinct group (the
-night block) at once. But its memory grows as $n^2$, so the method suits household-level data only.
+between segments; when clustering on household-level fingerprints, the cost of this choice is negligible.
+Ward hierarchical clustering gives almost the same result as k-means because it has the same objective; the
+difference is the merge tree, whose first split of the curve fingerprints finds the most distinct group (the
+night block) at once, but its memory grows as $n^2$, so the method suits household-level data only.
 
 Segments based on electricity use behaviour say almost nothing about socio-economic class. The ACORN
-group can be predicted only weakly, and the shares of the ACORN groups are almost the same across
-segments. Electricity use behaviour should therefore not replace income information when choosing
-vulnerable households that need support.
+group can be predicted only weakly, even when hand-crafted features are added, and the shares of the ACORN
+groups are almost the same across segments. Electricity use behaviour should therefore not replace income
+information when choosing vulnerable households that need support.
+
+In contrast, the high-use days of a household can be predicted fairly well. Knowing the weather, the calendar
+and the household's habits in the previous year, the model ranks household-days with an AUC of 0.79, and when
+25\% of the household-days are targeted, more than half of the targeted days are high-use days. What helps the
+forecast is the sensitivity of the household to season and temperature, not the atoms or the GMM segments: the
+atoms are useful to describe and explain a day (representation, association rules), but to forecast, a few
+simple features of the household's sensitivity are enough.
 
 \subsection{Comparison with related work}
 Wang et al. use the K-SVD algorithm on load curves to compress the data and to tell households from small
@@ -1201,31 +1222,31 @@ studies use survey data from the households themselves on a different data set.
   \item Only one dictionary configuration ($K=24$, $\alpha=1$) is used for the later analyses, and it was
   chosen by a rule on sparsity. On the validation set, the sparse code is still better than PCA with the
   same number of coefficients for every $K\ge16$.
-  \item The tied GMM was chosen after hypothesis 2 turned out false. The 2012 data confirm that the full
-  GMM is less stable than k-means, but do not confirm that the tied GMM is more stable than k-means.
-  \item Stability is measured within the same year: odd and even weeks share the season. The year 2012 has
-  only 1,002 households and is the year next to 2013.
-  \item The lift of a rule depends on how often the item occurs, so comparing atoms with 3-hour blocks is
-  not like for like. The 10\% energy threshold and the consumption-level thresholds were chosen by the
-  project. The speed comparison between Apriori and FP-Growth is valid only for the mlxtend library and a
-  scale of 41 items.
+  \item The tied GMM was chosen after hypothesis 2 turned out false; the 2012 data confirm that the full GMM
+  is less stable than k-means but do not confirm that the tied GMM is more stable. Stability is measured
+  within the same year, so odd and even weeks share the season.
+  \item The 10\% energy threshold and the consumption-level thresholds were chosen by the project; the speed
+  comparison between Apriori and FP-Growth is valid only for the mlxtend library and a scale of 41 items.
   \item The half-hour resolution blurs the short events of appliances, so the shape of a day is very noisy:
   even 48 atoms reach an $R^2$ of only about 0.88 on the validation set. All conclusions are statistical
   relations, not causal relations.
+  \item The forecasting task uses the measured temperature in place of a day-ahead forecast, so the AUC in real
+  operation will be a little lower. The label is computed against each household, so it does not directly
+  measure the reduction of the peak load in kWh.
 \end{itemize}
 
 \subsection{Future work}
 \begin{itemize}
   \item Re-run on all 5,567 households to have a large enough sample for hypothesis 3 and part (a) of
   hypothesis 5.
+  \item Forecast the peak load in kWh with a real day-ahead temperature forecast, to measure directly the load
+  reduction that a demand response programme can reach.
   \item Merge the 2013 dynamic price calendar (the file \texttt{Tariffs.xlsx} on the London Datastore
   \cite{ukpn2022smartmeter}) to look for rules of the form ``on a high-price day, which atoms fall'' in the
   ToU group against the Std group.
-  \item Use a hierarchical model: a mixture of day types on the sparse codes, nested in a mixture of
-  households, with a prior on the covariance matrix \cite{fraley2007bayesian} instead of a hard choice
-  between the tied and full structures.
-  \item Update the segmentation over time and detect when the behaviour of a household changes, for example
-  when it installs a heat pump or buys an electric vehicle.
+  \item Use a hierarchical model (a mixture of day types on the sparse codes, nested in a mixture of
+  households, with a prior on the covariance matrix \cite{fraley2007bayesian}), and update the segmentation
+  when the behaviour of a household changes.
 \end{itemize}
 
 \subsection{Practical constraints}
@@ -1234,26 +1255,22 @@ The constraints below do not show in the data, but they decide whether the resul
   \item Privacy and consent: the atoms reveal the time of waking up, whether someone is at home at midday and
   whether there is night heating \cite{molina2010private}. In the UK, a supplier may access the half-hourly
   data of a household only with its consent, and needs explicit consent to use consumption data for marketing
-  \cite{beis2018dapf}. The households that consent may differ from all customers, and results need to be
-  aggregated or anonymised.
-  \item Labels assigned by area: ACORN classifies by postcode area \cite{caci2024acorn}, so the label of a
-  household is the label of its area. This limits the accuracy the classification can reach and rules out
-  decisions about individual households.
-  \item Fairness: with a balanced accuracy of 0.49, using the inferred groups to set prices or choose
-  participants would often misplace households, for example a household at home all day treated as a high
-  user and given a worse offer. The results should only be used at group level.
+  \cite{beis2018dapf}; results need to be aggregated or anonymised.
+  \item Labels by area and fairness: ACORN classifies by postcode area \cite{caci2024acorn}, so the label of a
+  household is the label of its area. With a balanced accuracy of 0.49, using the inferred groups to set
+  prices or choose participants would often misplace households (a household at home all day could be treated
+  as a high user and given a worse offer), so the results should only be used at group level.
   \item Unobserved appliances and circumstances: the type of heating, a night tariff, the number of people,
   an electric vehicle or solar panels are not in the data. The night block segment probably already uses
   off-peak electricity, so asking it to shift load is pointless; the all-day-at-home segment may include
   elderly or ill people who cannot shift their demand.
   \item Design of the tariff trial: about 1,100 households were on the dynamic tariff in 2013, with prices
   announced a day ahead \cite{ukpn2022smartmeter}. The price calendar is not in the Kaggle copy and the
-  participants are not a random sample, so the response to price cannot be estimated; that the tariff cannot
-  be predicted from behaviour does not mean that households ignore prices.
+  participants are not a random sample, so the response to price cannot be estimated.
   \item Operation: encoding runs at about 28,000 days per second, about half a minute per day for one million
-  meters. Clustering daily data is much more expensive: with 336,182 days and the raw curve, the full GMM takes
-  3 minutes and k-means 6 seconds with one thread (Table~\ref{tab:cost}). Behaviour also changes over time,
-  so a model learned from 2013 data needs to be re-learned before it is applied to the present.
+  meters; clustering daily data is much more expensive (Table~\ref{tab:cost}, appendix). The forecast needs a
+  day-ahead temperature forecast and a year of data for each household, and because behaviour changes over
+  time, a model learned from 2013 data needs to be re-learned before it is applied.
 \end{itemize}
 
 \section{Conclusion}
@@ -1265,9 +1282,13 @@ new households. In clustering, the GMM with full covariance gives less stable se
 2013 and 2012, while Ward hierarchical clustering is as stable as k-means. The GMM with tied covariance is
 at least as stable as k-means, shows which households are
 assigned with confidence, and its computational cost is negligible when each household is one row of data.
-The ACORN socio-economic group can be predicted only weakly from electricity use behaviour. Two things to
-do next are to use all 5,567 households to narrow the confidence intervals, and to merge the dynamic price
-calendar to study how households respond to electricity prices.
+The ACORN socio-economic group can be predicted only weakly from electricity use behaviour, even with
+hand-crafted features. In contrast, the high-use days of a household can be predicted in advance from the
+weather, the calendar and the household's habits in the previous year (AUC 0.79): when 25\% of the
+household-days are targeted, 53\% of the targeted days are high-use days, against 42\% when only the weather
+and the calendar are used; in this task the atoms add nothing. Two things to do next are to use all 5,567
+households to narrow the confidence intervals, and to merge the dynamic price calendar to study how households
+respond to electricity prices.
 
 \section*{Declaration of artificial intelligence (AI) tool use}
 \addcontentsline{toc}{section}{Declaration of artificial intelligence (AI) tool use}
@@ -1281,8 +1302,10 @@ read and write the project files and to run commands on the machine. At the stud
 \end{itemize}
 The student chose the direction of the project (sparse dictionary learning combined with Gaussian mixture
 models) and the data set, decided the scope of the data (28 of the 112 blocks) and the environment (Python, CPU
-only, no Docker), asked for the comparison of time and computing resources, checked the results and asked for
-revisions of the report. The hypotheses of each experiment were committed to git before it was run, so the git
+only, no Docker), asked for the comparison of time and computing resources, asked for a third clustering
+algorithm and for a higher quality of the project (from this request the tool proposed and carried out the
+high-use day forecasting task), checked the results and asked for revisions of the report. The hypotheses of
+each experiment were committed to git before it was run, so the git
 history records the order of the work.
 
 \section*{Appendix: Source code and how to rerun}
@@ -1312,13 +1335,121 @@ Directory in \texttt{experiments/} & Content & Section \\
 \texttt{e3e-compute-cost} & Time and memory (hypothesis 6) & \ref{sec:cluster} \\
 \texttt{e3f-hierarchical} & Hierarchical clustering (hypothesis 7) & \ref{sec:cluster} \\
 \texttt{e4-classification} & Classifying the ACORN group (hypothesis 3) & \ref{sec:classify} \\
+\texttt{e4b-acorn-features} & Classifying the ACORN group: habit features, chance-level models, importance & \ref{sec:classify} \\
 \texttt{e5-association-rules} & Association rules (hypothesis 4) & \ref{sec:rules} \\
+\texttt{e6-high-use-forecast} & Forecasting high-use days (hypothesis 8) & \ref{sec:forecast} \\
 \bottomrule
 \end{tabular}
 \caption{The experiment directories and the matching sections of the report.}
 \label{tab:folders}
 \end{table}
 
+\section*{Appendix: Supplementary figures and tables}
+\addcontentsline{toc}{section}{Appendix: Supplementary figures and tables}
+The figures and tables below supplement the sections of the main text; their main figures are given in the
+corresponding text.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
+\caption{Four days of a test household: the actual curve, the reconstruction with the sparse code and the
+reconstruction with 6 PCA components.}
+\label{fig:recon}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{e3-clustering/results/selection_and_retest.png}
+\caption{Left: BIC and ICL of the full GMM on the training households. Right: reassignment ARI on the
+test households by $k$. In the figure, sparse is the atom fingerprint, raw is the curve fingerprint and
+gmm is the full GMM.}
+\label{fig:cluster}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}
+\caption{Reassignment ARI by covariance structure (test households, 2013); spherical, diag, tied and full
+are the spherical, diagonal, tied and full structures.}
+\label{fig:cov}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{llcC{0.25\linewidth}c}
+\toprule
+Type of rule & Encoding & Number of rules & Mean lift of the 20 strongest rules (training / test) & Repeat rate \\
+\midrule
+Context $\to$ behaviour & atom & 81 & 1.37 / 1.37 & 98.8\% \\
+& 3-hour block & 48 & 1.29 / 1.29 & 100\% \\
+Behaviour $\to$ high-use day & atom & 93 & 2.10 / 2.10 & 100\% \\
+& 3-hour block & 43 & 1.73 / 1.72 & 100\% \\
+\bottomrule
+\end{tabular}
+\caption{Atom items against 3-hour block items (additional analysis). Atom items are rarer (frequency 11\%
+against 33\%), and lift grows when the right-hand side is rarer, so this is not a like-for-like
+comparison.}
+\label{tab:atomblock}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{e3f-hierarchical/results/dendrogram_and_retest.png}
+\caption{Left: Ward merge tree (dendrogram) of the training households on the atom fingerprint (last 30
+merges), cut at $k=2$. Right: reassignment ARI on the 2013 test households by $k$, atom fingerprint.}
+\label{fig:hier}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{L{0.17\linewidth}C{0.12\linewidth}C{0.12\linewidth}C{0.11\linewidth}C{0.1\linewidth}C{0.12\linewidth}C{0.13\linewidth}}
+\toprule
+Model & Number of parameters & Training, 1 thread (s) & Per iteration (s) & Times k-means & Training, 16 threads (s) & Peak memory (mebibytes, MiB) \\
+\midrule
+k-means & 240 / 480 & 2.4 / 6.3 & 0.047 / 0.065 & 1 / 1 & 0.8 / 1.5 & 123 / 246 \\
+Spherical GMM & 259 / 499 & 16 / 24 & 0.48 / 0.53 & 10 / 8 & 15 / 19 & 165 / 272 \\
+Diagonal GMM & 489 / 969 & 16 / 31 & 0.56 / 0.55 & 12 / 8 & 14 / 23 & 165 / 272 \\
+Tied GMM & 549 / 1,665 & 24 / 90 & 1.5 / 2.8 & 33 / 44 & 19 / 61 & 236 / 421 \\
+Full GMM & 3,249 / 12,249 & 56 / 180 & 2.5 / 4.7 & 52 / 72 & 48 / 129 & 236 / 421 \\
+\bottomrule
+\end{tabular}
+\caption{Cost with daily data: 336,182 days of the training households, $k=10$, one initialisation. Each
+cell gives the value for the atom fingerprint ($d=24$) and for the curve fingerprint ($d=48$). The time per
+iteration of a GMM was measured with 10 EM iterations continued from the learned parameters.}
+\label{tab:cost}
+\end{table}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{lL{0.22\linewidth}L{0.5\linewidth}}
+\toprule
+Hypothesis & Outcome & Evidence \\
+\midrule
+1(a) & True & $R^2$ 0.596 against 0.402 (PCA) and 0.329 (VQ) \\
+1(b) & Threshold not met & locality difference 0.1999, threshold 0.20 \\
+2(a), 2(b) & False & the full GMM is less stable: $-0.215$ and $-0.174$ \\
+3(a), 3(b), 3(c) & Not decided & confidence interval about $\pm0.05$ wide \\
+4(a) & Half true & same frequent itemsets, but FP-Growth is slower \\
+4(b) & True & 98.8\% of rules repeat \\
+4(c) & True & mean lift 1.25 (days off) and 1.26 (winter) \\
+5(a) & Not decided & $+0.023$, confidence interval contains 0 \\
+5(b) & True & $-0.317$ \\
+5(c) & True & 1.80\% of confident assignments change segment \\
+6(a) to 6(d) & True & slowest 0.81 seconds; 52 and 72 times; memory 1.9 and 1.7 times \\
+7(a) & Not decided & $-0.019$, lower bound $-0.059$ below the threshold $-0.05$ \\
+7(b) & True & $+0.025$, lower bound $-0.023$ \\
+8(a) & True & the habits raise the AUC by 0.066 to 0.092 \\
+8(b) & Not decided, prediction wrong & atoms against consumption level: from $-0.007$ to $-0.002$ \\
+8(c) & True & within $\pm0.01$ for two models \\
+8(d) & True & precision 0.533 against 0.415 (difference $+0.118$) \\
+\bottomrule
+\end{tabular}
+\caption{Outcome of the tests of the eight hypotheses.}
+\label{tab:verdict}
+\end{table}
+
+\clearpage
 \bibliographystyle{unsrtnat}
 \bibliography{../literature/references}
 \end{document}

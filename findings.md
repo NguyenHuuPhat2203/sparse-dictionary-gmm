@@ -5,8 +5,8 @@
 On half-hourly smart-meter data of London households (Low Carbon London, 2013; 28 of 112 raw
 blocks = 1,346 households after cleaning), does describing each day as a sparse non-negative
 combination of learned "activity atoms" make household behaviour mining better than mining raw load
-curves: GMM segmentation vs k-means, classification of the ACORN socio-economic group, and
-association rules between activities and context?
+curves: GMM segmentation vs k-means, classification of the ACORN socio-economic group, association rules
+between activities and context, and forecasting which days a household will use a lot?
 
 ## Current Understanding
 
@@ -56,7 +56,20 @@ association rules between activities and context?
    accuracy 0.487 (chance 0.333; test AUC 0.632, chance 0.5); consumption level alone gives 0.442; timing adds
    at most a few points and 404 test households cannot resolve that (all H3 sub-hypotheses inconclusive). The
    tariff group is not identifiable at all (balanced accuracy 0.45-0.53, AUC 0.46-0.54). Linear models beat
-   trees on ~900 training households.
+   trees on ~900 training households. E4b (exploratory) rules out the representation as the cause: ten
+   standard hand-crafted load-profiling features score 0.450-0.479 (best AUC 0.644), every one of 8 feature
+   sets x 3 models lies in 0.38-0.49; in the best model, shuffling the evening atoms costs as much (0.075) as
+   shuffling the level (~0.07). The area-level label (postcode classification) is the limit.
+6. **High-use days are forecastable a year ahead, and household habits, not atoms, make it work.**
+   Predicting whether a 2013 day exceeds 1.25 x the household's 2012 median day (293 test households,
+   104,907 days, base rate 0.24): weather + calendar alone AUC 0.70; adding the 2012 consumption level 0.75-0.76;
+   adding 10 hand-crafted habit features 0.76-0.79 (H8a: +0.066 to +0.092, all CIs > 0). Atoms (H8b: -0.002 to
+   -0.007) and GMM segments (+-0.006) add nothing to the level, and nothing once habits are known (H8c, within
+   +-0.01). Targeting 25% of household-days, the best model's requests hit a high-use day 53% of the time vs
+   42% for the best weather-and-calendar model and 40% for "every winter day" (H8d: +0.118 [+0.097, +0.139]).
+   Importance: daylight 0.063, past share of high-use days 0.058, temperature 0.036, winter-summer gap 0.020.
+   Limit: the label is relative to each household, so the share of 17-20 h energy on targeted days barely
+   moves (0.34 vs 0.32; random 0.25).
 
 ## Key Results
 
@@ -81,12 +94,18 @@ association rules between activities and context?
 | H6d day level peak memory GMM-full > k-means | 1.9x / 1.7x | supported |
 | H7a 2013: Ward vs k-means (sparse), non-inferiority 0.05 | -0.019 [-0.059, +0.024] | inconclusive |
 | H7b 2012: Ward vs k-means (sparse), non-inferiority 0.05 | +0.025 [-0.023, +0.070] | supported |
+| H8a 2013 high-use forecast: habits vs context only (AUC) | +0.066 / +0.092 / +0.087, all CIs > 0 | supported |
+| H8b atoms vs consumption level (AUC) | -0.004 / -0.007* / -0.002 | inconclusive (prediction failed) |
+| H8c atoms once habits are known, within +-0.01 | -0.003 / -0.012 / +0.002 (2 of 3 inside) | supported |
+| H8d precision at 25% budget, best vs best context-only | 0.533 vs 0.415, +0.118 [+0.097, +0.139] | supported |
 
 ## Patterns and Insights
 
 - Every positive result is about *interpretation and stability* (atoms that mean something, rules that
-  replicate, posteriors that predict which labels flip); the negative/inconclusive ones are about
-  *beating a strong simple baseline on a weak target* (segment reliability vs k-means, ACORN accuracy).
+  replicate, posteriors that predict which labels flip) or about a *target with real signal* (high-use days,
+  driven by weather and household sensitivity); the negative/inconclusive ones are about *beating a strong
+  simple baseline on a weak target* (segment reliability vs k-means, ACORN accuracy) and about atoms as
+  predictive features (they describe when a household uses electricity, not how much more than usual).
 - Model flexibility hurts when structure is weak: full covariances (vs tied), trees (vs logistic
   regression), many segments (BIC keeps decreasing slowly) — all symptoms of a continuum of household
   behaviour rather than discrete types.
@@ -111,6 +130,10 @@ association rules between activities and context?
 - scikit-learn's tied GMM evaluates the shared covariance once per component in the E-step
   (O(nkd^2)), so it costs ~60% of full per iteration; whitening X once would make it O(nd^2 + nkd).
 - 404 test households give ~+-0.05 CIs on balanced accuracy: effects of a few points are unresolvable.
+- Day-level targets give tight CIs even with ~300 households (AUC CIs ~+-0.02 with a cluster bootstrap over
+  households); weighted-count AUC makes 1,000 cluster resamples x 18 models take ~1 min.
+- A target relative to each household's own median picks unusual days, not big absolute peak load: report
+  both, and use a kWh target if peak reduction is the goal.
 - Report window: no Docker; user asked for a data subset (28 blocks) — do not download the rest.
 
 ## Open Questions
@@ -120,6 +143,7 @@ association rules between activities and context?
 - Do dynamic-tariff households shift atoms on High/Low price days? (needs the 2013 price schedule,
   Tariffs.xlsx on the London Datastore, not in the Kaggle mirror).
 - Is a hierarchical model (day-level mixture over atoms -> household mixture) more reliable still?
+- How much of the forecast's AUC survives with real day-ahead temperature forecasts, and with a kWh peak target?
 
 ## Optimization Trajectory
 
