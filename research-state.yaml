@@ -67,6 +67,11 @@ hypotheses:            # locked in experiments/*/protocol.md before any confirma
     statement: "Agglomerative hierarchical clustering (Ward) on sparse fingerprints is not worse than k-means by more than 0.05 in retest ARI (mean over k = 2..10): 2013 test households (H7a), 2012 with frozen models (H7b)."
     status: partially_supported   # H7a inconclusive -0.019 [-0.059,0.024]; H7b supported +0.025 [-0.023,0.070]; single/average linkage chain
     experiment: e3f-hierarchical
+  - id: H8
+    parent: H4
+    statement: "Forecasting 2013 high-use days (> 1.25 x the 2012 median) from weather, calendar and the household's 2012 habits: habits add to context (H8a), atoms add to the consumption level (H8b), atoms add nothing once habits are known, +-0.01 AUC (H8c), the best model beats the best context-only model in precision at a 25% targeting budget (H8d)."
+    status: pending
+    experiment: e6-high-use-forecast
 
 experiments:
   proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication"
