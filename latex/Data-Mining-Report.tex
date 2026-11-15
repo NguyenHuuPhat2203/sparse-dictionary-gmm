@@ -51,15 +51,16 @@ từng hộ gia đình ở London được ghi theo từng nửa giờ. Phân t�
 gồm 1.346 hộ và 481.087 ngày dữ liệu sau khi làm sạch. Mỗi ngày được tách thành tổng điện năng và hình
 dạng đường cong tải; hình dạng được biểu diễn bằng vài ``atom hoạt động'' không âm, học từ dữ liệu bằng
 phương pháp học từ điển thưa. Trên biểu diễn này, đồ án áp dụng và so sánh ba nhóm kỹ thuật: gom cụm hộ
-bằng mô hình hỗn hợp Gauss (Gaussian Mixture Model, GMM) với bốn dạng ma trận hiệp phương sai và bằng
-k-means; phân lớp nhóm kinh tế xã hội của hộ bằng hồi quy logistic, rừng ngẫu nhiên và gradient
+bằng k-means, bằng mô hình hỗn hợp Gauss (Gaussian Mixture Model, GMM) với bốn dạng ma trận hiệp phương
+sai và bằng phân cụm phân cấp; phân lớp nhóm kinh tế xã hội của hộ bằng hồi quy logistic, rừng ngẫu nhiên và gradient
 boosting; khai phá luật kết hợp bằng Apriori và FP-Growth (Frequent Pattern Growth). Với khoảng 6 hệ số
 mỗi ngày, atom giải thích 59,6\% phương sai hình dạng ngày của các hộ không tham gia huấn luyện, trong
 khi phân tích thành phần chính với cùng số hệ số chỉ giải thích 40,2\%. Atom biến mỗi ngày thành một
 giao dịch gồm vài mục, và từ 98,8\% đến 100\% luật tìm được trên hộ huấn luyện lặp lại trên hộ kiểm tra.
 GMM với ma trận hiệp phương sai đầy đủ cho phân nhóm kém ổn định hơn k-means, và kết quả này lặp lại trên
 dữ liệu năm 2012. Khi các cụm dùng chung một ma trận hiệp phương sai, phân nhóm ổn định ít nhất ngang
-k-means, và xác suất hậu nghiệm cho biết hộ nào được xếp nhóm chắc chắn. Nhóm kinh tế xã hội chỉ đoán
+k-means, và xác suất hậu nghiệm cho biết hộ nào được xếp nhóm chắc chắn. Phân cụm phân cấp Ward ổn định ngang
+k-means. Nhóm kinh tế xã hội chỉ đoán
 được yếu: độ chính xác cân bằng tốt nhất là 0,487, so với 0,333 khi đoán ngẫu nhiên. Khi mỗi hộ là một
 dòng dữ liệu, mọi mô hình gom cụm học xong trong chưa tới 1 giây; với 336.182 ngày, mỗi vòng lặp của GMM
 có hiệp phương sai đầy đủ tốn từ 52 đến 72 lần thời gian của k-means.
@@ -165,8 +166,8 @@ của vài atom (gọi là mã thưa), rồi khai phá dữ liệu trên mã th�
   chính (Principal Component Analysis, PCA), lượng tử hoá vectơ (Vector Quantization, VQ) và phân rã ma
   trận không âm (Non-negative Matrix Factorization, NMF).
   \item Gom cụm: phân nhóm hộ bằng mô hình hỗn hợp Gauss (Gaussian Mixture Model, GMM) và so sánh với
-  k-means, trên hai cách mô tả hộ (theo atom và theo đường cong thô); đo độ ổn định của các nhóm và chi
-  phí tính toán.
+  k-means và phân cụm phân cấp, trên hai cách mô tả hộ (theo atom và theo đường cong thô); đo độ ổn định
+  của các nhóm và chi phí tính toán.
   \item Phân lớp: đoán nhóm ACORN của hộ từ hành vi dùng điện.
   \item Luật kết hợp: tìm luật giữa hoạt động, mức dùng điện và bối cảnh của ngày (ngày làm việc hay ngày
   nghỉ, mùa, nhiệt độ, nhóm ACORN, biểu giá), và so sánh hai thuật toán Apriori và FP-Growth (Frequent
@@ -177,10 +178,11 @@ của vài atom (gọi là mã thưa), rồi khai phá dữ liệu trên mã th�
 Các hộ được chia một lần thành hộ huấn luyện và hộ kiểm tra (mục~\ref{sec:split}). Mọi mô hình chỉ học
 trên hộ huấn luyện và được đánh giá trên hộ kiểm tra. Trước khi chạy mỗi thí nghiệm, giả thuyết, chỉ số
 đo và ngưỡng kết luận được viết ra trong tệp \texttt{protocol.md} của thí nghiệm đó, để kết quả không làm
-thay đổi cách đánh giá. Bảng~\ref{tab:hyp} liệt kê sáu giả thuyết. Giả thuyết 5 và 6 được đặt ra sau khi
-có kết quả của giả thuyết 2, và cũng được viết ra trước khi chạy thí nghiệm tương ứng.
+thay đổi cách đánh giá. Bảng~\ref{tab:hyp} liệt kê bảy giả thuyết. Giả thuyết 5 và 6 được đặt ra sau khi
+có kết quả của giả thuyết 2, giả thuyết 7 được đặt ra khi bổ sung thuật toán gom cụm thứ ba; cả ba cũng được
+viết ra trước khi chạy thí nghiệm tương ứng.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{C{0.05\linewidth}L{0.65\linewidth}L{0.22\linewidth}}
 \toprule
@@ -205,9 +207,11 @@ phần gom cụm tốn ít thời gian hơn bước học từ điển (a). Vớ
 hiệp phương sai đầy đủ hoặc dùng chung tốn ít nhất 5 lần k-means, còn GMM dạng chéo và dạng cầu tốn ít
 hơn dạng đầy đủ (b); tỉ lệ thời gian giữa GMM đầy đủ và k-means tăng khi số chiều tăng từ 24 lên 48 (c);
 bộ nhớ đỉnh của GMM đầy đủ lớn hơn k-means (d). & Hộ huấn luyện và ngày của hộ huấn luyện \\
+7 & Phân cụm phân cấp Ward trên vân tay atom không kém k-means quá 0,05 về độ ổn định khi gán lại, trên hộ
+kiểm tra năm 2013 (a) và năm 2012 với mô hình giữ nguyên (b). & Hộ kiểm tra, năm 2013 và 2012 \\
 \bottomrule
 \end{tabular}
-\caption{Sáu giả thuyết, viết ra trước khi chạy thí nghiệm tương ứng.}
+\caption{Bảy giả thuyết, viết ra trước khi chạy thí nghiệm tương ứng.}
 \label{tab:hyp}
 \end{table}
 
@@ -217,7 +221,7 @@ bộ nhớ đỉnh của GMM đầy đủ lớn hơn k-means (d). & Hộ huấn 
 Hình~\ref{fig:pipeline} tóm tắt các bước tiền xử lý. Mã nguồn nằm trong
 \texttt{src/sparse\_dictionary\_gmm/lcl.py}, phần kiểm thử nằm trong \texttt{tests/test\_lcl.py}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[node distance=0.35cm and 0.35cm, box/.style={draw,rounded corners,align=center,
   font=\footnotesize,minimum height=0.95cm,text width=2.25cm}, >=Stealth]
@@ -246,7 +250,7 @@ dòng này do hệ thống đo sinh ra, không phải điện năng tiêu thụ,
 giờ tương đương 20 kilowatt (kW) liên tục, vượt khả năng cấp điện cho một hộ; ngưỡng này vẫn được giữ
 trong mã để kiểm tra.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lrr}
 \toprule
@@ -286,7 +290,7 @@ giá trị thiếu. Trong 488.432 hộ-ngày có ít nhất một giá trị, 99
   \item Dữ liệu thời tiết thiếu một ngày; ngày này được nội suy tuyến tính theo thời gian.
 \end{itemize}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.78\linewidth]{e1-preprocessing/results/missing_per_day.png}
 \caption{Số hộ-ngày theo số nửa giờ bị thiếu, thang logarit. Các ngày bên trái đường đỏ được nội suy, các
@@ -306,7 +310,7 @@ ngày bên phải bị bỏ.}
 \end{itemize}
 Bảng~\ref{tab:funnel} cho số lượng sau từng bước.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lr}
 \toprule
@@ -383,7 +387,7 @@ tăng vào buổi sáng từ 6:30 đến 8:00 ở mọi mùa (nhờ đã đổi 
 18:00 đến 19:00 vào mùa đông, khoảng 21:00 vào mùa hè, theo giờ trời tối. Ngày nghỉ có một vùng tiêu thụ
 cao và rộng vào ban ngày.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -401,7 +405,7 @@ Tổng & 1.346 & 753 / 189 & 323 / 81 & 357,4 & & \\
 \label{tab:sample}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{minipage}[t]{0.49\linewidth}\centering
 \includegraphics[width=\linewidth]{e1-preprocessing/results/daily_kwh_by_acorn.png}
@@ -415,7 +419,7 @@ Tổng & 1.346 & 753 / 189 & 323 / 81 & 357,4 & & \\
 \end{minipage}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\linewidth]{e1-preprocessing/results/mean_shape_season_daytype.png}
 \caption{Hình dạng tương đối trung bình theo mùa và loại ngày (hộ huấn luyện, giờ địa phương).}
@@ -459,7 +463,7 @@ quả đúng chiều dự đoán. NMF với 24 thành phần có $R^2$ cao hơn 
 tức là không thưa. Các thành phần của NMF gần như chỉ đánh dấu từng ô thời gian (độ cục bộ 0,95), nên NMF
 nén dữ liệu tốt nhưng không cho ra các hoạt động có nghĩa.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lccc}
 \toprule
@@ -490,7 +494,7 @@ xuất hiện nhiều gấp 1,3 đến 1,9 lần vào mùa đông, khi trời t�
 nhiều hơn vào mùa hè. Các atom từ 6:30 đến 7:30 xuất hiện nhiều gấp 1,5 đến 1,9 lần vào ngày làm việc, còn
 các atom từ 10:00 đến 15:00 xuất hiện nhiều hơn vào ngày nghỉ.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{e2-dictionary/results/atoms.png}
 \caption{24 atom hoạt động; trục ngang là giờ địa phương. Tiêu đề mỗi ô gồm số thứ tự của atom (A00 đến
@@ -498,14 +502,14 @@ A23, xếp theo giờ đỉnh), giờ đỉnh và tỉ lệ số ngày mà atom 
 \label{fig:atoms}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
 \caption{Bốn ngày của hộ kiểm tra: đường cong thật, tái tạo bằng mã thưa và tái tạo bằng PCA 6 thành phần.}
 \label{fig:recon}
 \end{figure}
 
-\subsection{Gom cụm hộ bằng mô hình hỗn hợp Gauss và k-means}
+\subsection{Gom cụm hộ bằng k-means, mô hình hỗn hợp Gauss và phân cụm phân cấp}
 \label{sec:cluster}
 
 \subsubsection*{Mô tả hộ và thuật toán}
@@ -529,6 +533,16 @@ tức BIC cộng thêm hai lần entropy của phép phân cụm để phạt c�
 Mỗi mô hình được học trên hộ huấn luyện với $k$ từ 2 đến 10 và 5 hạt giống ngẫu nhiên (seed), rồi áp dụng
 cho hộ kiểm tra.
 
+Thuật toán thứ ba là phân cụm phân cấp gộp (agglomerative hierarchical clustering) \cite{han2022datamining}.
+Ban đầu mỗi hộ là một cụm; ở mỗi bước, hai cụm gần nhau nhất được gộp lại, cho tới khi còn $k$ cụm. Khoảng
+cách giữa hai cụm được tính theo một trong bốn kiểu liên kết (linkage). Liên kết Ward gộp cặp cụm làm tổng
+bình phương khoảng cách từ các hộ tới tâm cụm tăng ít nhất, tức cùng hàm mục tiêu với k-means
+\cite{ward1963hierarchical}; liên kết đầy đủ (complete), trung bình (average) và đơn (single) lần lượt dùng
+khoảng cách lớn nhất, trung bình và nhỏ nhất giữa hai hộ thuộc hai cụm. Thuật toán không có yếu tố ngẫu
+nhiên nên không cần seed, và cây gộp (dendrogram) cho thấy các hộ được gộp dần thành nhóm như thế nào. Phân
+cụm phân cấp không có bước gán cho dữ liệu mới, nên hộ kiểm tra được gán vào cụm có tâm (trung bình của các
+hộ huấn luyện trong cụm) gần nhất.
+
 \subsubsection*{Cách đo độ ổn định}
 Một cách phân nhóm dùng để thiết kế chương trình cho khách hàng không nên thay đổi chỉ vì dữ liệu được lấy
 vào tuần khác. Vì vậy chỉ số chính là độ ổn định khi gán lại: mô hình đã học gán mỗi hộ kiểm tra hai lần,
@@ -550,7 +564,7 @@ nhất. Tại $k=2$, ARI của nó thấp hơn k-means trên cùng vân tay 0,21
 mức chênh từ 0,098 đến 0,337) và thấp hơn GMM trên vân tay đường cong 0,174 (khoảng tin cậy từ 0,063 đến
 0,280). Cả hai phần của giả thuyết 2 đều sai.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.2\linewidth}lC{0.13\linewidth}C{0.17\linewidth}C{0.13\linewidth}C{0.1\linewidth}}
 \toprule
@@ -567,7 +581,7 @@ tra, năm 2013.}
 \label{tab:cluster}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\linewidth]{e3-clustering/results/selection_and_retest.png}
 \caption{Trái: BIC và ICL của GMM đầy đủ trên hộ huấn luyện. Phải: ARI khi gán lại trên hộ kiểm tra theo
@@ -601,7 +615,7 @@ với GMM có bốn dạng hiệp phương sai.
   nhau nhiều nhất).
 \end{itemize}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lcccc}
 \toprule
@@ -620,13 +634,11 @@ làm sau khi biết kết quả của giả thuyết 2.}
 \label{tab:cov}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}\\
-\includegraphics[width=0.5\linewidth]{e3b-gmm-reliability/results/flip_by_posterior.png}
-\caption{Trên: ARI khi gán lại theo dạng hiệp phương sai (hộ kiểm tra năm 2013); spherical, diag, tied và
-full lần lượt là dạng cầu, chéo, dùng chung và đầy đủ. Dưới: tỉ lệ hộ đổi nhóm giữa tuần lẻ và tuần chẵn
-theo xác suất hậu nghiệm lớn nhất của hộ.}
+\includegraphics[width=0.8\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}
+\caption{ARI khi gán lại theo dạng hiệp phương sai (hộ kiểm tra năm 2013); spherical, diag, tied và full lần
+lượt là dạng cầu, chéo, dùng chung và đầy đủ.}
 \label{fig:cov}
 \end{figure}
 
@@ -636,8 +648,7 @@ Dạng hiệp phương sai ở trên được chọn sau khi đã xem kết qu�
 lại trên năm 2012, phần dữ liệu chưa được dùng ở bước nào trước đó. Giả thuyết 5 được viết ra trước khi
 chuẩn bị dữ liệu năm 2012. Các mô hình học trên năm 2013 được giữ nguyên, và các ngày của năm 2012 được mã
 hoá bằng từ điển của năm 2013. Có 1.002 hộ có ít nhất 180 ngày sạch trong năm 2012 (việc tuyển hộ kéo dài
-suốt năm 2012), trong đó 293 hộ thuộc tập kiểm tra. Kết quả ở Bảng~\ref{tab:retest} và
-Hình~\ref{fig:retest}:
+suốt năm 2012), trong đó 293 hộ thuộc tập kiểm tra. Kết quả ở Bảng~\ref{tab:retest}:
 \begin{itemize}
   \item GMM đầy đủ kém ổn định hơn k-means rõ rệt, nên phần (b) của giả thuyết 5 đúng.
   \item Với vân tay atom, GMM dùng chung cao hơn k-means 0,023 nhưng khoảng tin cậy chứa 0, nên phần (a)
@@ -647,7 +658,7 @@ Hình~\ref{fig:retest}:
   đúng.
 \end{itemize}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.18\linewidth}cccC{0.18\linewidth}C{0.18\linewidth}}
 \toprule
@@ -662,12 +673,55 @@ và theo seed.}
 \label{tab:retest}
 \end{table}
 
-\begin{figure}[H]
+\subsubsection*{Phân cụm phân cấp (giả thuyết 7)}
+Phân cụm phân cấp được học trên cùng vân tay của hộ huấn luyện năm 2013, với $k$ từ 2 đến 10 và bốn kiểu
+liên kết, rồi gán hộ kiểm tra của năm 2013 và năm 2012 như ở các phần trên. k-means được học lại theo đúng
+cách cũ và cho lại đúng các giá trị cũ (0,743 và 0,800). Kết quả ở Bảng~\ref{tab:hier} và Hình~\ref{fig:hier}:
+\begin{itemize}
+  \item Với vân tay atom, ARI của Ward trừ ARI của k-means là $-0{,}019$ năm 2013 (khoảng tin cậy 95\% từ
+  $-0{,}059$ đến $+0{,}024$) và $+0{,}025$ năm 2012 (từ $-0{,}023$ đến $+0{,}070$). Ngưỡng của giả thuyết là
+  không kém quá 0,05, nên phần (b) đúng, còn phần (a) chưa kết luận được vì cận dưới thấp hơn $-0{,}05$. Cả hai
+  khoảng tin cậy đều chứa 0: Ward và k-means ổn định ngang nhau, điều hợp lý vì Ward gộp cụm theo đúng hàm
+  mục tiêu của k-means. Ward ổn định hơn ở $k$ nhỏ ($k=2$: 0,883 so với 0,829) và giảm nhanh hơn khi $k$
+  tăng ($k=10$: 0,628 so với 0,689). GMM dùng chung vẫn là mô hình ổn định nhất.
+  \item Liên kết đơn và liên kết trung bình bị xâu chuỗi (chaining): ở mọi $k$, một cụm chứa từ 94\% đến
+  100\% số hộ kiểm tra, các cụm còn lại chỉ gồm vài hộ khác thường. ARI và hệ số silhouette của chúng cao chỉ
+  vì gần như mọi hộ nằm chung một cụm; với vân tay đường cong năm 2012, ARI tụt xuống 0,589 và 0,493. Liên
+  kết đầy đủ ở giữa: một cụm chứa từ 68\% đến 82\% số hộ khi $k$ từ 3 đến 9. Vì vậy chỉ số ổn định phải
+  được đọc cùng kích thước các cụm.
+  \item Khoảng cách lớn nhất giữa hai lần gộp liên tiếp của Ward nằm ở $k=2$ với vân tay atom và $k=3$ với
+  vân tay đường cong. Trên vân tay đường cong, lần tách đầu tiên của Ward tách riêng 21 hộ dùng 55\% điện
+  năng của ngày trong khoảng 0:00 đến 7:00 (các hộ khác: 19\%); 20 hộ trong số đó thuộc nhóm khối ban đêm
+  ở phần sau.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{lcccc C{0.17\linewidth}}
+\toprule
+& \multicolumn{2}{c}{Vân tay atom} & \multicolumn{2}{c}{Vân tay đường cong} & Cụm lớn nhất \\
+Mô hình & 2013 & 2012 & 2013 & 2012 & (vân tay atom) \\
+\midrule
+k-means & 0,743 & 0,723 & 0,800 & 0,731 & 17\% đến 54\% \\
+Ward & 0,724 & 0,748 & 0,781 & 0,731 & 23\% đến 65\% \\
+Liên kết đầy đủ & 0,840 & 0,777 & 0,813 & 0,850 & 41\% đến 100\% \\
+Liên kết trung bình & 0,788 & 0,842 & 0,983 & 0,589 & 94\% đến 100\% \\
+Liên kết đơn & 0,817 & 0,713 & 0,986 & 0,493 & 98\% đến 100\% \\
+\bottomrule
+\end{tabular}
+\caption{ARI khi gán lại của phân cụm phân cấp và k-means, trung bình theo $k$ từ 2 đến 10 (k-means thêm 5
+seed), trên hộ kiểm tra năm 2013 (404 hộ) và năm 2012 (293 hộ). Cột cuối là khoảng biến thiên theo $k$ của
+tỉ lệ hộ kiểm tra thuộc cụm lớn nhất.}
+\label{tab:hier}
+\end{table}
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.8\linewidth]{e3c-replication-2012/results/retest_2012.png}
-\caption{ARI khi gán lại trên dữ liệu năm 2012, theo $k$ (sparse là vân tay atom, raw là vân tay đường
-cong).}
-\label{fig:retest}
+\includegraphics[width=0.8\linewidth]{e3f-hierarchical/results/dendrogram_and_retest.png}
+\caption{Trái: cây gộp Ward của hộ huấn luyện trên vân tay atom (30 lần gộp cuối), cắt tại $k=2$. Phải: ARI
+khi gán lại trên hộ kiểm tra năm 2013 theo $k$, vân tay atom; complete, average và single linkage là liên kết
+đầy đủ, trung bình và đơn.}
+\label{fig:hier}
 \end{figure}
 
 \subsubsection*{Các nhóm hộ tìm được}
@@ -686,7 +740,7 @@ biểu giá không chuẩn và loại các hộ này khỏi phân tích thử ng
 ACORN chỉ khác nhẹ giữa các nhóm hộ (nhóm Adversity chiếm từ 30\% đến 57\%), nên nhóm hộ theo hành vi gần
 như không cho biết tầng lớp kinh tế xã hội.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lL{0.15\linewidth}rC{0.08\linewidth}L{0.28\linewidth}C{0.1\linewidth}C{0.08\linewidth}}
@@ -712,7 +766,7 @@ Hình~\ref{fig:seg}.}
 \label{tab:seg}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{e3d-segments/results/segments_gmm_tied.png}
 \caption{Hình dạng tương đối trung bình của từng nhóm hộ (xanh) so với toàn mẫu (xám). Tiêu đề mỗi ô gồm số
@@ -738,8 +792,8 @@ giả thuyết 6 đúng. GMM dùng chung và GMM đầy đủ tốn từ 4 đế
 luyện, nhưng không lần nào quá 1 giây. Chạy với 16 luồng còn chậm hơn chạy một luồng từ 1,4 đến 1,9 lần,
 vì với 942 dòng dữ liệu, chi phí khởi động và đồng bộ các luồng lớn hơn phần tính toán.
 
-Với dữ liệu theo ngày (336.182 ngày của hộ huấn luyện, $k=10$, một lần khởi tạo; Bảng~\ref{tab:cost} và
-Hình~\ref{fig:cost}), mỗi vòng lặp của GMM đầy đủ tốn 52 lần (vân tay atom, $d=24$) và 72 lần (vân tay
+Với dữ liệu theo ngày (336.182 ngày của hộ huấn luyện, $k=10$, một lần khởi tạo; Bảng~\ref{tab:cost}),
+mỗi vòng lặp của GMM đầy đủ tốn 52 lần (vân tay atom, $d=24$) và 72 lần (vân tay
 đường cong, $d=48$) thời gian của k-means. GMM dùng chung tốn 33 và 44 lần; GMM dạng chéo và dạng cầu tốn
 từ 8 đến 12 lần. Phần (b) của giả thuyết 6 đúng. Tỉ lệ của dạng đầy đủ và dạng dùng chung tăng khi $d$
 tăng từ 24 lên 48, còn tỉ lệ của dạng chéo và dạng cầu thì không, đúng như lý thuyết $nkd^2$ so với $nkd$,
@@ -756,11 +810,18 @@ tính trên từng phần tử chạy một luồng. Vì vậy khi chạy nhiề
 dạng hiệp phương sai. Do đó vân tay ngắn có lợi: với 24 atom, mỗi vòng lặp GMM đầy đủ chỉ tốn một nửa thời
 gian so với 48 điểm của đường cong thô, và cả lần huấn luyện nhanh hơn 3,2 lần.
 
+Phân cụm phân cấp lưu khoảng cách giữa mọi cặp mẫu, nên bộ nhớ tăng theo $n^2$. Với 942 hộ huấn luyện, mỗi
+lần chạy (kể cả tính tâm cụm) mất từ 16 đến 33 mili giây và không cần khởi tạo nhiều lần. Với dữ liệu theo
+ngày ($k=10$, một luồng), Ward mất 0,03 giây và 4 MiB với 1.000 ngày, nhưng từ 4,5 đến 5,8 giây và 429 MiB
+với 10.000 ngày, trong khi k-means chỉ cần từ 0,05 đến 0,11 giây và từ 4 đến 7 MiB. Riêng ma trận khoảng cách
+của 336.182 ngày đã cần khoảng 452 GB, nên Ward không chạy được ở mức ngày trên máy này.
+
 Về tài nguyên, khi mỗi hộ là một dòng dữ liệu, chi phí không ảnh hưởng tới việc chọn phương pháp.
-Với hàng trăm nghìn ngày, k-means rẻ hơn từ một đến hai bậc độ lớn. GMM dùng chung, mô hình nên dùng vì ổn
+Với hàng trăm nghìn ngày, k-means rẻ hơn GMM từ một đến hai bậc độ lớn, còn phân cụm phân cấp không chạy được.
+GMM dùng chung, mô hình nên dùng vì ổn
 định nhất, cần bộ nhớ như GMM đầy đủ và khoảng 60\% thời gian của GMM đầy đủ cho mỗi vòng lặp.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{L{0.17\linewidth}C{0.12\linewidth}C{0.12\linewidth}C{0.11\linewidth}C{0.1\linewidth}C{0.12\linewidth}C{0.13\linewidth}}
@@ -779,15 +840,6 @@ ghi giá trị với vân tay atom ($d=24$) và với vân tay đường cong ($
 được đo bằng 10 vòng lặp EM tiếp tục từ tham số đã học.}
 \label{tab:cost}
 \end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.75\linewidth]{e3e-compute-cost/results/compute_scaling.png}
-\caption{Thời gian huấn luyện với một luồng (trên) và bộ nhớ đỉnh (dưới) theo số ngày $n$, cả hai trục theo
-thang logarit; $k=10$, một lần khởi tạo. Ở hình dưới, đường của dạng dùng chung trùng với dạng đầy đủ, và
-đường của dạng chéo trùng với dạng cầu.}
-\label{fig:cost}
-\end{figure}
 
 \subsection{Phân lớp nhóm kinh tế xã hội của hộ}
 \label{sec:classify}
@@ -824,7 +876,7 @@ ngẫu nhiên; F1 trung bình theo lớp (macro-F1); và diện tích dưới đ
 Characteristic), viết tắt là AUC (area under the curve), tính theo kiểu một lớp so với các lớp còn lại rồi
 lấy trung bình ba lớp. AUC đo khả năng xếp hạng của xác suất dự đoán và bằng 0,5 khi đoán ngẫu nhiên.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lccc}
 \toprule
@@ -861,7 +913,7 @@ nên không phân biệt được mức chênh như vậy. Hồi quy logistic t�
 giảm xuống còn 0,38 đến 0,43 khi thêm đặc trưng thời điểm, vì 942 hộ là quá ít cho một mô hình linh hoạt
 trên một tín hiệu yếu.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{minipage}{0.6\linewidth}\centering
 \includegraphics[width=\linewidth]{e4-classification/results/acorn_balanced_accuracy.png}
@@ -923,7 +975,7 @@ Phần (c) xét atom có mang đúng ý nghĩa mà giờ đỉnh của nó gợi
 học không có giám sát nhưng thay đổi theo ngày nghỉ và theo mùa đúng như hoạt động mà giờ đỉnh của chúng gợi
 ý, nên phần (c) đúng.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lccc}
 \toprule
@@ -949,7 +1001,7 @@ nhắm vào đúng loại ngày và loại hộ này.
 Bảng~\ref{tab:atomblock} so sánh luật trên mục atom với luật trên mục khối 3 giờ. Luật trên atom có độ nâng
 cao hơn, nhưng mục atom cũng hiếm hơn nên hai con số không so sánh trực tiếp được.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{llcC{0.25\linewidth}c}
 \toprule
@@ -970,14 +1022,14 @@ với 33\%), mà độ nâng tăng khi vế phải hiếm hơn, nên đây khôn
 Bảng~\ref{tab:summary} tóm tắt các phép so sánh giữa các kỹ thuật, và Bảng~\ref{tab:verdict} ghi kết quả
 của từng giả thuyết.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.12\linewidth}L{0.25\linewidth}L{0.17\linewidth}L{0.34\linewidth}}
 \toprule
 Nhóm kỹ thuật & Các phương pháp so sánh & Chỉ số & Kết quả \\
 \midrule
 Biểu diễn & từ điển thưa, PCA, VQ, NMF & $R^2$ trên ngày của hộ kiểm tra & từ điển thưa 0,596, PCA 0,402, VQ 0,329 với cùng số hệ số \\
-Gom cụm & GMM với 4 dạng hiệp phương sai và k-means; vân tay atom và vân tay đường cong & ARI khi gán lại; thời gian; bộ nhớ & GMM dùng chung ổn định nhất, ngang hoặc hơn k-means; GMM đầy đủ kém nhất, năm 2012 xác nhận; mỗi lần huấn luyện trên dữ liệu hộ dưới 1 giây; với dữ liệu ngày, mỗi vòng lặp GMM đầy đủ tốn 52 đến 72 lần k-means và gần gấp đôi bộ nhớ \\
+Gom cụm & k-means, GMM với 4 dạng hiệp phương sai, phân cụm phân cấp với 4 kiểu liên kết; vân tay atom và vân tay đường cong & ARI khi gán lại; kích thước cụm; thời gian; bộ nhớ & GMM dùng chung ổn định nhất, ngang hoặc hơn k-means; Ward ngang k-means; liên kết đơn và trung bình dồn gần hết hộ vào một cụm; GMM đầy đủ kém nhất, năm 2012 xác nhận; với dữ liệu ngày, mỗi vòng lặp GMM đầy đủ tốn 52 đến 72 lần k-means, còn Ward cần bộ nhớ theo $n^2$ \\
 Phân lớp & hồi quy logistic, rừng ngẫu nhiên, gradient boosting; 6 tập đặc trưng & độ chính xác cân bằng, macro-F1, AUC & hồi quy logistic tốt nhất; cao nhất 0,487 (AUC 0,632) với mức dùng và atom; các mức chênh chưa có ý nghĩa thống kê \\
 Luật kết hợp & Apriori và FP-Growth; mục atom và mục khối 3 giờ & tập phổ biến, thời gian, độ nâng, tỉ lệ lặp lại & cùng 2.627 tập phổ biến; Apriori nhanh hơn ở quy mô này; luật trên atom lặp lại từ 98,8\% đến 100\% \\
 \bottomrule
@@ -986,7 +1038,7 @@ Luật kết hợp & Apriori và FP-Growth; mục atom và mục khối 3 giờ 
 \label{tab:summary}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lL{0.22\linewidth}L{0.5\linewidth}}
 \toprule
@@ -1003,9 +1055,11 @@ Giả thuyết & Kết luận & Bằng chứng \\
 5(b) & Đúng & $-0{,}317$ \\
 5(c) & Đúng & 1,80\% số lần gán chắc chắn bị đổi nhóm \\
 6(a) đến 6(d) & Đúng & chậm nhất 0,81 giây; 52 và 72 lần; bộ nhớ 1,9 và 1,7 lần \\
+7(a) & Chưa kết luận & $-0{,}019$, cận dưới $-0{,}059$ thấp hơn ngưỡng $-0{,}05$ \\
+7(b) & Đúng & $+0{,}025$, cận dưới $-0{,}023$ \\
 \bottomrule
 \end{tabular}
-\caption{Kết quả kiểm tra sáu giả thuyết.}
+\caption{Kết quả kiểm tra bảy giả thuyết.}
 \label{tab:verdict}
 \end{table}
 
@@ -1037,9 +1091,9 @@ các luật đúng như trong các thí nghiệm (tạo bằng \texttt{app/expor
 nhận rằng khi đi từ số liệu thô của ba hộ kiểm tra qua ứng dụng, nhóm hộ và nhãn ACORN dự đoán trùng với kết
 quả trong thí nghiệm. Hình~\ref{fig:demo} là một phần giao diện.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.72\linewidth]{../app/screenshots/demo_segment_acorn.png}
+\includegraphics[width=0.62\linewidth]{../app/screenshots/demo_segment_acorn.png}
 \caption{Giao diện ứng dụng với hộ kiểm tra MAC004670: nhóm hộ theo GMM dùng chung (trên) và nhóm ACORN dự
 đoán kèm đóng góp của từng đặc trưng (dưới).}
 \label{fig:demo}
@@ -1069,6 +1123,9 @@ k-means không có. Công ty điện lực có thể áp dụng chương trình 
 và coi các hộ còn lại là nằm giữa các nhóm. Khi mỗi hộ là một dòng dữ liệu, lựa chọn này gần như không tốn
 thêm tài nguyên (mọi lần huấn luyện dưới 1 giây). Với dữ liệu theo ngày, mỗi vòng lặp GMM dùng chung tốn
 từ 33 đến 44 lần k-means, nên khi có nhiều công tơ, gom cụm trên dấu vân tay cấp hộ giữ chi phí ở mức nhỏ.
+Phân cụm phân cấp Ward cho kết quả gần như k-means vì cùng hàm mục tiêu. Điểm khác là cây gộp: lần tách đầu
+tiên trên vân tay đường cong tìm ngay nhóm khác biệt nhất (khối ban đêm). Nhưng bộ nhớ tăng theo $n^2$, nên
+phương pháp này chỉ hợp với dữ liệu cấp hộ.
 
 Nhóm hộ theo hành vi dùng điện gần như không cho biết tầng lớp kinh tế xã hội. Nhóm ACORN chỉ đoán được yếu,
 và tỉ lệ các nhóm ACORN gần như giống nhau giữa các nhóm hộ. Vì vậy không nên dùng hành vi dùng điện để
@@ -1150,7 +1207,8 @@ Các ràng buộc dưới đây không thể hiện trong dữ liệu nhưng quy
 atom hoạt động học từ dữ liệu, và áp dụng ba nhóm kỹ thuật khai phá dữ liệu trên biểu diễn này. Atom tái tạo
 hình dạng ngày tốt hơn PCA và VQ với cùng số hệ số, và biến đường cong tải thành giao dịch để khai phá luật
 kết hợp; các luật tìm được lặp lại trên hộ mới. Trong gom cụm, GMM với hiệp phương sai đầy đủ cho phân nhóm
-kém ổn định hơn k-means trên cả năm 2013 và năm 2012. GMM với hiệp phương sai dùng chung ổn định ít nhất ngang
+kém ổn định hơn k-means trên cả năm 2013 và năm 2012, còn phân cụm phân cấp Ward ổn định ngang k-means. GMM
+với hiệp phương sai dùng chung ổn định ít nhất ngang
 k-means, cho biết hộ nào được xếp nhóm chắc chắn, và khi mỗi hộ là một dòng dữ liệu thì chi phí tính toán của
 nó không đáng kể. Nhóm kinh tế xã hội ACORN chỉ đoán được yếu từ hành vi dùng điện. Hai việc nên làm tiếp là
 dùng toàn bộ 5.567 hộ để thu hẹp khoảng tin cậy, và ghép lịch giá động để nghiên cứu phản ứng của các hộ với
@@ -1195,6 +1253,7 @@ Thư mục trong \texttt{experiments/} & Nội dung & Mục \\
 \texttt{e3c-replication-2012} & Kiểm tra lại trên năm 2012 (giả thuyết 5) & \ref{sec:cluster} \\
 \texttt{e3d-segments} & Mô tả các nhóm hộ & \ref{sec:cluster} \\
 \texttt{e3e-compute-cost} & Thời gian và bộ nhớ (giả thuyết 6) & \ref{sec:cluster} \\
+\texttt{e3f-hierarchical} & Phân cụm phân cấp (giả thuyết 7) & \ref{sec:cluster} \\
 \texttt{e4-classification} & Phân lớp nhóm ACORN (giả thuyết 3) & \ref{sec:classify} \\
 \texttt{e5-association-rules} & Luật kết hợp (giả thuyết 4) & \ref{sec:rules} \\
 \bottomrule

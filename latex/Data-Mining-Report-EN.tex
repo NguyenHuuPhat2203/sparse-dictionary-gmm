@@ -46,8 +46,8 @@ individual London households is recorded every half hour. The main analysis uses
 of 1,346 households and 481,087 household-days after cleaning. Each day is split into its total
 consumption and the relative shape of its load curve; the shape is represented by a few non-negative
 ``activity atoms'' learned from the data by sparse dictionary learning. On this representation the
-project applies and compares three groups of techniques: clustering households with Gaussian mixture
-models (GMM) with four covariance structures and with k-means; classifying the socio-economic group of
+project applies and compares three groups of techniques: clustering households with k-means, with
+Gaussian mixture models (GMM) with four covariance structures and with hierarchical clustering; classifying the socio-economic group of
 a household with logistic regression, random forests and gradient boosting; and mining association
 rules with Apriori and Frequent Pattern Growth (FP-Growth). With about 6 coefficients per day, the atoms
 explain 59.6\% of the variance of the daily shape for households that were not used for training, while
@@ -56,7 +56,8 @@ each day into a transaction of a few items, and from 98.8\% to 100\% of the rule
 households repeat on the test households. A GMM with full covariance gives less stable segments than
 k-means, and this result repeats on the 2012 data. When the clusters share one covariance matrix, the
 segments are at least as stable as those of k-means, and the posterior probabilities show which
-households are assigned to a segment with confidence. The socio-economic group can only be predicted
+households are assigned to a segment with confidence. Ward hierarchical clustering is as stable as
+k-means. The socio-economic group can only be predicted
 weakly: the best balanced accuracy is 0.487, against 0.333 for random guessing. When each household is
 one row of data, every clustering model is trained in under 1 second; with 336,182 days, each iteration
 of a GMM with full covariance takes from 52 to 72 times as long as one iteration of k-means.
@@ -166,9 +167,9 @@ specific goals are:
   \item Representation: learn the sparse dictionary and compare it with three familiar ways of reducing
   dimension: principal component analysis (PCA), vector quantisation (VQ) and non-negative matrix
   factorisation (NMF).
-  \item Clustering: segment households with Gaussian mixture models (GMM) and compare with k-means, on
-  two descriptions of a household (by atoms and by the raw curve); measure the stability of the segments
-  and the computational cost.
+  \item Clustering: segment households with Gaussian mixture models (GMM) and compare with k-means and
+  hierarchical clustering, on two descriptions of a household (by atoms and by the raw curve); measure the
+  stability of the segments and the computational cost.
   \item Classification: predict the ACORN group of a household from its electricity use behaviour.
   \item Association rules: find rules linking activities, consumption level and the context of the day
   (working day or day off, season, temperature, ACORN group, tariff), and compare the Apriori and
@@ -180,10 +181,11 @@ The households are split once into training households and test households (sect
 Every model is learned on the training households only and evaluated on the test households. Before each
 experiment is run, its hypotheses, metrics and decision thresholds are written in the experiment's
 \texttt{protocol.md} file, so that the results cannot change how the experiment is judged.
-Table~\ref{tab:hyp} lists the six hypotheses. Hypotheses 5 and 6 were set after the results for
-hypothesis 2 were available, and were also written down before their experiments were run.
+Table~\ref{tab:hyp} lists the seven hypotheses. Hypotheses 5 and 6 were set after the results for
+hypothesis 2 were available, and hypothesis 7 when a third clustering algorithm was added; all three were
+also written down before their experiments were run.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{C{0.05\linewidth}L{0.65\linewidth}L{0.22\linewidth}}
 \toprule
@@ -213,9 +215,12 @@ iteration of a GMM with full or tied covariance takes at least 5 times as long a
 k-means, while diagonal and spherical GMMs take less than the full one (b); the time ratio between the
 full GMM and k-means grows when the dimension rises from 24 to 48 (c); the peak memory of the full GMM is
 larger than that of k-means (d). & Training households and days of the training households \\
+7 & Ward hierarchical clustering on the atom fingerprint is no worse than k-means by more than 0.05 in
+reassignment stability, on the test households of 2013 (a) and of 2012 with the models kept unchanged (b).
+& Test households, 2013 and 2012 \\
 \bottomrule
 \end{tabular}
-\caption{The six hypotheses, written down before the corresponding experiments were run.}
+\caption{The seven hypotheses, written down before the corresponding experiments were run.}
 \label{tab:hyp}
 \end{table}
 
@@ -225,7 +230,7 @@ larger than that of k-means (d). & Training households and days of the training 
 Figure~\ref{fig:pipeline} summarises the preprocessing steps. The source code is in
 \texttt{src/sparse\_dictionary\_gmm/lcl.py} and the tests are in \texttt{tests/test\_lcl.py}.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{tikzpicture}[node distance=0.35cm and 0.35cm, box/.style={draw,rounded corners,align=center,
   font=\footnotesize,minimum height=0.95cm,text width=2.25cm}, >=Stealth]
@@ -255,7 +260,7 @@ negative values or values above 10 kWh in a half hour. A level of 10 kWh per hal
 continuous 20 kilowatts (kW), which is beyond what the supply to a single household can deliver; the
 threshold is still kept in the code as a check.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lrr}
 \toprule
@@ -297,7 +302,7 @@ have all 48 values (Figure~\ref{fig:missing}). The handling is as follows:
   \item The weather data miss one day; this day is interpolated linearly in time.
 \end{itemize}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.78\linewidth]{e1-preprocessing/results/missing_per_day.png}
 \caption{Number of household-days by number of missing half hours, on a logarithmic scale. Days to the
@@ -318,7 +323,7 @@ left of the red line are interpolated, days to the right are dropped.}
 \end{itemize}
 Table~\ref{tab:funnel} gives the counts after each step.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lr}
 \toprule
@@ -396,7 +401,7 @@ from 6:30 to 8:00 in every season (thanks to the change to local time), and peak
 to 19:00 in winter and around 21:00 in summer, following the time of darkness. Days off have a high,
 broad region of consumption during the day.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lrrrrrr}
 \toprule
@@ -415,7 +420,7 @@ electricity use of a household.}
 \label{tab:sample}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{minipage}[t]{0.49\linewidth}\centering
 \includegraphics[width=\linewidth]{e1-preprocessing/results/daily_kwh_by_acorn.png}
@@ -429,7 +434,7 @@ electricity use of a household.}
 \end{minipage}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\linewidth]{e1-preprocessing/results/mean_shape_season_daytype.png}
 \caption{Mean relative shape by season and day type (training households, local time).}
@@ -475,7 +480,7 @@ with 24 components has a higher $R^2$ but uses 23.3 of 24 components per day, so
 components mostly mark single time slots (locality 0.95), so NMF compresses the data well but does not
 produce meaningful activities.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.4\linewidth}C{0.15\linewidth}C{0.18\linewidth}C{0.15\linewidth}}
 \toprule
@@ -507,7 +512,7 @@ from 15:00 to 19:00 appear 1.3 to 1.9 times as often in winter, when it gets dar
 to 23:00 appear more often in summer. Atoms from 6:30 to 7:30 appear 1.5 to 1.9 times as often on working
 days, and atoms from 10:00 to 15:00 appear more often on days off.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{e2-dictionary/results/atoms.png}
 \caption{The 24 activity atoms; the horizontal axis is local time. The title of each panel gives the atom
@@ -516,7 +521,7 @@ at least 10\% of the energy.}
 \label{fig:atoms}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
 \caption{Four days of a test household: the actual curve, the reconstruction with the sparse code and the
@@ -524,7 +529,7 @@ reconstruction with 6 PCA components.}
 \label{fig:recon}
 \end{figure}
 
-\subsection{Clustering households with Gaussian mixture models and k-means}
+\subsection{Clustering households with k-means, Gaussian mixture models and hierarchical clustering}
 \label{sec:cluster}
 
 \subsubsection*{Household description and algorithms}
@@ -549,6 +554,16 @@ which is BIC plus twice the entropy of the clustering to penalise overlapping cl
 \cite{biernacki2000icl}. Each model is trained on the training households with $k$ from 2 to 10 and 5
 random seeds, and then applied to the test households.
 
+The third algorithm is agglomerative hierarchical clustering \cite{han2022datamining}. Each household starts
+as its own cluster; at each step the two closest clusters are merged, until $k$ clusters remain. The distance
+between two clusters follows one of four linkages. Ward linkage merges the pair of clusters whose union least
+increases the sum of squared distances from the households to their cluster centres, the same objective as
+k-means \cite{ward1963hierarchical}; complete, average and single linkage use the largest, the mean and the
+smallest distance between two households of the two clusters. The algorithm has no random element, so it
+needs no seeds, and the merge tree (dendrogram) shows how households are gradually merged into groups.
+Hierarchical clustering has no step for assigning new data, so a test household is assigned to the cluster
+with the nearest centre (the mean of the training households of the cluster).
+
 \subsubsection*{How stability is measured}
 A segmentation used to design programmes for customers should not change just because the data were taken
 in a different week. The main metric is therefore reassignment stability: the trained model assigns each
@@ -571,7 +586,7 @@ At $k=2$, its ARI is 0.215 lower than k-means on the same fingerprint (95\% boot
 of the difference from 0.098 to 0.337) and 0.174 lower than the GMM on the curve fingerprint (confidence
 interval from 0.063 to 0.280). Both parts of hypothesis 2 are false.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.2\linewidth}lC{0.13\linewidth}C{0.17\linewidth}C{0.13\linewidth}C{0.1\linewidth}}
 \toprule
@@ -588,7 +603,7 @@ assigned from even-week data) on the 404 test households, 2013.}
 \label{tab:cluster}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.85\linewidth]{e3-clustering/results/selection_and_retest.png}
 \caption{Left: BIC and ICL of the full GMM on the training households. Right: reassignment ARI on the
@@ -624,7 +639,7 @@ with the four covariance structures.
   kept are those whose distances to the two nearest centres differ the most).
 \end{itemize}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lcccc}
 \toprule
@@ -643,13 +658,11 @@ analysis, done after the result for hypothesis 2 was known.}
 \label{tab:cov}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}\\
-\includegraphics[width=0.5\linewidth]{e3b-gmm-reliability/results/flip_by_posterior.png}
-\caption{Top: reassignment ARI by covariance structure (test households, 2013); spherical, diag, tied and
-full are the spherical, diagonal, tied and full structures. Bottom: share of households that change
-segment between odd and even weeks, by the largest posterior probability of the household.}
+\includegraphics[width=0.8\linewidth]{e3b-gmm-reliability/results/retest_by_covariance.png}
+\caption{Reassignment ARI by covariance structure (test households, 2013); spherical, diag, tied and full
+are the spherical, diagonal, tied and full structures.}
 \label{fig:cov}
 \end{figure}
 
@@ -660,7 +673,7 @@ conclusion is tested again on 2012, data that had not been used in any earlier s
 written down before the 2012 data were prepared. The models learned on 2013 are kept unchanged, and the
 days of 2012 are encoded with the 2013 dictionary. There are 1,002 households with at least 180 clean days
 in 2012 (households were recruited throughout 2012), of which 293 are test households. The results are in
-Table~\ref{tab:retest} and Figure~\ref{fig:retest}:
+Table~\ref{tab:retest}:
 \begin{itemize}
   \item The full GMM is clearly less stable than k-means, so part (b) of hypothesis 5 holds.
   \item With the atom fingerprint, the tied GMM is 0.023 above k-means but the confidence interval contains
@@ -671,7 +684,7 @@ Table~\ref{tab:retest} and Figure~\ref{fig:retest}:
   that change segment is 54.6\%. Part (c) holds.
 \end{itemize}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.18\linewidth}cccC{0.18\linewidth}C{0.18\linewidth}}
 \toprule
@@ -686,12 +699,57 @@ and over seeds.}
 \label{tab:retest}
 \end{table}
 
-\begin{figure}[H]
+\subsubsection*{Hierarchical clustering (hypothesis 7)}
+Hierarchical clustering is learned on the same fingerprints of the 2013 training households, with $k$ from
+2 to 10 and four linkages, and then assigns the test households of 2013 and 2012 as in the parts above.
+k-means is learned again in exactly the same way and gives exactly the earlier values (0.743 and 0.800).
+The results are in Table~\ref{tab:hier} and Figure~\ref{fig:hier}:
+\begin{itemize}
+  \item With the atom fingerprint, the ARI of Ward minus the ARI of k-means is $-0.019$ in 2013 (95\%
+  confidence interval from $-0.059$ to $+0.024$) and $+0.025$ in 2012 (from $-0.023$ to $+0.070$). The
+  hypothesis allows a loss of at most 0.05, so part (b) holds, while part (a) cannot be decided because the
+  lower bound is below $-0.05$. Both confidence intervals contain 0: Ward and k-means are equally stable,
+  which is expected because Ward merges clusters by the objective of k-means. Ward is more stable at small
+  $k$ ($k=2$: 0.883 against 0.829) and falls faster as $k$ grows ($k=10$: 0.628 against 0.689). The tied
+  GMM remains the most stable model.
+  \item Single and average linkage suffer from chaining: at every $k$, one cluster holds 94\% to 100\% of
+  the test households and the other clusters contain only a few unusual households. Their ARI and
+  silhouette coefficient are high only because almost all households are in one cluster; with the curve
+  fingerprint in 2012, their ARI drops to 0.589 and 0.493. Complete linkage lies in between: one cluster
+  holds 68\% to 82\% of the households for $k$ from 3 to 9. Stability indices must therefore be read
+  together with the cluster sizes.
+  \item The largest gap between two successive Ward merges is at $k=2$ for the atom fingerprint and at
+  $k=3$ for the curve fingerprint. On the curve fingerprint, the first split of Ward separates 21
+  households that use 55\% of their daily energy between 0:00 and 7:00 (other households: 19\%); 20 of
+  them belong to the night block segment described below.
+\end{itemize}
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{lcccc C{0.17\linewidth}}
+\toprule
+& \multicolumn{2}{c}{Atom fingerprint} & \multicolumn{2}{c}{Curve fingerprint} & Largest cluster \\
+Model & 2013 & 2012 & 2013 & 2012 & (atom fingerprint) \\
+\midrule
+k-means & 0.743 & 0.723 & 0.800 & 0.731 & 17\% to 54\% \\
+Ward & 0.724 & 0.748 & 0.781 & 0.731 & 23\% to 65\% \\
+Complete linkage & 0.840 & 0.777 & 0.813 & 0.850 & 41\% to 100\% \\
+Average linkage & 0.788 & 0.842 & 0.983 & 0.589 & 94\% to 100\% \\
+Single linkage & 0.817 & 0.713 & 0.986 & 0.493 & 98\% to 100\% \\
+\bottomrule
+\end{tabular}
+\caption{Reassignment ARI of hierarchical clustering and k-means, averaged over $k$ from 2 to 10 (k-means
+also over 5 seeds), on the test households of 2013 (404 households) and 2012 (293 households). The last
+column is the range over $k$ of the share of test households in the largest cluster.}
+\label{tab:hier}
+\end{table}
+
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.8\linewidth]{e3c-replication-2012/results/retest_2012.png}
-\caption{Reassignment ARI on the 2012 data, by $k$ (sparse is the atom fingerprint, raw is the curve
-fingerprint).}
-\label{fig:retest}
+\includegraphics[width=0.8\linewidth]{e3f-hierarchical/results/dendrogram_and_retest.png}
+\caption{Left: Ward merge tree (dendrogram) of the training households on the atom fingerprint (last 30
+merges), cut at $k=2$. Right: reassignment ARI on the 2013 test households by $k$, atom fingerprint.}
+\label{fig:hier}
 \end{figure}
 
 \subsubsection*{The segments found}
@@ -711,7 +769,7 @@ project treats Economy 7 as a non-standard tariff and excludes these households 
 \cite{schofield2014a3}. The shares of ACORN groups differ only slightly between segments (the Adversity
 group makes up from 30\% to 57\%), so behavioural segments say almost nothing about socio-economic class.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{lL{0.15\linewidth}rC{0.08\linewidth}L{0.28\linewidth}C{0.1\linewidth}C{0.08\linewidth}}
@@ -738,7 +796,7 @@ Figure~\ref{fig:seg}.}
 \label{tab:seg}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{e3d-segments/results/segments_gmm_tied.png}
 \caption{Mean relative shape of each segment (blue) against the whole sample (grey). The title of each
@@ -766,7 +824,7 @@ second. Running with 16 threads is 1.4 to 1.9 times slower than with one thread,
 cost of starting and synchronising threads is larger than the computation.
 
 With daily data (336,182 days of the training households, $k=10$, one initialisation;
-Table~\ref{tab:cost} and Figure~\ref{fig:cost}), each iteration of the full GMM takes 52 times (atom
+Table~\ref{tab:cost}), each iteration of the full GMM takes 52 times (atom
 fingerprint, $d=24$) and 72 times (curve fingerprint, $d=48$) as long as k-means. The tied GMM takes 33 and
 44 times; the diagonal and spherical GMMs take 8 to 12 times. Part (b) of hypothesis 6 holds. The ratio of
 the full and tied structures grows when $d$ rises from 24 to 48, while the ratio of the diagonal and
@@ -785,12 +843,20 @@ depends on $d$ and the covariance structure. A short fingerprint is therefore an
 each iteration of the full GMM takes only half the time that it takes with the 48 points of the raw curve,
 and the whole training run is 3.2 times faster.
 
+Hierarchical clustering stores the distance between every pair of samples, so its memory grows as $n^2$.
+With the 942 training households, each run (including the cluster centres) takes 16 to 33 milliseconds and
+needs no repeated initialisation. With daily data ($k=10$, one thread), Ward takes 0.03 seconds and 4 MiB
+for 1,000 days, but 4.5 to 5.8 seconds and 429 MiB for 10,000 days, while k-means needs only 0.05 to 0.11
+seconds and 4 to 7 MiB. The distance matrix of the 336,182 days alone would need about 452 GB, so Ward
+cannot run at day level on this machine.
+
 In terms of resources, when each household is one row of data, the cost does not affect the choice of
-method. With hundreds of thousands of days, k-means is cheaper by one to two orders of magnitude. The tied
+method. With hundreds of thousands of days, k-means is cheaper than a GMM by one to two orders of magnitude,
+and hierarchical clustering cannot run at all. The tied
 GMM, the model to prefer because it is the most stable, needs the same memory as the full GMM and about 60\%
 of the time of the full GMM per iteration.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \setlength{\tabcolsep}{4pt}
 \begin{tabular}{L{0.17\linewidth}C{0.12\linewidth}C{0.12\linewidth}C{0.11\linewidth}C{0.1\linewidth}C{0.12\linewidth}C{0.13\linewidth}}
@@ -809,16 +875,6 @@ cell gives the value for the atom fingerprint ($d=24$) and for the curve fingerp
 iteration of a GMM was measured with 10 EM iterations continued from the learned parameters.}
 \label{tab:cost}
 \end{table}
-
-\begin{figure}[H]
-\centering
-\includegraphics[width=0.75\linewidth]{e3e-compute-cost/results/compute_scaling.png}
-\caption{Training time with one thread (top) and peak memory (bottom) by the number of days $n$, both axes
-on a logarithmic scale; $k=10$, one initialisation. In the bottom plot, the line of the tied structure
-coincides with that of the full structure, and the line of the diagonal structure coincides with that of
-the spherical structure.}
-\label{fig:cost}
-\end{figure}
 
 \subsection{Classifying the socio-economic group of households}
 \label{sec:classify}
@@ -856,7 +912,7 @@ the F1 score averaged over classes (macro-F1); and the area under the curve (AUC
 characteristic (ROC), computed one class against the rest and averaged over the three classes. AUC measures how
 well the predicted probabilities rank the households and is 0.5 for random guessing.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lccc}
 \toprule
@@ -893,7 +949,7 @@ confidence interval is about $\pm0.05$ wide, so a difference of that size cannot
 regression is best on every feature set; the tree models fall to 0.38 to 0.43 when timing features are
 added, because 942 households are too few for a flexible model on a weak signal.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{minipage}{0.6\linewidth}\centering
 \includegraphics[width=\linewidth]{e4-classification/results/acorn_balanced_accuracy.png}
@@ -958,7 +1014,7 @@ have a lift of 1.19 to 1.37 (mean 1.26) in winter and only 0.71 to 0.80 in summe
 without supervision but change with days off and with the season as the activities suggested by their peak
 times would, so part (c) holds.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lccc}
 \toprule
@@ -985,7 +1041,7 @@ demand response programme can target exactly this type of day and household.
 Table~\ref{tab:atomblock} compares rules on atom items with rules on 3-hour block items. The rules on atoms
 have a higher lift, but atom items are also rarer, so the two numbers cannot be compared directly.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{llcC{0.25\linewidth}c}
 \toprule
@@ -1007,14 +1063,14 @@ comparison.}
 Table~\ref{tab:summary} summarises the comparisons between the techniques, and Table~\ref{tab:verdict}
 gives the outcome of each hypothesis.
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{L{0.12\linewidth}L{0.25\linewidth}L{0.17\linewidth}L{0.34\linewidth}}
 \toprule
 Group of techniques & Methods compared & Metric & Result \\
 \midrule
 Representation & sparse dictionary, PCA, VQ, NMF & $R^2$ on days of the test households & sparse dictionary 0.596, PCA 0.402, VQ 0.329 with the same number of coefficients \\
-Clustering & GMM with 4 covariance structures and k-means; atom fingerprint and curve fingerprint & reassignment ARI; time; memory & tied GMM most stable, at least equal to k-means; full GMM worst, confirmed in 2012; every training run on household data under 1 second; with daily data, each iteration of the full GMM takes 52 to 72 times as long as k-means and nearly twice the memory \\
+Clustering & k-means, GMM with 4 covariance structures, hierarchical clustering with 4 linkages; atom fingerprint and curve fingerprint & reassignment ARI; cluster sizes; time; memory & tied GMM most stable, at least equal to k-means; Ward equal to k-means; single and average linkage put almost all households in one cluster; full GMM worst, confirmed in 2012; with daily data, each iteration of the full GMM takes 52 to 72 times as long as k-means, and Ward needs memory growing as $n^2$ \\
 Classification & logistic regression, random forest, gradient boosting; 6 feature sets & balanced accuracy, macro-F1, AUC & logistic regression best; highest 0.487 (AUC 0.632) with consumption level and atoms; the differences are not statistically significant \\
 Association rules & Apriori and FP-Growth; atom items and 3-hour block items & frequent itemsets, time, lift, repeat rate & the same 2,627 frequent itemsets; Apriori faster at this scale; rules on atoms repeat in 98.8\% to 100\% of cases \\
 \bottomrule
@@ -1023,7 +1079,7 @@ Association rules & Apriori and FP-Growth; atom items and 3-hour block items & f
 \label{tab:summary}
 \end{table}
 
-\begin{table}[H]
+\begin{table}[!htbp]
 \centering\small
 \begin{tabular}{lL{0.22\linewidth}L{0.5\linewidth}}
 \toprule
@@ -1040,9 +1096,11 @@ Hypothesis & Outcome & Evidence \\
 5(b) & True & $-0.317$ \\
 5(c) & True & 1.80\% of confident assignments change segment \\
 6(a) to 6(d) & True & slowest 0.81 seconds; 52 and 72 times; memory 1.9 and 1.7 times \\
+7(a) & Not decided & $-0.019$, lower bound $-0.059$ below the threshold $-0.05$ \\
+7(b) & True & $+0.025$, lower bound $-0.023$ \\
 \bottomrule
 \end{tabular}
-\caption{Outcome of the tests of the six hypotheses.}
+\caption{Outcome of the tests of the seven hypotheses.}
 \label{tab:verdict}
 \end{table}
 
@@ -1076,9 +1134,9 @@ automated test confirms that going from the raw readings of three test household
 gives the same segment and the same predicted ACORN label as the experiments. Figure~\ref{fig:demo} shows part
 of the interface.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.72\linewidth]{../app/screenshots/demo_segment_acorn.png}
+\includegraphics[width=0.62\linewidth]{../app/screenshots/demo_segment_acorn.png}
 \caption{The application with the test household MAC004670: segment from the tied GMM (top) and predicted
 ACORN group with the contribution of each feature (bottom).}
 \label{fig:demo}
@@ -1110,6 +1168,9 @@ to the roughly 90\% of households assigned with confidence and treat the remaini
 between segments. When each household is one row of data, this choice needs almost no extra resources (every
 training run takes under 1 second). With daily data, each iteration of the tied GMM takes 33 to 44 times
 as long as k-means, so with many meters, clustering on household-level fingerprints keeps the cost small.
+Ward hierarchical clustering gives almost the same result as k-means because it has the same objective. The
+difference is the merge tree: its first split of the curve fingerprints finds the most distinct group (the
+night block) at once. But its memory grows as $n^2$, so the method suits household-level data only.
 
 Segments based on electricity use behaviour say almost nothing about socio-economic class. The ACORN
 group can be predicted only weakly, and the shares of the ACORN groups are almost the same across
@@ -1201,7 +1262,8 @@ with a few activity atoms learned from the data, and applied three groups of dat
 representation. The atoms reconstruct the daily shape better than PCA and VQ with the same number of
 coefficients, and turn load curves into transactions for association rule mining; the rules found repeat on
 new households. In clustering, the GMM with full covariance gives less stable segments than k-means in both
-2013 and 2012. The GMM with tied covariance is at least as stable as k-means, shows which households are
+2013 and 2012, while Ward hierarchical clustering is as stable as k-means. The GMM with tied covariance is
+at least as stable as k-means, shows which households are
 assigned with confidence, and its computational cost is negligible when each household is one row of data.
 The ACORN socio-economic group can be predicted only weakly from electricity use behaviour. Two things to
 do next are to use all 5,567 households to narrow the confidence intervals, and to merge the dynamic price
@@ -1248,6 +1310,7 @@ Directory in \texttt{experiments/} & Content & Section \\
 \texttt{e3c-replication-2012} & Re-test on 2012 (hypothesis 5) & \ref{sec:cluster} \\
 \texttt{e3d-segments} & Description of the segments & \ref{sec:cluster} \\
 \texttt{e3e-compute-cost} & Time and memory (hypothesis 6) & \ref{sec:cluster} \\
+\texttt{e3f-hierarchical} & Hierarchical clustering (hypothesis 7) & \ref{sec:cluster} \\
 \texttt{e4-classification} & Classifying the ACORN group (hypothesis 3) & \ref{sec:classify} \\
 \texttt{e5-association-rules} & Association rules (hypothesis 4) & \ref{sec:rules} \\
 \bottomrule
