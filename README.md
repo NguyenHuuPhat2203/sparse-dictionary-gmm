@@ -12,7 +12,7 @@ On that representation:
 | Technique group | Experiment | Compared with |
 |---|---|---|
 | Representation | E2: non-negative sparse dictionary | PCA, VQ (k-means), NMF |
-| Clustering | E3, E3b, E3c, E3d, E3e: household segments | GMM (spherical, diag, tied, full) vs k-means; sparse codes vs raw shapes; re-test on 2012; time and memory |
+| Clustering | E3, E3b, E3c, E3d, E3e, E3f: household segments | k-means, GMM (spherical, diag, tied, full) and agglomerative hierarchical clustering (Ward, complete, average, single linkage); sparse codes vs raw shapes; re-test on 2012; time and memory |
 | Classification | E4: predicting the ACORN group (Affluent / Comfortable / Adversity) | logistic regression, random forest, gradient boosting; 6 feature sets |
 | Association rules | E5: rules between atoms, consumption level and context (day type, season, temperature) | Apriori vs FP-Growth; atoms vs 3-hour blocks |
 
@@ -28,8 +28,8 @@ Course report: `latex/Data-Mining-Report.pdf` (Vietnamese, following the course 
 | | Result |
 |---|---|
 | Representation (E2) | ~6 atoms per day explain 59.6% of the shape variance of test-household days; PCA with the same number of coefficients 40.2%, VQ 32.9% |
-| Clustering (E3-E3c) | the full-covariance GMM is the least reliable (odd/even-week ARI 0.61 vs 0.83 for k-means; 2012 difference -0.32); the tied GMM at least matches k-means, and its assignments with posterior >= 0.9 change in only 1.8% of cases |
-| Compute cost (E3e) | household-level fits take under 1 s; on 336,182 days one GMM-full iteration costs 52-72 times a k-means iteration |
+| Clustering (E3-E3c, E3f) | the full-covariance GMM is the least reliable (odd/even-week ARI 0.61 vs 0.83 for k-means; 2012 difference -0.32); the tied GMM at least matches k-means, and its assignments with posterior >= 0.9 change in only 1.8% of cases; Ward hierarchical clustering is as stable as k-means (2013 -0.02, 2012 +0.02), while single and average linkage put 94-100% of households in one cluster |
+| Compute cost (E3e, E3f) | household-level fits take under 1 s; on 336,182 days one GMM-full iteration costs 52-72 times a k-means iteration; Ward needs memory growing as n^2 (429 MiB at 10,000 days, ~452 GB for all days) |
 | Classification (E4) | ACORN is only weakly predictable: 0.487 balanced accuracy, AUC 0.632 (chance 0.333 / 0.5; consumption level alone 0.442) |
 | Association rules (E5) | 98.8-100% of the rules replicate on test households, e.g. "15:00 event + winter -> high-use day" (lift 2.4); Apriori and FP-Growth find the same frequent itemsets |
 
@@ -58,6 +58,7 @@ Windows only).
 .venv/Scripts/python experiments/e3c-replication-2012/code/run.py
 .venv/Scripts/python experiments/e3d-segments/code/run.py
 .venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # time and memory: k-means vs GMM (~36 min)
+.venv/Scripts/python experiments/e3f-hierarchical/code/run.py      # third clustering algorithm: hierarchical (Ward)
 .venv/Scripts/python experiments/e4-classification/code/run.py
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
 .venv/Scripts/python app/export_model.py                         # demo model + sample households -> app/
@@ -65,7 +66,7 @@ Windows only).
 ```
 
 The order matters: E3-E5 use `data/processed/sd_codes.npz` from E2, and E4 uses `segments.npz` from E3.
-With `--replot`, the E2, E3, E3b, E3c, E3e and E4 scripts only redraw their figures from the saved results
+With `--replot`, the E2, E3, E3b, E3c, E3e, E3f and E4 scripts only redraw their figures from the saved results
 (E2: the atom and reconstruction figures).
 
 ## Demo

@@ -11,6 +11,7 @@ Every source below was checked against a primary page (DOI resolver, publisher/J
 
 ## 2. Load profiling and household segmentation by clustering
 - [chicco2012clustering](chicco2012clustering.md) (2012): overview of clustering for load patterns plus validity indices; outlier-isolating methods do best.
+- [ward1963hierarchical](ward1963hierarchical.md) (1963): Ward's agglomerative hierarchical clustering (minimum increase of the within-group sum of squares); the third clustering algorithm (E3f). Metadata only.
 - [kwac2014household](kwac2014household.md) (2014): segmentation via a load-shape dictionary encoding, five lifestyle segmentations (closest prior art).
 - [mcloughlin2015clustering](mcloughlin2015clustering.md) (2015): segment before aggregating; dimension reduction.
 - [rhodes2014clustering](rhodes2014clustering.md) (2014): k-means seasonal profiles for 103 Austin homes, links to survey answers.

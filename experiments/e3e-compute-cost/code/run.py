@@ -107,19 +107,23 @@ def household_part() -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def day_part() -> pd.DataFrame:
-    """Train-household days, k = DAY_K, one initialisation per fit."""
+def day_features() -> dict[str, np.ndarray]:
+    """Standardised features of train-household days in a fixed random order (subsets are prefixes)."""
     kwh, hh, _, info, _ = lcl.load()
     sd = np.load(PROCESSED_DIR / "sd_codes.npz")
     train_day = (info["split"].to_numpy() == "train")[hh]
     feats = {"sparse": np.sqrt(energy_shares(sd["codes"][train_day], sd["atoms"])),
              "raw": relative_shapes(kwh[train_day])[0]}
     order = np.random.default_rng(0).permutation(int(train_day.sum()))
+    return {rep: StandardScaler().fit_transform(v.astype(np.float64))[order] for rep, v in feats.items()}
+
+
+def day_part() -> pd.DataFrame:
+    """Train-household days, k = DAY_K, one initialisation per fit."""
     rows = []
-    for rep, v in feats.items():
-        x_all = StandardScaler().fit_transform(v.astype(np.float64))
+    for rep, x_all in day_features().items():
         for size in DAY_SIZES:
-            x = x_all[order[:size]]
+            x = x_all[:size]
             for model in MODELS:
                 for seed in DAY_SEEDS if size else (0,):
                     est = make(model, DAY_K, seed, 1)

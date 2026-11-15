@@ -41,6 +41,12 @@ association rules between activities and context?
    (336k days, k = 10, one thread) GMM-full costs 52x (d = 24) / 72x (d = 48) k-means per iteration
    and GMM-tied 33x / 44x (O(nkd^2) vs O(nkd)), with 1.7-1.9x the peak memory; k-means also uses the
    cores (3-4x faster with 16 threads) while GMM gains 1.1-1.5x. Everything is linear in n.
+   **A third algorithm (E3f, H7) confirms the picture**: Ward hierarchical clustering (same objective as
+   k-means, greedy merges, test households assigned to the nearest centroid) is as stable as k-means
+   (sparse, mean over k: 2013 -0.019 [-0.059, +0.024], 2012 +0.025 [-0.023, +0.070]; non-inferior at
+   0.05 only in 2012). Single and average linkage chain (one cluster holds 94-100% of households at
+   every k), which retest ARI and silhouette both reward. On raw curves Ward's first split isolates the
+   night-block households. Ward needs n^2 memory: 429 MiB at 10,000 days, ~452 GB for all 336k days.
 4. **Segments are habits, not classes.** GMM-tied segmentation reads as one mainstream group (73%)
    plus small signature-habit groups named by one or two atoms (early risers 06:30, home all day,
    commuter double peak, lunchtime, 17:30 peak, late evening, night block). The night-block group
@@ -73,6 +79,8 @@ association rules between activities and context?
 | H6b day level, per iteration vs k-means: full, tied >= 5x | full 52x / 72x, tied 33x / 44x | supported |
 | H6c full / k-means ratio larger at d = 48 than d = 24 | 72x vs 52x | supported |
 | H6d day level peak memory GMM-full > k-means | 1.9x / 1.7x | supported |
+| H7a 2013: Ward vs k-means (sparse), non-inferiority 0.05 | -0.019 [-0.059, +0.024] | inconclusive |
+| H7b 2012: Ward vs k-means (sparse), non-inferiority 0.05 | +0.025 [-0.023, +0.070] | supported |
 
 ## Patterns and Insights
 
@@ -95,6 +103,9 @@ association rules between activities and context?
 - sklearn `sparse_encode(lasso_cd)` needs float64 for both X and dictionary; per-batch lasso warnings
   during `MiniBatchDictionaryLearning` are immaterial (gaps ~1e-5).
 - GMM full covariance on household fingerprints: unreliable, over-confident. Use tied (or spherical).
+- Stability and internal indices reward degenerate partitions: single/average linkage put 94-100% of
+  households in one cluster and still score high retest ARI and silhouette. Always report cluster sizes.
+- Hierarchical clustering has no predict step: assign new households to the nearest cluster centroid.
 - Threads: with 16 threads, fits on ~1k rows (942 households, 1k days) are slower than with one
   thread (0.5-0.9x speed); from 10k rows k-means gains 1.8-4.6x, GMM 0.9-1.6x.
 - scikit-learn's tied GMM evaluates the shared covariance once per component in the E-step

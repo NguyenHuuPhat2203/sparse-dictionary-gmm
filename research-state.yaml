@@ -32,7 +32,7 @@ data:
   split: "households 70/30 train/test (942/404), stratified by ACORN group x tariff, seed 42; 2012 data keeps the 2013 split (1,002 households, 293 test)"
 
 literature:
-  survey: "literature/survey.md (36 sources, references.bib)"
+  survey: "literature/survey.md (42 BibTeX entries in references.bib)"
   key_papers: [wang2017sparse, kwac2014household, haben2016analysis, beckel2014revealing, mairal2010online, fraley2007bayesian, hathaway1985constrained, biernacki2000icl, agrawal1994fast, han2000mining]
 
 hypotheses:            # locked in experiments/*/protocol.md before any confirmatory result
@@ -65,12 +65,12 @@ hypotheses:            # locked in experiments/*/protocol.md before any confirma
   - id: H7
     parent: H2
     statement: "Agglomerative hierarchical clustering (Ward) on sparse fingerprints is not worse than k-means by more than 0.05 in retest ARI (mean over k = 2..10): 2013 test households (H7a), 2012 with frozen models (H7b)."
-    status: pending
+    status: partially_supported   # H7a inconclusive -0.019 [-0.059,0.024]; H7b supported +0.025 [-0.023,0.070]; single/average linkage chain
     experiment: e3f-hierarchical
 
 experiments:
   proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication"
-  total_runs: 9   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E3e, E4, E5
+  total_runs: 10   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E3e, E3f, E4, E5
   trajectory:
     - {run_id: E2, hypothesis: H1, metric: "test R2 sparse", value: 0.596, baseline: "PCA-6 0.402", delta: "+0.194"}
     - {run_id: E3, hypothesis: H2, metric: "retest ARI k*=2", value: 0.614, baseline: "k-means 0.829", delta: "-0.215"}
@@ -79,6 +79,7 @@ experiments:
     - {run_id: E4, hypothesis: H3, metric: "ACORN balanced accuracy", value: 0.487, baseline: "LEVEL 0.442", delta: "+0.045 (n.s.)"}
     - {run_id: E5, hypothesis: H4, metric: "context->atom rule replication", value: 0.988, baseline: "threshold 0.90", delta: "+0.088"}
     - {run_id: E3e, hypothesis: H6, metric: "day-level time per iteration, GMM-full / k-means (sparse, raw)", value: "52x, 72x", baseline: "threshold 5x", delta: "household grid 67 s total"}
+    - {run_id: E3f, hypothesis: H7, metric: "retest ARI mean over k (sparse), Ward - k-means", value: "-0.019 (2013), +0.025 (2012)", baseline: "margin -0.05", delta: "2012 non-inferior; 2013 inconclusive"}
 
 outer_loop:
   cycle: 1
