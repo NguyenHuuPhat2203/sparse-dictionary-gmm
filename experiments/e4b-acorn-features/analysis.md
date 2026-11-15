@@ -1,7 +1,8 @@
 # E4b - Analysis (EXPLORATORY)
 
 Same split, models, grids and CV as E4 (942 train / 404 test households). Run time 7.8 min. Files:
-`results/e4b_results.csv`, `e4b_result.json`, `e4b_importance.csv`, `e4b_importance.png`.
+`results/e4b_results.csv`, `e4b_result.json`, `e4b_importance.csv` (both models), `e4b_importance.png` (E4's best
+model, LEVEL+SPARSE logistic regression, as shown in the report).
 
 Sanity check: LEVEL+SPARSE, re-run with E4's code, reproduces E4's test scores exactly.
 
