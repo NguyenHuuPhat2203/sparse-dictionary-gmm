@@ -1,10 +1,10 @@
 """Save what the demo app needs: app/model.joblib and three sample households in app/samples/.
 
-Run after the experiments (reads data/processed and the results of E2, E4 and E5):
+Run after the experiments (reads data/processed and the results of E2, E4, E5 and E6):
     .venv/Scripts/python app/export_model.py
 Nothing is tuned here: the segment model is refitted exactly as in E3d (tied GMM, k by BIC), the ACORN
-classifier is E4's best LEVEL+SPARSE model with its saved parameters, and the rules are E5's top
-'behaviour -> high-use day' rules.
+classifier is E4's best LEVEL+SPARSE model with its saved parameters, the rules are E5's top
+'behaviour -> high-use day' rules and the forecast is E6's best model with its saved parameters.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ EXP = HERE.parent / "experiments"
 # Names of the E3d segments in the report's segment table (S0 = largest segment).
 SEGMENT_NAMES = ["Main segment", "Early risers", "At home all day", "Two commuting peaks", "Late afternoon",
                  "Midday", "Late evening", "Night block", "17:30 peak", "Late morning"]
-SAMPLE_SEGMENTS = (0, 1, 7)  # one test household each: the most confidently assigned one
+SAMPLE_SEGMENTS = (0, 1, 7)  # one test household each with 2012 data: the most confidently assigned one
 
 
 def experiment(name: str):
@@ -36,8 +36,8 @@ def experiment(name: str):
 
 
 def main() -> None:
-    e3, e3d, e4, e5 = (experiment(n) for n in ("e3-clustering", "e3d-segments", "e4-classification",
-                                                 "e5-association-rules"))
+    e3, e3d, e4, e5, e6 = (experiment(n) for n in ("e3-clustering", "e3d-segments", "e4-classification",
+                                                     "e5-association-rules", "e6-high-use-forecast"))
     reps, info, atoms = e3.representations()
     train = info["split"].to_numpy() == "train"
     scaler = StandardScaler().fit(reps["sparse"]["full"][train])
@@ -62,24 +62,37 @@ def main() -> None:
     w["date"] = pd.to_datetime(w["time"]).dt.normalize()
     w = w.drop_duplicates("date").set_index("date").sort_index()
     temperature = ((w["temperatureMax"] + w["temperatureMin"]) / 2).asfreq("D").interpolate()
+    daylight = ((pd.to_datetime(w["sunsetTime"]) - pd.to_datetime(w["sunriseTime"])).dt.total_seconds()
+                / 3600).asfreq("D").interpolate()
     cal = lcl.load()[4]
     cuts = np.quantile((cal["temperatureMax"] + cal["temperatureMin"]) / 2, [1 / 3, 2 / 3])
     holidays = pd.DatetimeIndex(pd.read_csv(lcl.fetch("uk_bank_holidays.csv"))["Bank holidays"])
 
+    best6, forecaster, _ = e6.fit_best()
+    e6_result = json.loads((EXP / "e6-high-use-forecast" / "results" / "e6_result.json").read_text())
+    e6_pred = np.load(EXP / "e6-high-use-forecast" / "results" / "e6_test_predictions.npz")
+    e6_lclid = e6_pred["lclid"][e6_pred["house"]]
+    has_2012 = info["LCLid"].isin(lcl.load(2012)[3]["LCLid"]).to_numpy()
+
     samples = {}
     (HERE / "samples").mkdir(exist_ok=True)
+    for old in (HERE / "samples").glob("*.csv.gz"):
+        old.unlink()
     for s in SAMPLE_SEGMENTS:
-        candidates = np.flatnonzero(~train & (seg == s))
+        candidates = np.flatnonzero(~train & has_2012 & (seg == s))
         i = int(candidates[post[candidates, s].argmax()])
         hh = info.iloc[i]
         raw = pd.read_csv(lcl.fetch(f"halfhourly_dataset/halfhourly_dataset/{hh['block']}.csv"), dtype=str)
         stamp = raw["tstp"].str.slice(0, 19)
-        raw = raw[(raw["LCLid"] == hh["LCLid"]) & stamp.between("2013-01-01 00:30:00", "2014-01-01 00:00:00")]
-        name = f"{hh['LCLid']}_2013.csv.gz"
+        raw = raw[(raw["LCLid"] == hh["LCLid"]) & stamp.between("2012-01-01 00:30:00", "2014-01-01 00:00:00")]
+        name = f"{hh['LCLid']}_2012-2013.csv.gz"
         raw.to_csv(HERE / "samples" / name, index=False)
+        rows = e6_lclid == hh["LCLid"]
         samples[name] = {"LCLid": hh["LCLid"], "acorn_group": hh["acorn_group"], "tariff": hh["tariff"],
                          "segment": int(seg[i]), "segment_posterior": float(post[i, s]),
-                         "acorn_predicted": str(acorn_pred[i])}
+                         "acorn_predicted": str(acorn_pred[i]),
+                         "forecast_days": e6_pred["day"][rows].tolist(),
+                         "forecast_p": e6_pred["p_best"][rows].astype(float).tolist()}
 
     best = table[(table.features == "LEVEL+SPARSE") & (table.model == clf_name)].iloc[0]
     model = {
@@ -93,7 +106,12 @@ def main() -> None:
         "acorn": clf, "acorn_model": clf_name, "acorn_features": list(sets["LEVEL+SPARSE"].columns),
         "acorn_test_balanced_accuracy": float(best.test_balanced_acc),
         "rules": rules, "tau": e5.TAU, "high_use": e5.HIGH_USE,
-        "temperature": temperature, "temp_cuts": cuts, "holidays": holidays,
+        "temperature": temperature, "daylight": daylight, "temp_cuts": cuts, "holidays": holidays,
+        "forecast": forecaster, "forecast_blocks": e6.SETS[best6["features"]],
+        "forecast_name": f"{best6['features']}, {best6['model']}",
+        "forecast_test": {"households": e6_result["test_households"], "auc": best6["test_auc"],
+                          "precision": best6["precision"], "recall": best6["recall"],
+                          "context_precision": e6_result["best_context"]["precision"]},
         "samples": samples,
     }
     joblib.dump(model, HERE / "model.joblib", compress=3)

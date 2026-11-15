@@ -48,6 +48,11 @@ def analyse(raw: pd.DataFrame, year: int) -> dict:
     return demo.analyse(raw, year, get_model())
 
 
+@st.cache_data
+def forecast(raw: pd.DataFrame, year: int) -> dict:
+    return demo.forecast(raw, year, get_model())
+
+
 def show(fig) -> None:
     fig.tight_layout()
     st.pyplot(fig)
@@ -95,8 +100,8 @@ with st.sidebar:
 
 st.title("Household electricity behaviour from half-hourly readings")
 st.caption("Activity atoms from non-negative sparse dictionary learning, household segments from a Gaussian "
-           "mixture model, ACORN group and high-use day rules. Data Mining course project (CO3029, HK261), "
-           "Low Carbon London smart-meter data.")
+           "mixture model, ACORN group, high-use day rules and a forecast of high-use days. Data Mining course "
+           "project (CO3029, HK261), Low Carbon London smart-meter data.")
 try:
     res = analyse(rows, year)
 except ValueError as e:
@@ -230,3 +235,40 @@ else:
     st.success(f"Suggested target for demand-response offers: days matching "
                f"'{readable(best['rule']).split(' -> ')[0]}' ({best['matching_days']} days in {year}); "
                f"{best['household_confidence']:.0%} of them were high-use days, against {base:.0%} on average.")
+
+# 6. Forecast
+st.subheader(f"6. Forecast: high-use days of {year} from the {year - 1} profile")
+try:
+    fc = forecast(rows, year)
+except ValueError as e:
+    st.info(f"No forecast for this household and year: {e}.")
+else:
+    test = model["forecast_test"]
+    st.write(f"The model ({model['forecast_name']}) gives each day of {year} a probability of being a high-use day "
+             f"(more than {fc['threshold_kwh']:.1f} kWh, {model['high_use']:g} times the median day of {year - 1}) "
+             f"from the London weather and calendar of that day and this household's {year - 1} profile "
+             f"({fc['profile_days']} clean days). On {test['households']} test households it reached AUC "
+             f"{test['auc']:.2f}; targeting the top 25% of household-days caught {test['recall']:.0%} of the "
+             f"high-use days with precision {test['precision']:.0%}, against {test['context_precision']:.0%} "
+             "with the weather and calendar alone.")
+    p = pd.Series(fc["p"], index=fc["dates"])
+    cut = p.quantile(0.75)
+    target = p >= cut
+    actual = fc["actual"]
+    hit = actual.index[actual.to_numpy()]
+    fig, ax = plt.subplots(figsize=(12, 3))
+    ax.plot(p.index, p.to_numpy(), color="tab:blue", lw=1, label="predicted probability")
+    ax.axhline(cut, color="gray", ls="--", lw=0.8, label="top 25% of days: targeted")
+    ax.scatter(hit, p.reindex(hit), s=10, color="tab:red", zorder=3, label="actual high-use day")
+    ax.set_ylabel("P(high-use day)")
+    ax.legend(fontsize=8, ncol=3)
+    show(fig)
+    cols = st.columns(3)
+    cols[0].metric("Days to target (top 25%)", int(target.sum()))
+    if actual.empty:
+        st.info(f"The readings have no clean day in {year}, so the forecast cannot be checked here.")
+    else:
+        targeted = target.reindex(actual.index, fill_value=False).to_numpy()
+        cols[1].metric("High-use days caught", f"{int((targeted & actual.to_numpy()).sum())} of {int(actual.sum())}")
+        cols[2].metric("Targeted days that were high-use", f"{actual.to_numpy()[targeted].mean():.0%}"
+                       if targeted.any() else "-")
