@@ -16,6 +16,8 @@ from sklearn.decomposition import MiniBatchDictionaryLearning, sparse_encode
 from sklearn.exceptions import ConvergenceWarning
 
 SLOTS = 48
+HIGH_USE = 1.25  # a high-use day: daily kWh above this multiple of the household's median day (E5, E6)
+AWAY = 0.5       # a day below this multiple of the median: the home is probably empty
 
 
 def relative_shapes(kwh: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -84,4 +86,46 @@ def level_features(total: np.ndarray, kwh: np.ndarray, household: np.ndarray, n_
         "log_kwh_mean": m[:, 0],
         "log_kwh_std": np.sqrt(np.maximum(m[:, 1] - m[:, 0] ** 2, 0)),
         "log_peak_mean": m[:, 2],
+    })
+
+
+def habit_features(kwh: np.ndarray, household: np.ndarray, n_households: int, temperature: np.ndarray,
+                   season: np.ndarray, workday: np.ndarray) -> pd.DataFrame:
+    """Hand-crafted load-profiling features per household, without atoms: how use changes with the season,
+    the temperature and the day type, and when and how regularly the household uses electricity.
+    `temperature` (degC), `season` and `workday` describe each day (row of `kwh`)."""
+    workday = np.asarray(workday, dtype=bool)
+    r, total = relative_shapes(kwh)
+    log_total = np.log(total)
+
+    def mean(values: np.ndarray, mask: np.ndarray | None = None) -> np.ndarray:
+        w = np.ones(len(values)) if mask is None else mask.astype(float)
+        s = np.bincount(household, weights=values * w, minlength=n_households)
+        c = np.bincount(household, weights=w, minlength=n_households)
+        return np.divide(s, c, out=np.full(n_households, np.nan), where=c > 0)
+
+    m_t, m_l = mean(temperature), mean(log_total)
+    slope = (mean(temperature * log_total) - m_t * m_l) / (mean(temperature**2) - m_t**2)
+    # Regularity: correlation of each day's shape with the household's mean shape (both have mean 1).
+    centred = household_mean(r, household, n_households).astype(np.float32) - 1
+    reg = np.empty(len(r))
+    for i in range(0, len(r), 100_000):
+        a, b = r[i:i + 100_000] - 1, centred[household[i:i + 100_000]]
+        with np.errstate(divide="ignore", invalid="ignore"):  # a flat day has no shape: NaN, skipped below
+            reg[i:i + 100_000] = (a * b).sum(axis=1) / np.sqrt((a * a).sum(axis=1) * (b * b).sum(axis=1))
+    theta = kwh.argmax(axis=1) * (2 * np.pi / SLOTS)
+    resultant = np.clip(np.hypot(mean(np.cos(theta)), mean(np.sin(theta))), 1e-9, 1)
+    median = pd.Series(total).groupby(household).median().reindex(range(n_households)).to_numpy()
+    ratio = total / median[household]
+    return pd.DataFrame({
+        "winter_minus_summer": np.nan_to_num(mean(log_total, season == "Winter") - mean(log_total, season == "Summer")),
+        "temp_slope": slope,  # log kWh per degC
+        "nonwork_minus_work": np.nan_to_num(mean(log_total, ~workday) - mean(log_total, workday)),
+        "day_share_workdays": mean(r[:, 20:32].sum(axis=1) / SLOTS, workday),  # 10:00-16:00
+        "night_share": mean(r[:, :12].sum(axis=1) / SLOTS),                     # 00:00-06:00
+        "base_ratio": mean(r.min(axis=1)),  # lowest half-hour / mean half-hour: always-on load
+        "regularity": mean(np.nan_to_num(reg), ~np.isnan(reg)),
+        "peak_time_spread_h": np.sqrt(-2 * np.log(resultant)) * 24 / (2 * np.pi),  # circular std of the peak
+        "high_day_share": mean(ratio > HIGH_USE),
+        "away_day_share": mean(ratio < AWAY),
     })

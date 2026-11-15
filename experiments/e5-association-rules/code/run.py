@@ -16,7 +16,7 @@ import pandas as pd
 from mlxtend.frequent_patterns import apriori, association_rules, fpgrowth
 
 from sparse_dictionary_gmm import lcl
-from sparse_dictionary_gmm.features import energy_shares
+from sparse_dictionary_gmm.features import HIGH_USE, energy_shares
 from sparse_dictionary_gmm.settings import PROCESSED_DIR
 
 OUT = Path(__file__).resolve().parents[1] / "results"
@@ -24,7 +24,7 @@ TAU = 0.10
 MIN_SUPPORT = 0.01
 MAX_LEN = 3
 MIN_LIFT = 1.2
-HIGH_USE, LOW_USE = 1.25, 0.8  # day kWh relative to the household's median day
+LOW_USE = 0.8  # day kWh relative to the household's median day (HIGH_USE: see features)
 CONTEXT = ("day", "season", "temp", "acorn", "tariff")
 
 
