@@ -34,7 +34,8 @@ households).
   are only about 5% of days and hold 11% to 15% of the high-use days: a precise but narrow target.
 - No mined rule covers S2 (home all day), S6 (late evening) or S8 (17:30 peak). The 15 rules were
   mined over all train households, where S0 holds 73% of the days, so the activities that define the
-  small segments do not reach the top rules. The rules of S5 and S9 do not carry over to their few
-  test households (9 and 5).
+  small segments do not reach the top rules. The target rules of S5 and S9 weaken sharply on their few
+  test households (9 and 5): confidence falls from 0.47 and 0.49 on train days to 0.24 and 0.20, and
+  S9's rule matches only 1.2% of test days (5.8% of train days).
 - Rules therefore describe the high-use days of the main group and of the night block. Mining inside
   each small segment would be needed for the others; it was not done.

@@ -6,16 +6,17 @@ Only a subset is used: 28 of the 112 raw blocks (blocks 0, 4, ..., 108; about 25
 CSV instead of 7.9 GB). Blocks are sorted by ACORN letter, so taking every fourth block keeps all groups.
 
 Each household-day (48 kWh values) is split into a level (kWh/day) and a relative shape, and the shape is
-represented by a few non-negative "activity atoms" learned from the data (sparse dictionary learning).
-On that representation:
+represented by a few non-negative "activity atoms" learned from the data (sparse dictionary learning, the
+feature-extraction step). The main problem is household segmentation; forecasting high-use days is the secondary
+problem.
 
-| Technique group | Experiment | Compared with |
+| Step | Experiment | Compared with |
 |---|---|---|
-| Representation | E2: non-negative sparse dictionary | PCA, VQ (k-means), NMF |
-| Clustering | E3, E3b, E3c, E3d, E3e, E3f: household segments | k-means, GMM (spherical, diag, tied, full) and agglomerative hierarchical clustering (Ward, complete, average, single linkage); sparse codes vs raw shapes; re-test on 2012; time and memory |
-| Classification | E4, E4b: predicting the ACORN group (Affluent / Comfortable / Adversity) | logistic regression, random forest, gradient boosting; 8 feature sets incl. hand-crafted load-profiling features; trivial baselines; permutation importance |
-| Association rules | E5: rules between atoms, consumption level and context (day type, season, temperature) | Apriori vs FP-Growth; atoms vs 3-hour blocks |
-| Forecasting | E6: which 2013 days will be high-use days, from weather, calendar and the household's 2012 profile | logistic regression, random forest, gradient boosting; 6 feature sets; context-only and all-winter-days baselines |
+| Feature extraction | E2: non-negative sparse dictionary | PCA, VQ (k-means), NMF |
+| Household segmentation (main problem) | E3, E3b-E3g: household segments | k-means, GMM (spherical, diag, tied, full) and agglomerative hierarchical clustering (Ward, complete, average, single linkage); sparse codes vs raw shapes; GMM tuned by GridSearchCV with 5-fold CV; re-test on 2012; time and memory |
+| Describing the segments | E5, E5b: rules between atoms, consumption level and context (day type, season, temperature); target rule per segment | Apriori vs FP-Growth; atoms vs 3-hour blocks |
+| Checking the segments | E4, E4b: predicting the ACORN group (Affluent / Comfortable / Adversity) | logistic regression, random forest, gradient boosting; 8 feature sets incl. hand-crafted load-profiling features; trivial baselines; permutation importance |
+| Forecasting (secondary problem) | E6: which 2013 days will be high-use days, from weather, calendar and the household's 2012 profile | logistic regression, random forest, gradient boosting; 6 feature sets; context-only and all-winter-days baselines |
 
 E1 is the preprocessing (missing values, noise, outliers, normalisation, attribute selection). Hypotheses and decision
 rules were locked (git commit) before running, in `experiments/*/protocol.md`; results and interpretation are in
@@ -28,11 +29,12 @@ Course report: `latex/Data-Mining-Report.pdf` (Vietnamese, following the course 
 
 | | Result |
 |---|---|
-| Representation (E2) | ~6 atoms per day explain 59.6% of the shape variance of test-household days; PCA with the same number of coefficients 40.2%, VQ 32.9% |
-| Clustering (E3-E3c, E3f) | the full-covariance GMM is the least reliable (odd/even-week ARI 0.61 vs 0.83 for k-means; 2012 difference -0.32); the tied GMM at least matches k-means, and its assignments with posterior >= 0.9 change in only 1.8% of cases; Ward hierarchical clustering is as stable as k-means (2013 -0.02, 2012 +0.02), while single and average linkage put 94-100% of households in one cluster |
+| Feature extraction (E2) | ~6 atoms per day explain 59.6% of the shape variance of test-household days; PCA with the same number of coefficients 40.2%, VQ 32.9% |
+| Segmentation (E3-E3c, E3f) | the full-covariance GMM is the least reliable (odd/even-week ARI 0.61 vs 0.83 for k-means; 2012 difference -0.32); the tied GMM at least matches k-means, and its assignments with posterior >= 0.9 change in only 1.8% of cases; Ward hierarchical clustering is as stable as k-means (2013 -0.02, 2012 +0.02), while single and average linkage put 94-100% of households in one cluster |
+| Tuning (E3g) | GridSearchCV with the BIC of held-out households (5-fold CV) selects the tied GMM with k = 3, not the full one; retest ARI 0.871 vs 0.745 for k-means at k = 3 in 2013 (+0.126 [0.030, 0.210]), 2012 inconclusive (+0.005); the selected model puts 94% of households in one group, the other two are the night block and a late-morning group |
 | Compute cost (E3e, E3f) | household-level fits take under 1 s; on 336,182 days one GMM-full iteration costs 52-72 times a k-means iteration; Ward needs memory growing as n^2 (429 MiB at 10,000 days, ~452 GB for all days) |
-| Classification (E4, E4b) | ACORN is only weakly predictable: 0.487 balanced accuracy, AUC 0.632 (chance 0.333 / 0.5; consumption level alone 0.442); ten hand-crafted load-profiling features do no better (0.450-0.479), so the area-level label is the limit |
-| Association rules (E5) | 98.8-100% of the rules replicate on test households, e.g. "15:00 event + winter -> high-use day" (lift 2.4); Apriori and FP-Growth find the same frequent itemsets |
+| Association rules (E5, E5b) | 98.8-100% of the rules replicate on test households, e.g. "15:00 event + winter -> high-use day" (lift 2.4); Apriori and FP-Growth find the same frequent itemsets; per segment, night-block winter days with the night atom are high-use days 87% of the time (57% of that segment's high-use days) |
+| ACORN check (E4, E4b) | ACORN is only weakly predictable: 0.487 balanced accuracy, AUC 0.632 (chance 0.333 / 0.5; consumption level alone 0.442); ten hand-crafted load-profiling features do no better (0.450-0.479), so segments are not socio-economic classes |
 | Forecasting (E6) | high-use days of 2013 are predictable from the weather, the calendar and the household's 2012 habits: AUC 0.79 vs 0.70 with weather and calendar only; targeting 25% of household-days, 53% of the requests hit a high-use day vs 42% (40% for "every winter day"); atoms and GMM segments add nothing here |
 
 ## Setup
@@ -61,17 +63,19 @@ Windows only).
 .venv/Scripts/python experiments/e3d-segments/code/run.py
 .venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # time and memory: k-means vs GMM (~36 min)
 .venv/Scripts/python experiments/e3f-hierarchical/code/run.py      # third clustering algorithm: hierarchical (Ward)
+.venv/Scripts/python experiments/e3g-gmm-gridsearch/code/run.py    # GMM tuned by GridSearchCV (5-fold CV, held-out BIC)
 .venv/Scripts/python experiments/e4-classification/code/run.py
 .venv/Scripts/python experiments/e4b-acorn-features/code/run.py    # ACORN: hand-crafted features, baselines, importance
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
+.venv/Scripts/python experiments/e5b-segment-rules/code/run.py     # mined high-use rules re-counted per segment
 .venv/Scripts/python experiments/e6-high-use-forecast/code/run.py  # high-use day forecast (needs the 2012 data)
 .venv/Scripts/python app/export_model.py                         # demo model + sample households -> app/
 .venv/Scripts/python latex/build.py                                # both reports (needs XeLaTeX, BibTeX)
 ```
 
-The order matters: E3-E6 use `data/processed/sd_codes.npz` from E2, E4 uses `segments.npz` from E3, and the
-export needs the results of E4-E6. With `--replot`, the E2, E3, E3b, E3c, E3e, E3f, E4, E4b and E6 scripts only
-redraw their figures from the saved results (E2: the atom and reconstruction figures).
+The order matters: E3-E6 use `data/processed/sd_codes.npz` from E2, E4 uses `segments.npz` from E3, E5b uses E5's
+rules, and the export needs the results of E4-E6. With `--replot`, the E2, E3, E3b, E3c, E3e, E3f, E3g, E4, E4b
+and E6 scripts only redraw their figures from the saved results (E2: the atom and reconstruction figures).
 
 ## Demo
 

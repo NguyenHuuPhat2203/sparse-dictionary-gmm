@@ -4,9 +4,10 @@
 
 On half-hourly smart-meter data of London households (Low Carbon London, 2013; 28 of 112 raw
 blocks = 1,346 households after cleaning), does describing each day as a sparse non-negative
-combination of learned "activity atoms" make household behaviour mining better than mining raw load
-curves: GMM segmentation vs k-means, classification of the ACORN socio-economic group, association rules
-between activities and context, and forecasting which days a household will use a lot?
+combination of learned "activity atoms" (feature extraction) give better household segmentation (main
+problem: GMM vs k-means vs hierarchical clustering), segments that association rules can describe and
+that are distinct from the ACORN socio-economic group, and a better forecast of which days a household
+will use a lot (secondary problem)?
 
 ## Current Understanding
 
@@ -47,11 +48,25 @@ between activities and context, and forecasting which days a household will use 
    0.05 only in 2012). Single and average linkage chain (one cluster holds 94-100% of households at
    every k), which retest ARI and silhouette both reward. On raw curves Ward's first split isolates the
    night-block households. Ward needs n^2 memory: 429 MiB at 10,000 days, ~452 GB for all 336k days.
-4. **Segments are habits, not classes.** GMM-tied segmentation reads as one mainstream group (73%)
-   plus small signature-habit groups named by one or two atoms (early risers 06:30, home all day,
-   commuter double peak, lunchtime, 17:30 peak, late evening, night block). The night-block group
-   uses 20.9 kWh/day and none of its 22 households is on the dynamic tariff ([INFERENCE] night-rate
-   storage heating). ACORN mixes barely differ between segments.
+   **Cross-validated tuning (E3g, H9) fixes the in-sample choice**: GridSearchCV over k = 2..10 and four
+   covariance types, scored by the BIC of held-out train households (5-fold, shuffled), selects tied
+   with k = 3 (k = 2 equivalent), not full (H9a). The held-out log-likelihood alone still prefers full at
+   k = 2-3 (-22.8 vs -25.5 per household); the parameter penalty rejects it, and full over-fits from
+   k = 4. Retest ARI at k = 3: 0.871 vs 0.745 for k-means in 2013 (+0.126 [0.030, 0.210], H9b), 2012
+   inconclusive (+0.005 [-0.119, 0.111], H9c). But the selected model puts 94% of households in one group
+   (k-means at k = 3: 39%); its two small groups are the night block (all 22 S7 households) and a
+   late-morning/midday group (29 households, 12 of S9's 14).
+4. **Segments are habits, not classes.** GMM-tied segmentation (k = 10 by in-sample BIC) reads as one
+   mainstream group (73%) plus small signature-habit groups named by one or two atoms (early risers 06:30,
+   home all day, commuter double peak, lunchtime, 17:30 peak, late evening, night block). Cross-validation
+   supports only the mainstream group and two small groups as separate components, so the ten segments
+   describe a continuum. The night-block group uses 20.9 kWh/day and none of its 22 households is on the
+   dynamic tariff ([INFERENCE] night-rate storage heating). ACORN mixes barely differ between segments.
+   Re-counted per segment (E5b), the strongest mined "behaviour -> high-use day" rules give a target to
+   the night block (winter days with the night atom: 87% high-use, 57% of its high-use days, test
+   households) and a precise but narrow one to the main and afternoon segments (cold days with a
+   15:00-16:30 event: confidence 0.48-0.63, ~5% of days, 11-15% of high-use days); no rule covers home
+   all day, late evening or 17:30 peak, because rules mined over all households follow the main group.
 5. **Socio-economic group is only weakly identifiable from electricity use.** Best test balanced
    accuracy 0.487 (chance 0.333; test AUC 0.632, chance 0.5); consumption level alone gives 0.442; timing adds
    at most a few points and 404 test households cannot resolve that (all H3 sub-hypotheses inconclusive). The
@@ -98,6 +113,9 @@ between activities and context, and forecasting which days a household will use 
 | H8b atoms vs consumption level (AUC) | -0.004 / -0.007* / -0.002 | inconclusive (prediction failed) |
 | H8c atoms once habits are known, within +-0.01 | -0.003 / -0.012 / +0.002 (2 of 3 inside) | supported |
 | H8d precision at 25% budget, best vs best context-only | 0.533 vs 0.415, +0.118 [+0.097, +0.139] | supported |
+| H9a GridSearchCV (held-out BIC, 5-fold) does not pick full covariance | tied, k = 3 | supported |
+| H9b 2013: selected GMM vs k-means at k = 3, non-inferiority 0.05 | +0.126 [0.030, 0.210]; 94% in one group | supported |
+| H9c 2012: same, frozen models | +0.005 [-0.119, 0.111] | inconclusive |
 
 ## Patterns and Insights
 
@@ -124,6 +142,11 @@ between activities and context, and forecasting which days a household will use 
 - GMM full covariance on household fingerprints: unreliable, over-confident. Use tied (or spherical).
 - Stability and internal indices reward degenerate partitions: single/average linkage put 94-100% of
   households in one cluster and still score high retest ARI and silhouette. Always report cluster sizes.
+- In-sample BIC picks the full covariance; the BIC of held-out households (GridSearchCV with a BIC scorer,
+  shuffled KFold because households are stored in ACORN order) picks tied. Single-k comparisons give
+  ~+-0.11 retest-ARI CIs on ~300 households; average over k for tighter ones.
+- Rules mined over all households follow the main segment (73% of days): small segments need rules mined
+  inside the segment.
 - Hierarchical clustering has no predict step: assign new households to the nearest cluster centroid.
 - Threads: with 16 threads, fits on ~1k rows (942 households, 1k days) are slower than with one
   thread (0.5-0.9x speed); from 10k rows k-means gains 1.8-4.6x, GMM 0.9-1.6x.
@@ -143,6 +166,8 @@ between activities and context, and forecasting which days a household will use 
 - Do dynamic-tariff households shift atoms on High/Low price days? (needs the 2013 price schedule,
   Tariffs.xlsx on the London Datastore, not in the Kaggle mirror).
 - Is a hierarchical model (day-level mixture over atoms -> household mixture) more reliable still?
+- Do rules mined inside each small segment describe the segments that the global rules miss (home all day,
+  late evening, 17:30 peak)?
 - How much of the forecast's AUC survives with real day-ahead temperature forecasts, and with a kWh peak target?
 
 ## Optimization Trajectory

@@ -4,10 +4,10 @@ project:
   title: "Sparse activities, mixture segments: mining London household electricity use with sparse dictionary learning and GMM"
   question: >-
     On half-hourly smart-meter data of London households (Low Carbon London, 2013), does describing
-    each day as a sparse non-negative combination of learned "activity atoms" make household
-    behaviour mining better than mining raw load curves: (a) GMM segmentation vs k-means,
-    (b) classifying the socio-economic ACORN group, (c) association rules between activities and
-    context (season, temperature, day type)?
+    each day as a sparse non-negative combination of learned "activity atoms" (feature extraction) give
+    better household segmentation (main problem: GMM vs k-means vs hierarchical clustering), segments
+    that association rules can describe and that differ from the socio-economic ACORN group, and a
+    better forecast of high-use days (secondary problem)?
   status: concluded
   started: "2026-10-26"
   domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
@@ -16,7 +16,10 @@ project:
     preprocessing 20%, modelling and tuning 30%, demo application 20%, report 15% (15-25 pages, AI-use
     declaration), presentation 15%. Deliverables: Vietnamese report latex/Data-Mining-Report.tex with an
     English version latex/Data-Mining-Report-EN.tex, Streamlit demo in app/ (incl. the high-use day
-    forecast), requirements.txt.
+    forecast), requirements.txt. The report is organised around one main problem (household
+    segmentation, three clustering algorithms, GMM tuned by GridSearchCV) and one secondary problem
+    (high-use day forecast, three classifiers); ACORN classification and the Apriori / FP-Growth
+    comparison are supporting checks with details in the appendix.
   constraints:
     - "No Docker. Pure Python (.venv, Python 3.12), CPU only."
     - "User asked for a data subset: 28 of 112 raw blocks (1.9 GB). Do not download the rest."
@@ -76,12 +79,12 @@ hypotheses:            # locked in experiments/*/protocol.md before any confirma
   - id: H9
     parent: H2
     statement: "GridSearchCV over k = 2..10 and four covariance types with the BIC of held-out households (5-fold CV, train households, sparse fingerprints) does not select the full covariance (H9a); the selected GMM is not worse than k-means at the same k by more than 0.05 in retest ARI on 2013 test households (H9b) and on 2012 with frozen models (H9c)."
-    status: pending
+    status: partially_supported   # H9a tied k=3; H9b +0.126 [0.030, 0.210] (94% in one group); H9c inconclusive +0.005 [-0.119, 0.111]
     experiment: e3g-gmm-gridsearch
 
 experiments:
   proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication, forecast AUC"
-  total_runs: 12   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E3e, E3f, E4, E4b, E5, E6
+  total_runs: 14   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E3e, E3f, E3g, E4, E4b, E5, E5b, E6
   trajectory:
     - {run_id: E2, hypothesis: H1, metric: "test R2 sparse", value: 0.596, baseline: "PCA-6 0.402", delta: "+0.194"}
     - {run_id: E3, hypothesis: H2, metric: "retest ARI k*=2", value: 0.614, baseline: "k-means 0.829", delta: "-0.215"}
@@ -93,6 +96,8 @@ experiments:
     - {run_id: E3f, hypothesis: H7, metric: "retest ARI mean over k (sparse), Ward - k-means", value: "-0.019 (2013), +0.025 (2012)", baseline: "margin -0.05", delta: "2012 non-inferior; 2013 inconclusive"}
     - {run_id: E4b, hypothesis: exploratory, metric: "ACORN balanced accuracy, LEVEL+SPARSE+HAND", value: 0.479, baseline: "LEVEL+SPARSE 0.487", delta: "-0.008 (n.s.); label-limited"}
     - {run_id: E6, hypothesis: H8, metric: "2013 high-use day AUC (best model)", value: 0.790, baseline: "context only 0.701", delta: "+0.089; precision@25% 0.533 vs 0.415"}
+    - {run_id: E3g, hypothesis: H9, metric: "retest ARI 2013, GridSearchCV-selected GMM (tied, k=3) - k-means", value: "+0.126", baseline: "margin -0.05", delta: "2013 supported, 2012 +0.005 inconclusive; 94% in one group"}
+    - {run_id: E5b, hypothesis: descriptive, metric: "target rule confidence per segment (test)", value: "night block 0.867", baseline: "segment base rate 0.365", delta: "lift 2.38; no rule for S2, S6, S8"}
 
 outer_loop:
   cycle: 1
