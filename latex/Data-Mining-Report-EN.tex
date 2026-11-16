@@ -1300,9 +1300,12 @@ the work.
 \addcontentsline{toc}{section}{Appendix: Source code and how to rerun}
 The full source code is in the GitHub repository \url{https://github.com/NguyenHuuPhat2203/sparse-dictionary-gmm}.
 All the code is written in Python and runs on the CPU. The directory \texttt{src/sparse\_dictionary\_gmm}
-contains the data loading, cleaning and representation. Each experiment is in a subdirectory of
-\texttt{experiments/}, containing the hypotheses written beforehand (\texttt{protocol.md}), the code
-(\texttt{code/}), the raw results (\texttt{results/}) and the analysis (\texttt{analysis.md}).
+is the code of the system: data loading and cleaning, dictionary learning, household segmentation, the
+ACORN classifier, association rules, the high-use day forecast and the training step that builds the models
+of the demo (command \texttt{python -m sparse\_dictionary\_gmm train}). Each experiment is in a subdirectory
+of \texttt{experiments/}, containing the hypotheses written beforehand (\texttt{protocol.md}), the code
+(\texttt{code/}), the raw results (\texttt{results/}) and the analysis (\texttt{analysis.md}); the code of
+the experiments only calls the code of the system.
 Table~\ref{tab:folders} shows which part of the report each directory corresponds to. The commands are run
 in the order given in \texttt{README.md}; this report is built with the command
 \texttt{python latex/build.py}. The demo application is in the directory \texttt{app/} and runs with the

@@ -1,8 +1,8 @@
 """Household analysis behind the demo app (app/streamlit_app.py).
 
-Applies what the project learned (activity atoms, tied-GMM segments, ACORN classifier, mined high-use
-rules, high-use day forecast; saved by app/export_model.py) to the raw half-hourly readings of one
-household, with the same cleaning and features as the experiments.
+Applies the saved models (activity atoms, tied-GMM segments, ACORN classifier, mined high-use rules,
+high-use day forecast; fitted by train.py) to the raw half-hourly readings of one household, with the
+same cleaning and features as training.
 """
 from __future__ import annotations
 

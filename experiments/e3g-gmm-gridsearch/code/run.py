@@ -7,7 +7,6 @@ k are then compared by retest ARI (odd vs even ISO weeks) on 2013 and 2012 test 
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import time
 from pathlib import Path
@@ -24,6 +23,9 @@ from sklearn.mixture import GaussianMixture
 from sklearn.model_selection import GridSearchCV, KFold
 from sklearn.preprocessing import StandardScaler
 
+from sparse_dictionary_gmm.dictionary import fingerprints
+from sparse_dictionary_gmm.segments import fit_segments, retest_boot
+
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parents[1] / "results"
 KS = range(2, 11)
@@ -31,15 +33,6 @@ COVS = ("spherical", "diag", "tied", "full")
 COLORS = {"spherical": "tab:green", "diag": "tab:orange", "tied": "tab:blue", "full": "tab:red"}
 SEEDS = range(5)
 MARGIN = 0.05
-
-
-def experiment(folder: str):
-    """Import another experiment's code/run.py as a module."""
-    path = ROOT / "experiments" / folder / "code" / "run.py"
-    spec = importlib.util.spec_from_file_location(folder.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def neg_bic(estimator: GaussianMixture, x: np.ndarray, y=None) -> float:
@@ -75,10 +68,9 @@ def verdict(t: dict) -> str:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    e3, e3c = experiment("e3-clustering"), experiment("e3c-replication-2012")
-    reps13, info, _ = e3.representations()
+    reps13, info, _ = fingerprints()
     train = info["split"].to_numpy() == "train"
-    reps12, info12 = e3c.fingerprints_2012()
+    reps12, info12, _ = fingerprints(2012)
     test12 = info12["split"].to_numpy() == "test"
     e3_summary = pd.read_csv(ROOT / "experiments" / "e3-clustering" / "results" / "e3_summary.csv")
     tables, rows, result = [], [], {}
@@ -123,12 +115,12 @@ def main() -> None:
             "kmeans_reproduces_e3": bool(np.isclose(runs[("kmeans", "2013")], e3_kmeans.retest_ari.item())),
         }
         for year in ("2013", "2012"):
-            t = e3c.boot(lab[("gmm", year)], lab[("kmeans", year)])
+            t = retest_boot(lab[("gmm", year)], lab[("kmeans", year)])
             result[rep][f"gmm_minus_kmeans_{year}"] = {**t, "verdict": verdict(t)}
         print(rep, json.dumps(result[rep], indent=1, default=float), flush=True)
         if rep == "sparse":  # descriptive, added after the first run: the selected GMM against E3d's 10 segments
             x_all = scaler.transform(reps13[rep]["full"])
-            m10, order, _ = experiment("e3d-segments").fit_segments(x_all, train)
+            m10, order, _ = fit_segments(x_all, train)
             seg10 = m10.predict_proba(x_all)[:, order].argmax(axis=1)
             sel = GaussianMixture(k, covariance_type=cov, n_init=3, random_state=0).fit(x).predict(x_all)
             sel = np.argsort(np.argsort(-np.bincount(sel, minlength=k)))[sel]  # group 0 = largest

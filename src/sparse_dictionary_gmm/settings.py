@@ -12,6 +12,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
+APP_DIR = PROJECT_ROOT / "app"
 
 # Relative paths in .env are resolved against the project root.
 _PATH_VARS = ("KAGGLEHUB_CACHE",)

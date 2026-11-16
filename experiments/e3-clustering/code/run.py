@@ -23,30 +23,14 @@ from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
 from sparse_dictionary_gmm import lcl
-from sparse_dictionary_gmm.features import energy_shares, household_mean, relative_shapes
+from sparse_dictionary_gmm.dictionary import fingerprints
+from sparse_dictionary_gmm.features import household_mean
 from sparse_dictionary_gmm.settings import PROCESSED_DIR
 
 OUT = Path(__file__).resolve().parents[1] / "results"
 KS = range(2, 11)
 SEEDS = range(5)
 HOURS = np.arange(48) / 2
-
-
-def representations() -> tuple[dict[str, dict[str, np.ndarray]], pd.DataFrame, np.ndarray]:
-    """{rep: {"full"|"odd"|"even": household x feature}}, households table, atoms."""
-    kwh, hh, day, info, cal = lcl.load()
-    sd = np.load(PROCESSED_DIR / "sd_codes.npz")
-    atoms, codes = sd["atoms"], sd["codes"]
-    r, _ = relative_shapes(kwh)
-    shares = energy_shares(codes, atoms)
-    odd = (cal["date"].dt.isocalendar().week.to_numpy() % 2 == 1)[day]
-    n = len(info)
-    reps = {}
-    for name, values, transform in (("sparse", shares, np.sqrt), ("raw", r, lambda v: v)):
-        reps[name] = {"full": transform(household_mean(values, hh, n)),
-                      "odd": transform(household_mean(values[odd], hh[odd], n)),
-                      "even": transform(household_mean(values[~odd], hh[~odd], n))}
-    return reps, info, atoms
 
 
 def model(alg: str, k: int, seed: int, cov: str = "full"):
@@ -121,7 +105,7 @@ def portraits(seg: np.ndarray, k: int, reps: dict[str, dict[str, np.ndarray]], i
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    reps, info, atoms = representations()
+    reps, info, atoms = fingerprints()
     train = info["split"].to_numpy() == "train"
     acorn, tariff = info["acorn_group"].to_numpy(), info["tariff"].to_numpy()
     rows, labels = [], {}
@@ -194,7 +178,7 @@ def main() -> None:
 def replot() -> None:
     """Redraw the figures from e3_summary.csv, e3_result.json and the cached segments."""
     plot_selection(pd.read_csv(OUT / "e3_summary.csv"), json.loads((OUT / "e3_result.json").read_text())["k_star"])
-    reps, info, _ = representations()
+    reps, info, _ = fingerprints()
     seg = np.load(PROCESSED_DIR / "segments.npz")
     portraits(seg["gmm_label"], int(seg["k"]), reps, info)
 

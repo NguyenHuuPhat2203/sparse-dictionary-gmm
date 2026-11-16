@@ -3,7 +3,6 @@ as explanations of why GMM segments flip more than k-means segments between odd 
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 from pathlib import Path
 
@@ -18,19 +17,13 @@ from sklearn.metrics import adjusted_rand_score
 from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
+from sparse_dictionary_gmm.dictionary import fingerprints
+
 OUT = Path(__file__).resolve().parents[1] / "results"
-E3 = Path(__file__).resolve().parents[2] / "e3-clustering" / "code" / "run.py"
 KS = range(2, 11)
 SEEDS = range(5)
 COVS = ("spherical", "diag", "tied", "full")
 BINS = [0.5, 0.6, 0.8, 0.9, 1.0001]
-
-
-def _e3():
-    spec = importlib.util.spec_from_file_location("e3run", E3)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def spread_ratio(covs: list[np.ndarray]) -> float:
@@ -76,7 +69,7 @@ def plot(df: pd.DataFrame, flip_table: pd.DataFrame) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    reps, info, _ = _e3().representations()
+    reps, info, _ = fingerprints()
     train = info["split"].to_numpy() == "train"
     rows, flips = [], []
     for rep, views in reps.items():

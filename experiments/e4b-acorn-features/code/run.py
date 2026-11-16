@@ -3,7 +3,6 @@ trivial baselines and grouped permutation importance. Same split, models, grids 
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 from pathlib import Path
 
@@ -16,8 +15,7 @@ import pandas as pd
 from sklearn.dummy import DummyClassifier
 from sklearn.metrics import balanced_accuracy_score, f1_score, roc_auc_score
 
-from sparse_dictionary_gmm import lcl
-from sparse_dictionary_gmm.features import habit_features
+from sparse_dictionary_gmm.acorn import MODELS, evaluate, feature_set, fit_best, household_blocks, paired_boot
 
 OUT = Path(__file__).resolve().parents[1] / "results"
 EXP = Path(__file__).resolve().parents[2]
@@ -25,22 +23,10 @@ SETS = ["LEVEL+SPARSE", "LEVEL+HAND", "LEVEL+SPARSE+HAND"]  # LEVEL+SPARSE: E4's
 REPEATS = 30
 
 
-def e4_module():
-    spec = importlib.util.spec_from_file_location("e4run", EXP / "e4-classification" / "code" / "run.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-def feature_sets(e4) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
-    """E4's feature sets plus the two with the hand-crafted features."""
-    sets, info = e4.feature_sets()
-    kwh, hh, day, _, cal = lcl.load()
-    temp = ((cal["temperatureMax"] + cal["temperatureMin"]) / 2).to_numpy()[day]
-    hand = habit_features(kwh, hh, len(info), temp, cal["season"].to_numpy()[day], cal["workday"].to_numpy()[day])
-    sets["LEVEL+HAND"] = pd.concat([sets["LEVEL"], hand], axis=1)
-    sets["LEVEL+SPARSE+HAND"] = pd.concat([sets["LEVEL+SPARSE"], hand], axis=1)
-    return sets, info
+def feature_sets() -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
+    """E4's best set and the two with the hand-crafted features."""
+    blocks, info = household_blocks()
+    return {name: feature_set(blocks, name) for name in SETS}, info
 
 
 def groups(columns: list[str]) -> dict[str, list[int]]:
@@ -83,16 +69,15 @@ def plot(imp: pd.DataFrame) -> None:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    e4 = e4_module()
-    sets, info = feature_sets(e4)
-    table, out = e4.run("acorn_group", sets, info, SETS)
+    sets, info = feature_sets()
+    table, out = evaluate("acorn_group", sets, info, SETS)
     y = out["y_test"]
     ref = pd.read_csv(EXP / "e4-classification" / "results" / "e4_results.csv")
     ref = ref[(ref.target == "acorn_group") & (ref.features == "LEVEL+SPARSE")].set_index("model").test_balanced_acc
     rerun = table[table.features == "LEVEL+SPARSE"].set_index("model").test_balanced_acc
     tests = {f"{fs} - LEVEL+SPARSE | {m}": dict(zip(("diff", "ci_lo", "ci_hi"),
-                                                    e4.paired_boot(y, out["preds"][(fs, m)], out["preds"][("LEVEL+SPARSE", m)])))
-             for fs in SETS[1:] for m in e4.MODELS}
+                                                    paired_boot(y, out["preds"][(fs, m)], out["preds"][("LEVEL+SPARSE", m)])))
+             for fs in SETS[1:] for m in MODELS}
 
     train = info["split"].to_numpy() == "train"
     y_train, dummy_x = info["acorn_group"].to_numpy()[train], np.zeros((len(y), 1))
@@ -109,7 +94,7 @@ def main() -> None:
 
     imp, best = [], {}
     for fs in ("LEVEL+SPARSE", "LEVEL+SPARSE+HAND"):
-        name, model = e4.fit_best(sets, info, table, fs)
+        name, model = fit_best(sets, info, table, fs)
         best[fs] = name
         imp.append(importance(model, sets[fs].to_numpy()[~train], y, list(sets[fs].columns)).assign(features=fs, model=name))
     imp = pd.concat(imp, ignore_index=True)

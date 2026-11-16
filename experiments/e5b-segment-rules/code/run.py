@@ -5,7 +5,6 @@ target rule is chosen on its train-household days and reported on its test-house
 """
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 
@@ -14,32 +13,25 @@ import pandas as pd
 from sklearn.preprocessing import StandardScaler
 
 from sparse_dictionary_gmm import lcl
+from sparse_dictionary_gmm.dictionary import fingerprints
+from sparse_dictionary_gmm.rules import build_items
+from sparse_dictionary_gmm.segments import fit_segments
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parents[1] / "results"
 MIN_MATCH = 0.05  # a target rule must match at least this share of the segment's train days
 
 
-def experiment(folder: str):
-    """Import another experiment's code/run.py as a module."""
-    path = ROOT / "experiments" / folder / "code" / "run.py"
-    spec = importlib.util.spec_from_file_location(folder.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    e3, e3d, e5 = (experiment(f) for f in ("e3-clustering", "e3d-segments", "e5-association-rules"))
-    reps, info, _ = e3.representations()
+    reps, info, _ = fingerprints()
     train_hh = info["split"].to_numpy() == "train"
     x = StandardScaler().fit(reps["sparse"]["full"][train_hh]).transform(reps["sparse"]["full"])
-    model, order, _ = e3d.fit_segments(x, train_hh)
+    model, order, _ = fit_segments(x, train_hh)
     seg_hh = model.predict_proba(x)[:, order].argmax(axis=1)
     k = model.n_components
 
-    items, _, train_day, _, _ = e5.build_items()
+    items, _, train_day, _, _ = build_items()
     _, hh, _, _, _ = lcl.load()
     seg = seg_hh[hh]
     high = items["use=High"].to_numpy()

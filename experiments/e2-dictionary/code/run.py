@@ -1,13 +1,13 @@
 """E2 (CONFIRMATORY, see ../protocol.md): sparse activity atoms vs PCA / VQ / NMF on test households.
 
-Fits every representation on days of train households, evaluates reconstruction on days of test
-households, and caches atoms + codes of all days for E3-E5 in data/processed/sd_codes.npz.
+Learns the system's dictionary on days of train households (sparse_dictionary_gmm.dictionary.learn, which
+caches atoms + codes of all days in data/processed/sd_codes.npz) and compares it with PCA / VQ / NMF fitted
+on the same days, by reconstruction of days of test households.
 """
 from __future__ import annotations
 
 import argparse
 import json
-import time
 from pathlib import Path
 
 import matplotlib
@@ -20,8 +20,8 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.decomposition import NMF, PCA
 
 from sparse_dictionary_gmm import lcl
-from sparse_dictionary_gmm.features import encode, energy_shares, fit_dictionary, locality, r2, relative_shapes
-from sparse_dictionary_gmm.settings import PROCESSED_DIR
+from sparse_dictionary_gmm.dictionary import CODES, learn, sample_days
+from sparse_dictionary_gmm.features import energy_shares, locality, peak_times, r2, relative_shapes
 
 OUT = Path(__file__).resolve().parents[1] / "results"
 HOURS = np.arange(48) / 2
@@ -71,16 +71,6 @@ def plot_reconstruction(r_eval: np.ndarray, c_eval: np.ndarray, atoms: np.ndarra
     fig.tight_layout(); fig.savefig(OUT / "reconstruction_examples.png", dpi=150); plt.close(fig)
 
 
-def sample_days(info: pd.DataFrame, hh: np.ndarray, seed: int) -> tuple[np.random.Generator, np.ndarray, np.ndarray, np.ndarray]:
-    """Fit days (train households) and evaluation days (test households); the generator then draws the
-    reconstruction examples."""
-    rng = np.random.default_rng(seed)
-    is_train = info["split"].to_numpy()[hh] == "train"
-    fit_rows = rng.choice(np.flatnonzero(is_train), 200_000, replace=False)
-    eval_rows = rng.choice(np.flatnonzero(~is_train), 100_000, replace=False)
-    return rng, is_train, fit_rows, eval_rows
-
-
 def main(k: int, alpha: float, seed: int = 42) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     kwh, hh, day, info, cal = lcl.load()
@@ -88,13 +78,7 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
     rng, is_train, fit_rows, eval_rows = sample_days(info, hh, seed)
     r_fit, r_eval = r[fit_rows], r[eval_rows]
 
-    t = time.perf_counter()
-    atoms = fit_dictionary(r_fit, k, alpha, seed=seed, max_iter=30)
-    timings = {"dictionary_fit_s": time.perf_counter() - t}
-    t = time.perf_counter()
-    codes = encode(r, atoms, alpha)
-    timings["encode_all_days_s"] = time.perf_counter() - t
-    np.savez_compressed(PROCESSED_DIR / "sd_codes.npz", atoms=atoms, codes=codes, alpha=alpha)
+    atoms, codes, timings = learn(k, alpha, seed)
 
     c_eval = codes[eval_rows]
     s = max(1, int(round(float((codes[fit_rows] > 0).sum(axis=1).mean()))))
@@ -126,7 +110,7 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
     cat = pd.DataFrame({
         "atom": [f"A{i:02d}" for i in range(k)],
         "window": [atom_label(a) for a in atoms],
-        "peak_time": [f"{a.argmax() // 2:02d}:{30 * (a.argmax() % 2):02d}" for a in atoms],
+        "peak_time": peak_times(atoms),
         "locality": locality(atoms),
         "active_days_share": active[is_train].mean(axis=0),
         "mean_energy_share": shares[is_train].mean(axis=0),
@@ -159,7 +143,7 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
 
 def replot(seed: int = 42) -> None:
     """Redraw atoms.png and reconstruction_examples.png from the cached dictionary and codes."""
-    sd = np.load(PROCESSED_DIR / "sd_codes.npz")
+    sd = np.load(CODES)
     atoms, codes = sd["atoms"], sd["codes"]
     plot_atoms(atoms, pd.read_csv(OUT / "e2_atoms.csv", dtype={"peak_time": str}), float(sd["alpha"]))
     kwh, hh, _, info, _ = lcl.load()

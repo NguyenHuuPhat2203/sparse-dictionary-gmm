@@ -7,7 +7,6 @@ and 2012 test households is compared with k-means fitted exactly as in E3. Ward 
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import time
 import tracemalloc
@@ -25,7 +24,9 @@ from sklearn.metrics import adjusted_rand_score, normalized_mutual_info_score, s
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_limits
 
-ROOT = Path(__file__).resolve().parents[3]
+from sparse_dictionary_gmm.dictionary import day_features, fingerprints
+from sparse_dictionary_gmm.segments import retest_boot
+
 OUT = Path(__file__).resolve().parents[1] / "results"
 KS = range(2, 11)
 SEEDS = range(5)
@@ -37,15 +38,6 @@ COLORS = {"kmeans": "black", "ward": "tab:blue", "complete": "tab:green", "avera
 DAY_SIZES = (1_000, 10_000)
 DAY_K = 10
 MARGIN = 0.05
-
-
-def experiment(folder: str):
-    """Import another experiment's code/run.py as a module."""
-    path = ROOT / "experiments" / folder / "code" / "run.py"
-    spec = importlib.util.spec_from_file_location(folder.replace("-", "_"), path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
 
 
 def centroids(x: np.ndarray, k: int, link: str) -> np.ndarray:
@@ -70,11 +62,10 @@ def verdict(t: dict) -> str:
 
 
 def household_part() -> tuple[pd.DataFrame, dict, dict[str, np.ndarray]]:
-    e3, e3c = experiment("e3-clustering"), experiment("e3c-replication-2012")
-    reps13, info, _ = e3.representations()
+    reps13, info, _ = fingerprints()
     train = info["split"].to_numpy() == "train"
     acorn, tariff = info["acorn_group"].to_numpy()[~train], info["tariff"].to_numpy()[~train]
-    reps12, info12 = e3c.fingerprints_2012()
+    reps12, info12, _ = fingerprints(2012)
     test12 = info12["split"].to_numpy() == "test"
     rows, tests, trees = [], {}, {}
     for rep in ("sparse", "raw"):
@@ -110,7 +101,7 @@ def household_part() -> tuple[pd.DataFrame, dict, dict[str, np.ndarray]]:
             print(rep, model, flush=True)
         lab = {key: (np.array(o), np.array(e)) for key, (o, e) in labels.items()}
         for year in ("2013", "2012"):
-            t = e3c.boot(lab[("ward", year)], lab[("kmeans", year)])
+            t = retest_boot(lab[("ward", year)], lab[("kmeans", year)])
             tests[f"{rep}_{year}"] = {**t, "verdict": verdict(t)}
         trees[rep] = linkage(x, method="ward")
     return pd.DataFrame(rows), tests, trees
@@ -119,7 +110,7 @@ def household_part() -> tuple[pd.DataFrame, dict, dict[str, np.ndarray]]:
 def day_part() -> tuple[pd.DataFrame, int]:
     """Ward on the first n train-household days of E3e's random order, one thread."""
     rows, n_all = [], 0
-    for rep, x_all in experiment("e3e-compute-cost").day_features().items():
+    for rep, x_all in day_features().items():
         n_all = len(x_all)
         for size in DAY_SIZES:
             x = x_all[:size]

@@ -3,7 +3,6 @@ covariance on sparse fingerprints. k chosen by BIC on 2013 train households; por
 households (labels are only described, never used for fitting)."""
 from __future__ import annotations
 
-import importlib.util
 import json
 from pathlib import Path
 
@@ -12,36 +11,20 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
-from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 
 from sparse_dictionary_gmm import lcl
+from sparse_dictionary_gmm.dictionary import fingerprints
 from sparse_dictionary_gmm.features import household_mean
+from sparse_dictionary_gmm.segments import fit_segments
 
 OUT = Path(__file__).resolve().parents[1] / "results"
-E3 = Path(__file__).resolve().parents[2] / "e3-clustering" / "code" / "run.py"
 HOURS = np.arange(48) / 2
-
-
-def fit_segments(x: np.ndarray, train: np.ndarray) -> tuple[GaussianMixture, np.ndarray, pd.Series]:
-    """Tied GMM on standardised fingerprints: k by mean BIC over 5 seeds on train households, then the seed
-    with the lowest BIC. `order` lists the components by segment size over all households (S0 = largest)."""
-    fits = {(k, s): GaussianMixture(k, covariance_type="tied", n_init=3, random_state=s).fit(x[train])
-            for k in range(2, 11) for s in range(5)}
-    bic = pd.Series({ks: m.bic(x[train]) for ks, m in fits.items()})
-    k_best = int(bic.groupby(level=0).mean().idxmin())
-    model = fits[min(((k_best, s) for s in range(5)), key=lambda ks: bic[ks])]
-    order = np.argsort(-np.bincount(model.predict(x), minlength=k_best))
-    return model, order, bic
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    spec = importlib.util.spec_from_file_location("e3run", E3)
-    e3 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(e3)
-    reps, info, atoms = e3.representations()
+    reps, info, atoms = fingerprints()
     train = info["split"].to_numpy() == "train"
     scaler = StandardScaler().fit(reps["sparse"]["full"][train])
     x = scaler.transform(reps["sparse"]["full"])

@@ -6,7 +6,6 @@ separate tracemalloc pass."""
 from __future__ import annotations
 
 import argparse
-import importlib.util
 import json
 import os
 import platform
@@ -28,9 +27,7 @@ from sklearn.mixture import GaussianMixture
 from sklearn.preprocessing import StandardScaler
 from threadpoolctl import threadpool_info, threadpool_limits
 
-from sparse_dictionary_gmm import lcl
-from sparse_dictionary_gmm.features import energy_shares, relative_shapes
-from sparse_dictionary_gmm.settings import PROCESSED_DIR
+from sparse_dictionary_gmm.dictionary import day_features, fingerprints
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parents[1] / "results"
@@ -82,10 +79,7 @@ def em_iter_s(gmm: GaussianMixture, x: np.ndarray) -> float:
 
 def household_part() -> pd.DataFrame:
     """The E3/E3b grid: standardised train fingerprints, k-means n_init=10, GMM n_init=3."""
-    spec = importlib.util.spec_from_file_location("e3run", ROOT / "experiments" / "e3-clustering" / "code" / "run.py")
-    e3 = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(e3)
-    reps, info, _ = e3.representations()
+    reps, info, _ = fingerprints()
     train = info["split"].to_numpy() == "train"
     rows = []
     for rep, views in reps.items():
@@ -105,17 +99,6 @@ def household_part() -> pd.DataFrame:
                     rows.append(row)
         print(rep, "households done", flush=True)
     return pd.DataFrame(rows)
-
-
-def day_features() -> dict[str, np.ndarray]:
-    """Standardised features of train-household days in a fixed random order (subsets are prefixes)."""
-    kwh, hh, _, info, _ = lcl.load()
-    sd = np.load(PROCESSED_DIR / "sd_codes.npz")
-    train_day = (info["split"].to_numpy() == "train")[hh]
-    feats = {"sparse": np.sqrt(energy_shares(sd["codes"][train_day], sd["atoms"])),
-             "raw": relative_shapes(kwh[train_day])[0]}
-    order = np.random.default_rng(0).permutation(int(train_day.sum()))
-    return {rep: StandardScaler().fit_transform(v.astype(np.float64))[order] for rep, v in feats.items()}
 
 
 def day_part() -> pd.DataFrame:

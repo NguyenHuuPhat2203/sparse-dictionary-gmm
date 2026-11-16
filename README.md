@@ -51,14 +51,24 @@ Windows only).
 
 ## Run
 
+The system (everything the demo uses) is the package in `src/sparse_dictionary_gmm/`; the four commands below
+rebuild it from the raw data, without the experiments:
+
 ```bash
 .venv/Scripts/python -m sparse_dictionary_gmm prepare              # download 28 blocks, clean 2013, split households 70/30
+.venv/Scripts/python -m sparse_dictionary_gmm prepare --year 2012  # previous year (forecast profiles, re-test), keeps the 2013 split
+.venv/Scripts/python -m sparse_dictionary_gmm dictionary           # learn the 24 atoms, code every 2013 day -> data/processed/sd_codes.npz
+.venv/Scripts/python -m sparse_dictionary_gmm train                # fit every model -> app/model.joblib, app/samples/ (~10 min)
+```
+
+The experiments only import the package; each one writes its own `results/`:
+
+```bash
 .venv/Scripts/python experiments/e1-preprocessing/code/run.py
 .venv/Scripts/python experiments/e2-dictionary/code/pilot.py         # choose K and alpha on train households
-.venv/Scripts/python experiments/e2-dictionary/code/run.py --atoms 24 --alpha 1
+.venv/Scripts/python experiments/e2-dictionary/code/run.py --atoms 24 --alpha 1   # also writes sd_codes.npz
 .venv/Scripts/python experiments/e3-clustering/code/run.py
 .venv/Scripts/python experiments/e3b-gmm-reliability/code/run.py
-.venv/Scripts/python -m sparse_dictionary_gmm prepare --year 2012  # re-test data, keeps the 2013 split
 .venv/Scripts/python experiments/e3c-replication-2012/code/run.py
 .venv/Scripts/python experiments/e3d-segments/code/run.py
 .venv/Scripts/python experiments/e3e-compute-cost/code/run.py      # time and memory: k-means vs GMM (~36 min)
@@ -69,13 +79,12 @@ Windows only).
 .venv/Scripts/python experiments/e5-association-rules/code/run.py
 .venv/Scripts/python experiments/e5b-segment-rules/code/run.py     # mined high-use rules re-counted per segment
 .venv/Scripts/python experiments/e6-high-use-forecast/code/run.py  # high-use day forecast (needs the 2012 data)
-.venv/Scripts/python app/export_model.py                         # demo model + sample households -> app/
 .venv/Scripts/python latex/build.py                                # both reports (needs XeLaTeX, BibTeX)
 ```
 
-The order matters: E3-E6 use `data/processed/sd_codes.npz` from E2, E4 uses `segments.npz` from E3, E5b uses E5's
-rules, and the export needs the results of E4-E6. With `--replot`, the E2, E3, E3b, E3c, E3e, E3f, E3g, E4, E4b
-and E6 scripts only redraw their figures from the saved results (E2: the atom and reconstruction figures).
+All experiments need `prepare` (both years) and `sd_codes.npz`; E4 also uses `segments.npz` from E3, E4b, E3g and
+E5b compare with the results of E4, E3 and E5. With `--replot`, the E2, E3, E3b, E3c, E3e, E3f, E3g, E4, E4b and E6
+scripts only redraw their figures from the saved results (E2: the atom and reconstruction figures).
 
 ## Demo
 
@@ -90,20 +99,25 @@ household's segment (tied GMM, posterior), its predicted ACORN group with per-fe
 standardised value, the SHAP value of a linear model), the mined high-use-day rules re-counted on its days with a
 suggested demand-response target, and a forecast of the selected year's high-use days from the previous year's
 profile (E6's best model), checked against the actual days when the file covers that year. It needs only
-`app/model.joblib` (committed, 1.1 MB), not the 1.9 GB raw data; `app/export_model.py` rebuilds it from the
-experiment results.
+`app/model.joblib` (committed, 1.1 MB), not the 1.9 GB raw data; `sdgmm train` rebuilds it.
 
 ## Layout
 
 ```
-src/sparse_dictionary_gmm/
-  lcl.py        download + clean the LCL data of one year (local time), cache data/processed/lcl<year>_*
-  features.py   relative shapes, non-negative dictionary learning, sparse codes, household features
-  resources.py  RAM cap (Windows job object)
-  settings.py   paths, .env loading
-  cli.py        `prepare` command
-  demo.py       one household: clean, code and apply the saved models (used by the app)
-app/                   streamlit_app.py, export_model.py, model.joblib, samples/, screenshots/
+src/sparse_dictionary_gmm/   the system
+  lcl.py         download + clean the LCL data of one year (local time), cache data/processed/lcl<year>_*
+  features.py    relative shapes, dictionary learning and sparse codes, level and habit features
+  dictionary.py  the 24-atom dictionary (learn, cache codes), household fingerprints
+  segments.py    tied-GMM household segments (k by BIC), retest ARI
+  acorn.py       ACORN group classifiers: feature sets, GridSearchCV, test scores
+  rules.py       association rules: items, FP-Growth mining, 'behaviour -> high-use day' rules
+  forecast.py    high-use day forecast: day context, previous-year profiles, GridSearchCV
+  train.py       fit every model, write app/model.joblib and app/samples/
+  demo.py        one household: clean, code and apply the saved models (used by the app)
+  cli.py         `prepare`, `dictionary`, `train` commands
+  resources.py   RAM cap (Windows job object)
+  settings.py    paths, .env loading
+app/                   streamlit_app.py (UI only), model.joblib, samples/, screenshots/
 experiments/<eN-...>/  protocol.md (locked before running), code/, results/, analysis.md
 literature/            paper notes, survey.md, references.bib
 latex/                 Data-Mining-Report.tex (Vietnamese), Data-Mining-Report-EN.tex (English), build.py, PDFs

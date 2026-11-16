@@ -57,6 +57,11 @@ def energy_shares(codes: np.ndarray, atoms: np.ndarray) -> np.ndarray:
     return codes * (atoms.sum(axis=1) / SLOTS)
 
 
+def peak_times(atoms: np.ndarray) -> list[str]:
+    """Local clock time ("HH:MM", start of the half-hour) of each atom's peak."""
+    return [f"{a.argmax() // 2:02d}:{30 * (a.argmax() % 2):02d}" for a in atoms]
+
+
 def r2(r: np.ndarray, recon: np.ndarray) -> float:
     """Variance of the shapes explained by a reconstruction (1 - SSE / SST around the mean shape)."""
     return float(1 - ((r - recon) ** 2).sum() / ((r - r.mean(axis=0)) ** 2).sum())

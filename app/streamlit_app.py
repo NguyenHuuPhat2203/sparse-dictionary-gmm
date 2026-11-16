@@ -4,7 +4,7 @@
 
 Input: a CSV in the Low Carbon London format (columns LCLid, tstp, energy(kWh/hh)), e.g. a half-hourly
 block of the Kaggle dataset jeanmidev/smart-meters-in-london or a file in app/samples. The fitted models
-come from app/model.joblib (written by app/export_model.py).
+come from app/model.joblib (written by `python -m sparse_dictionary_gmm train`).
 """
 from __future__ import annotations
 
