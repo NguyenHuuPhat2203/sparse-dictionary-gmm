@@ -73,6 +73,11 @@ hypotheses:            # locked in experiments/*/protocol.md before any confirma
     statement: "Forecasting 2013 high-use days (> 1.25 x the 2012 median) from weather, calendar and the household's 2012 habits: habits add to context (H8a), atoms add to the consumption level (H8b), atoms add nothing once habits are known, +-0.01 AUC (H8c), the best model beats the best context-only model in precision at a 25% targeting budget (H8d)."
     status: partially_supported   # H8a +0.066..+0.092; H8b inconclusive, prediction failed (-0.007..-0.002); H8c supported; H8d +0.118 [0.097,0.139]
     experiment: e6-high-use-forecast
+  - id: H9
+    parent: H2
+    statement: "GridSearchCV over k = 2..10 and four covariance types with the BIC of held-out households (5-fold CV, train households, sparse fingerprints) does not select the full covariance (H9a); the selected GMM is not worse than k-means at the same k by more than 0.05 in retest ARI on 2013 test households (H9b) and on 2012 with frozen models (H9c)."
+    status: pending
+    experiment: e3g-gmm-gridsearch
 
 experiments:
   proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication, forecast AUC"
