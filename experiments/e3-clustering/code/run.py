@@ -65,12 +65,14 @@ def plot_selection(summary: pd.DataFrame, k_star: int) -> None:
     """Model selection (BIC / ICL of the GMM) and the four retest curves."""
     fig, axes = plt.subplots(1, 2, figsize=(11, 3.4))
     for rep, ls in (("sparse", "-"), ("raw", "--")):
+        name = "atoms" if rep == "sparse" else "curve"
         g = summary[(summary.rep == rep) & (summary.alg == "gmm")]
-        axes[0].plot(g.k, g.bic_train, ls=ls, marker="o", label=f"BIC ({rep})")
-        axes[0].plot(g.k, g.icl_train, ls=ls, marker="s", label=f"ICL ({rep})")
+        axes[0].plot(g.k, g.bic_train, ls=ls, marker="o", label=f"BIC ({name})")
+        axes[0].plot(g.k, g.icl_train, ls=ls, marker="s", label=f"ICL ({name})")
         for alg, c in (("gmm", "tab:blue"), ("kmeans", "tab:orange")):
             g2 = summary[(summary.rep == rep) & (summary.alg == alg)]
-            axes[1].plot(g2.k, g2.retest_ari, ls=ls, marker="o", color=c, label=f"{alg} - {rep}")
+            label = f"{'GMM full' if alg == 'gmm' else 'k-means'} ({name})"
+            axes[1].plot(g2.k, g2.retest_ari, ls=ls, marker="o", color=c, label=label)
     axes[0].axvline(k_star, color="gray", ls=":"); axes[0].set_xlabel("k"); axes[0].set_title("GMM: BIC / ICL on train households"); axes[0].legend(fontsize=7)
     axes[1].axvline(k_star, color="gray", ls=":"); axes[1].set_xlabel("k"); axes[1].set_ylabel("ARI, odd vs even weeks")
     axes[1].set_title("retest reliability on test households"); axes[1].legend(fontsize=7)

@@ -48,7 +48,9 @@ def plot(table: pd.DataFrame, y_test: np.ndarray, pred: np.ndarray, best_model: 
         for j in range(3):
             ax.text(j, i, f"{cm[i, j]:.2f}", ha="center", va="center")
     ax.set_xticks(range(3), labels); ax.set_yticks(range(3), labels)
-    ax.set_xlabel("predicted"); ax.set_ylabel("true"); ax.set_title(f"LEVEL+SPARSE, {best_model}", fontsize=9)
+    names = {"logreg": "logistic regression", "random_forest": "random forest", "hist_gb": "gradient boosting"}
+    ax.set_xlabel("predicted"); ax.set_ylabel("true")
+    ax.set_title(f"consumption level + atoms, {names[best_model]}", fontsize=9)
     fig.tight_layout(); fig.savefig(OUT / "confusion_level_sparse.png", dpi=150); plt.close(fig)
 
     pivot = table.pivot(index="features", columns="model", values="test_balanced_acc").loc[table.features.unique()]

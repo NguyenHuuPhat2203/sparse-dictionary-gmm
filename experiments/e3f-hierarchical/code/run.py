@@ -157,12 +157,12 @@ def plot(runs: pd.DataFrame, z: np.ndarray, k_cut: int) -> None:
     dendrogram(z, ax=axes[0], truncate_mode="lastp", p=30, color_threshold=cut, no_labels=True,
                above_threshold_color="gray")
     axes[0].axhline(cut, color="black", ls="--", lw=0.8)
-    axes[0].set_title(f"Ward, train households (sparse): last 30 merges, cut at k = {k_cut}", fontsize=9)
+    axes[0].set_title(f"Ward, train households (atom fingerprint): last 30 merges, cut at k = {k_cut}", fontsize=9)
     axes[0].set_ylabel("merge height")
     g = runs[runs.rep == "sparse"].groupby(["model", "k"])["retest_2013"].mean().unstack(0)
     for m in MODELS:
         axes[1].plot(g.index, g[m], marker="o", ms=3, color=COLORS[m], label=NAMES[m])
-    axes[1].set_title("2013 test households: ARI odd vs even weeks (sparse)", fontsize=9)
+    axes[1].set_title("2013 test households: ARI odd vs even weeks (atom fingerprint)", fontsize=9)
     axes[1].set_xlabel("number of clusters k"); axes[1].set_ylabel("ARI"); axes[1].legend(fontsize=7)
     fig.tight_layout(); fig.savefig(OUT / "dendrogram_and_retest.png", dpi=150); plt.close(fig)
 

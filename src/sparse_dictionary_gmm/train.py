@@ -24,6 +24,7 @@ from sparse_dictionary_gmm.settings import APP_DIR
 SEGMENT_NAMES = ["Main segment", "Early risers", "At home all day", "Two commuting peaks", "Late afternoon",
                  "Midday", "Late evening", "Night block", "17:30 peak", "Late morning"]
 SAMPLE_SEGMENTS = (0, 1, 7)  # one test household each with 2012 data: the most confidently assigned one
+MODEL_NAMES = {"logreg": "logistic regression", "random_forest": "random forest", "hist_gb": "gradient boosting"}
 
 
 def weather() -> tuple[pd.Series, pd.Series, pd.DatetimeIndex]:
@@ -106,7 +107,7 @@ def build() -> dict:
         "rules": mined, "tau": rules.TAU, "high_use": HIGH_USE,
         "temperature": temperature, "daylight": daylight, "temp_cuts": cuts, "holidays": holidays,
         "forecast": f_search.best_estimator_, "forecast_blocks": forecast.SETS[forecast.FEATURES],
-        "forecast_name": f"{forecast.FEATURES}, {f_name}",
+        "forecast_name": MODEL_NAMES[f_name],
         "forecast_test": {"households": int((info12["split"] == "test").sum()), "auc": roc_auc_score(y_test, p_best),
                           "precision": target["precision"], "recall": target["recall"],
                           "context_precision": forecast.targeting(p_context, y_test, peak_test)["precision"]},

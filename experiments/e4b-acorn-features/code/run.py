@@ -56,13 +56,18 @@ def importance(model, x: np.ndarray, y: np.ndarray, columns: list[str], seed: in
     return pd.DataFrame(rows).sort_values("drop_mean", ascending=False)
 
 
+LEVEL_NAMES = {"log_kwh_mean": "mean log daily kWh", "log_kwh_std": "std of log daily kWh",
+               "log_peak_mean": "mean log daily peak"}
+MODEL_NAMES = {"logreg": "logistic regression", "random_forest": "random forest", "hist_gb": "gradient boosting"}
+
+
 def plot(imp: pd.DataFrame) -> None:
-    """Permutation importance of E4's best model (LEVEL+SPARSE); the other model's is in the CSV."""
+    """Permutation importance of E4's best model (consumption level + atoms); the other model's is in the CSV."""
     g = imp[imp.features == "LEVEL+SPARSE"].iloc[::-1]
     fig, ax = plt.subplots(figsize=(5.6, 3.2))
-    ax.barh(g.feature, g.drop_mean, xerr=g.drop_sd, color="tab:blue", ecolor="gray", capsize=2)
+    ax.barh(g.feature.replace(LEVEL_NAMES), g.drop_mean, xerr=g.drop_sd, color="tab:blue", ecolor="gray", capsize=2)
     ax.axvline(0, color="k", lw=0.6)
-    ax.set_title(f"LEVEL+SPARSE ({g.model.iloc[0]})", fontsize=9); ax.tick_params(labelsize=8)
+    ax.set_title(f"consumption level + atoms, {MODEL_NAMES[g.model.iloc[0]]}", fontsize=9); ax.tick_params(labelsize=8)
     ax.set_xlabel("drop in balanced accuracy (test, 30 shuffles)")
     fig.tight_layout(); fig.savefig(OUT / "e4b_importance.png", dpi=150); plt.close(fig)
 

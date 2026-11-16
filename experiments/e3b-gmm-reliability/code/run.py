@@ -55,14 +55,17 @@ def plot(df: pd.DataFrame, flip_table: pd.DataFrame) -> None:
     for ax, rep in zip(axes, ("sparse", "raw")):
         g = df[df.rep == rep].groupby(["model", "k"])["retest_test"].mean().unstack(0)
         for model in ("kmeans", *COVS):
-            ax.plot(g.index, g[model], marker="o", label=model, lw=2 if model in ("kmeans", "tied") else 1)
-        ax.set_title(f"ARI odd vs even weeks, test households ({rep})"); ax.set_xlabel("k")
+            label = "k-means" if model == "kmeans" else f"GMM {model}"
+            ax.plot(g.index, g[model], marker="o", label=label, lw=2 if model in ("kmeans", "tied") else 1)
+        fingerprint = "atom" if rep == "sparse" else "curve"
+        ax.set_title(f"ARI odd vs even weeks, test households ({fingerprint} fingerprint)"); ax.set_xlabel("k")
     axes[0].set_ylabel("ARI"); axes[1].legend(fontsize=8)
     fig.tight_layout(); fig.savefig(OUT / "retest_by_covariance.png", dpi=150); plt.close(fig)
 
     fig, ax = plt.subplots(figsize=(6, 3.2))
     for (rep, model), g in flip_table[flip_table.model.isin(["tied", "full"])].groupby(["rep", "model"]):
-        ax.plot(g["bin"].astype(str), g["mean"], marker="o", label=f"GMM {model} ({rep})")
+        ax.plot(g["bin"].astype(str), g["mean"], marker="o",
+                label=f"GMM {model} ({'atom' if rep == 'sparse' else 'curve'} fingerprint)")
     ax.set_xlabel("maximum posterior probability (full year)"); ax.set_ylabel("share switching segment, odd vs even")
     ax.legend(fontsize=8); fig.tight_layout(); fig.savefig(OUT / "flip_by_posterior.png", dpi=150); plt.close(fig)
 

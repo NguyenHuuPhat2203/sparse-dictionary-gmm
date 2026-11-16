@@ -24,6 +24,7 @@ from sparse_dictionary_gmm.forecast import BUDGET, MODELS, SETS, matrix, profile
 OUT = Path(__file__).resolve().parents[1] / "results"
 N_BOOT = 1000
 COLORS = {"logreg": "tab:blue", "random_forest": "tab:green", "hist_gb": "tab:orange"}
+NAMES = {"logreg": "logistic regression", "random_forest": "random forest", "hist_gb": "gradient boosting"}
 
 
 class ClusterBootstrap:
@@ -103,7 +104,7 @@ def plot(runs: pd.DataFrame, y: np.ndarray, peak: np.ndarray, curves: dict[str, 
     for i, m in enumerate(MODELS):
         r = runs[runs.model == m].set_index("features").loc[names]
         xs = np.arange(len(names)) + (i - 1) * 0.27
-        ax.bar(xs, r.test_auc, 0.27, color=COLORS[m], label=m)
+        ax.bar(xs, r.test_auc, 0.27, color=COLORS[m], label=NAMES[m])
         ax.errorbar(xs, r.test_auc, yerr=[r.test_auc - r.auc_lo, r.auc_hi - r.test_auc], fmt="none", ecolor="k",
                     lw=0.8, capsize=2)
     ax.set_xticks(range(len(names)), [n if n == "CONTEXT" else n.replace("CONTEXT", "") for n in names], fontsize=8)
@@ -199,7 +200,8 @@ def main() -> None:
         "run_minutes": (time.time() - t0) / 60,
     }
     (OUT / "e6_result.json").write_text(json.dumps(result, indent=2))
-    plot(runs, ytest, peak_test, {f"best context-only ({c_model})": pc, f"best model ({b_name}, {b_model})": pa}, winter)
+    plot(runs, ytest, peak_test, {f"weather and calendar only ({NAMES[c_model]})": pc,
+                                  f"with the 2012 household profile ({NAMES[b_model]})": pa}, winter)
     print(runs.drop(columns="best_params").round(3).to_string())
     print(imp.round(4).to_string())
     print(json.dumps({k: v for k, v in result.items() if k != "hypotheses"}, indent=2))
@@ -212,8 +214,9 @@ def replot() -> None:
     z = np.load(OUT / "e6_test_predictions.npz")
     result = json.loads((OUT / "e6_result.json").read_text())
     b, c = result["best"], result["best_context"]
-    plot(runs, z["y"], z["peak"], {f"best context-only ({c['model']})": z["p_context"],
-                                   f"best model ({b['features']}, {b['model']})": z["p_best"]}, result["winter_rule"])
+    plot(runs, z["y"], z["peak"], {f"weather and calendar only ({NAMES[c['model']]})": z["p_context"],
+                                   f"with the 2012 household profile ({NAMES[b['model']]})": z["p_best"]},
+         result["winter_rule"])
 
 
 if __name__ == "__main__":

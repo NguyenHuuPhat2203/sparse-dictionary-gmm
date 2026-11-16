@@ -150,7 +150,8 @@ def plot(cv: pd.DataFrame, result: dict) -> None:
         sel = result[rep]["selected"]
         best = sub[(sub.k == sel["k"]) & (sub["cov"] == sel["cov"])].heldout_bic.item()
         ax.scatter([sel["k"]], [best], s=140, facecolors="none", edgecolors="k", zorder=3, label="selected")
-        ax.set_title(f"{rep} fingerprint (d = {24 if rep == 'sparse' else 48})", fontsize=10)
+        ax.set_title(f"{'atom' if rep == 'sparse' else 'curve'} fingerprint (d = {24 if rep == 'sparse' else 48})",
+                     fontsize=10)
         ax.set_xlabel("number of clusters k")
         ax.set_ylabel("held-out BIC (mean of 5 folds)")
         ax.legend(fontsize=7)
