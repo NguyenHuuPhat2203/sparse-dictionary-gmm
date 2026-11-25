@@ -1,0 +1,565 @@
+{
+  "tau": 0.1,
+  "min_support": 0.01,
+  "max_len": 3,
+  "min_lift": 1.2,
+  "train_transactions": 200000,
+  "test_transactions": 100000,
+  "algorithms": {
+    "fpgrowth_s": 3.9497961000015493,
+    "apriori_s": 2.438375099998666,
+    "itemsets_fpgrowth": 2880,
+    "itemsets_apriori": 2880,
+    "identical_itemsets": true,
+    "items": 66,
+    "mean_items_per_transaction": 9.51032
+  },
+  "atom": {
+    "context_to_behaviour": {
+      "rules": 428,
+      "replication_rate": 0.9789719626168224,
+      "top20_mean_lift": 1.976787850341537,
+      "top20_mean_test_lift": 1.9116498314354313
+    },
+    "behaviour_to_high_use": {
+      "rules": 80,
+      "replication_rate": 1.0,
+      "top20_mean_lift": 2.0337281919502166,
+      "top20_mean_test_lift": 2.013206704055556
+    }
+  },
+  "context_lifts": {
+    "A00": {
+      "peak_hour": 0.0,
+      "day=NonWorkday": 0.9199410717606047,
+      "season=Winter": 0.642965959762405,
+      "season=Summer": 1.3099421365734898,
+      "heat_pump=Yes": 1.0779559701479502,
+      "ev=Yes": 1.267729397953878,
+      "pv=Yes": 0.7897685036462683,
+      "temp=Cold": 0.6881873894811324
+    },
+    "A01": {
+      "peak_hour": 0.0,
+      "day=NonWorkday": 0.9930097398739085,
+      "season=Winter": 1.2419098588807893,
+      "season=Summer": 0.9349986035272809,
+      "heat_pump=Yes": 1.0792538706733448,
+      "ev=Yes": 0.9218166461975668,
+      "pv=Yes": 0.6647721819563095,
+      "temp=Cold": 1.1767602385906353
+    },
+    "A02": {
+      "peak_hour": 0.5,
+      "day=NonWorkday": 1.0237100603963074,
+      "season=Winter": 0.7116533186059145,
+      "season=Summer": 1.4869298159906368,
+      "heat_pump=Yes": 1.0517229029123751,
+      "ev=Yes": 1.0730943419005503,
+      "pv=Yes": 1.5384548707687367,
+      "temp=Cold": 0.8024302737896175
+    },
+    "A03": {
+      "peak_hour": 0.5,
+      "day=NonWorkday": 0.959760410025329,
+      "season=Winter": 0.9929487102740677,
+      "season=Summer": 0.9048967743863848,
+      "heat_pump=Yes": 1.2084892684631507,
+      "ev=Yes": 1.2983432651608098,
+      "pv=Yes": 0.6300702996881968,
+      "temp=Cold": 1.0028605405188324
+    },
+    "A04": {
+      "peak_hour": 1.0,
+      "day=NonWorkday": 0.97013066708223,
+      "season=Winter": 0.7665069581672497,
+      "season=Summer": 1.1490761937905727,
+      "heat_pump=Yes": 1.283781733321467,
+      "ev=Yes": 1.3828062426430228,
+      "pv=Yes": 0.6360492458622599,
+      "temp=Cold": 0.7878398888163008
+    },
+    "A05": {
+      "peak_hour": 2.0,
+      "day=NonWorkday": 0.996467203663747,
+      "season=Winter": 1.0537845058394208,
+      "season=Summer": 0.8822934956106853,
+      "heat_pump=Yes": 1.238499597327782,
+      "ev=Yes": 1.4220997311535282,
+      "pv=Yes": 0.75328241409075,
+      "temp=Cold": 1.0362527480084884
+    },
+    "A06": {
+      "peak_hour": 3.5,
+      "day=NonWorkday": 0.9875794439655703,
+      "season=Winter": 1.0020793605933649,
+      "season=Summer": 0.9251159932886154,
+      "heat_pump=Yes": 1.3650581961926131,
+      "ev=Yes": 1.3188897176992735,
+      "pv=Yes": 1.07212472835908,
+      "temp=Cold": 1.0377897860186251
+    },
+    "A07": {
+      "peak_hour": 5.0,
+      "day=NonWorkday": 0.9679969169692823,
+      "season=Winter": 0.9253051043570032,
+      "season=Summer": 0.936438546835917,
+      "heat_pump=Yes": 1.495849317482491,
+      "ev=Yes": 1.1310393491014015,
+      "pv=Yes": 1.1034715966965627,
+      "temp=Cold": 1.0204435940924044
+    },
+    "A08": {
+      "peak_hour": 6.0,
+      "day=NonWorkday": 0.8380058703352715,
+      "season=Winter": 0.5632114300256587,
+      "season=Summer": 1.2048286029024882,
+      "heat_pump=Yes": 1.4211111907030383,
+      "ev=Yes": 0.9549586155573335,
+      "pv=Yes": 1.2807244636686026,
+      "temp=Cold": 0.6957203844462979
+    },
+    "A09": {
+      "peak_hour": 6.5,
+      "day=NonWorkday": 0.7425700100978662,
+      "season=Winter": 0.5698203918745842,
+      "season=Summer": 1.0141086004983833,
+      "heat_pump=Yes": 1.3277065695993584,
+      "ev=Yes": 0.9096436495938575,
+      "pv=Yes": 1.4401696503841588,
+      "temp=Cold": 0.7755465309506205
+    },
+    "A10": {
+      "peak_hour": 7.0,
+      "day=NonWorkday": 0.8044234951552702,
+      "season=Winter": 0.855747475049935,
+      "season=Summer": 0.8186908808977404,
+      "heat_pump=Yes": 1.048147112523338,
+      "ev=Yes": 0.9278855511103579,
+      "pv=Yes": 1.7822971191064036,
+      "temp=Cold": 0.9650249401950043
+    },
+    "A11": {
+      "peak_hour": 7.0,
+      "day=NonWorkday": 0.7527046821967284,
+      "season=Winter": 0.49662918745923473,
+      "season=Summer": 1.1353976158516166,
+      "heat_pump=Yes": 1.2922309429239554,
+      "ev=Yes": 0.8690817962327134,
+      "pv=Yes": 1.5627156592005027,
+      "temp=Cold": 0.6914715426923975
+    },
+    "A12": {
+      "peak_hour": 7.5,
+      "day=NonWorkday": 0.8019720097857681,
+      "season=Winter": 0.4706882153062726,
+      "season=Summer": 1.0956470785167343,
+      "heat_pump=Yes": 1.2049137203393427,
+      "ev=Yes": 0.8447033886640174,
+      "pv=Yes": 1.5232146744161528,
+      "temp=Cold": 0.650883468275953
+    },
+    "A13": {
+      "peak_hour": 8.0,
+      "day=NonWorkday": 0.9703882245517312,
+      "season=Winter": 0.44445368210920977,
+      "season=Summer": 1.232628663883524,
+      "heat_pump=Yes": 1.0635728969041665,
+      "ev=Yes": 0.8521022545486598,
+      "pv=Yes": 1.5170637528804485,
+      "temp=Cold": 0.6021010765669942
+    },
+    "A14": {
+      "peak_hour": 8.0,
+      "day=NonWorkday": 0.9608923383826393,
+      "season=Winter": 1.3629142190959131,
+      "season=Summer": 0.8073379965064553,
+      "heat_pump=Yes": 0.9576421054369495,
+      "ev=Yes": 0.8669457509203411,
+      "pv=Yes": 0.5126381463976792,
+      "temp=Cold": 1.2530556387893088
+    },
+    "A15": {
+      "peak_hour": 8.5,
+      "day=NonWorkday": 1.1546683485521643,
+      "season=Winter": 0.45718513849128056,
+      "season=Summer": 1.2911906962322925,
+      "heat_pump=Yes": 1.0020988109553792,
+      "ev=Yes": 0.7943454466424393,
+      "pv=Yes": 1.486155589341331,
+      "temp=Cold": 0.5707460057971486
+    },
+    "A16": {
+      "peak_hour": 8.5,
+      "day=NonWorkday": 0.9577562793791022,
+      "season=Winter": 1.024932926565755,
+      "season=Summer": 0.6454023258541919,
+      "heat_pump=Yes": 1.3253592330967687,
+      "ev=Yes": 0.9427884422732624,
+      "pv=Yes": 1.3512102614746098,
+      "temp=Cold": 1.0901192760221452
+    },
+    "A17": {
+      "peak_hour": 9.0,
+      "day=NonWorkday": 1.2410764172119289,
+      "season=Winter": 0.46785746925508925,
+      "season=Summer": 1.2970557059534387,
+      "heat_pump=Yes": 1.0091691859986098,
+      "ev=Yes": 0.8040983253895069,
+      "pv=Yes": 1.6070613950497263,
+      "temp=Cold": 0.5541953917395299
+    },
+    "A18": {
+      "peak_hour": 9.0,
+      "day=NonWorkday": 1.1399271828164104,
+      "season=Winter": 1.2145872636915964,
+      "season=Summer": 0.7616929550044035,
+      "heat_pump=Yes": 1.106630921096722,
+      "ev=Yes": 0.8686567902405158,
+      "pv=Yes": 0.9446546319006193,
+      "temp=Cold": 1.1353457203724724
+    },
+    "A19": {
+      "peak_hour": 9.5,
+      "day=NonWorkday": 1.1852718950711387,
+      "season=Winter": 1.109236411618686,
+      "season=Summer": 0.8277663409585453,
+      "heat_pump=Yes": 1.3116684821240532,
+      "ev=Yes": 1.0623690353614021,
+      "pv=Yes": 1.2275764392437865,
+      "temp=Cold": 1.113410752356983
+    },
+    "A20": {
+      "peak_hour": 9.5,
+      "day=NonWorkday": 1.2655301451316918,
+      "season=Winter": 0.7813216381059244,
+      "season=Summer": 1.1514327010195804,
+      "heat_pump=Yes": 0.9198955699160065,
+      "ev=Yes": 0.8266493117589865,
+      "pv=Yes": 1.246981447712939,
+      "temp=Cold": 0.7457014651485854
+    },
+    "A21": {
+      "peak_hour": 10.0,
+      "day=NonWorkday": 1.3718566952399012,
+      "season=Winter": 0.644417581948685,
+      "season=Summer": 1.270135002251741,
+      "heat_pump=Yes": 0.9216543827670796,
+      "ev=Yes": 0.8891376443153699,
+      "pv=Yes": 1.279966566918547,
+      "temp=Cold": 0.6842822265262443
+    },
+    "A22": {
+      "peak_hour": 10.5,
+      "day=NonWorkday": 1.32477409893441,
+      "season=Winter": 0.7535344808065069,
+      "season=Summer": 1.176546183904526,
+      "heat_pump=Yes": 0.8926799005960425,
+      "ev=Yes": 0.9236100149073055,
+      "pv=Yes": 1.098139944305047,
+      "temp=Cold": 0.8082702209002512
+    },
+    "A23": {
+      "peak_hour": 11.0,
+      "day=NonWorkday": 1.2996627527941282,
+      "season=Winter": 0.8829621622288046,
+      "season=Summer": 1.1497546518573851,
+      "heat_pump=Yes": 0.92424395169004,
+      "ev=Yes": 0.9477465014792146,
+      "pv=Yes": 0.9658761176280434,
+      "temp=Cold": 0.8640437488966786
+    },
+    "A24": {
+      "peak_hour": 11.5,
+      "day=NonWorkday": 1.2407475681347664,
+      "season=Winter": 0.7259829790689682,
+      "season=Summer": 1.2856797783580005,
+      "heat_pump=Yes": 0.776846521674611,
+      "ev=Yes": 0.8599049000511576,
+      "pv=Yes": 0.9791260208816982,
+      "temp=Cold": 0.7439655097589675
+    },
+    "A25": {
+      "peak_hour": 12.0,
+      "day=NonWorkday": 1.294137993492176,
+      "season=Winter": 0.8025387992957885,
+      "season=Summer": 1.1960818359617815,
+      "heat_pump=Yes": 0.8244076771214836,
+      "ev=Yes": 0.9392608212610288,
+      "pv=Yes": 0.9854638991559084,
+      "temp=Cold": 0.7811732919726814
+    },
+    "A26": {
+      "peak_hour": 12.5,
+      "day=NonWorkday": 1.3295345220019092,
+      "season=Winter": 0.7779450355944764,
+      "season=Summer": 1.2110952148262315,
+      "heat_pump=Yes": 0.8329678327929094,
+      "ev=Yes": 0.9732275144392492,
+      "pv=Yes": 0.9448781393929411,
+      "temp=Cold": 0.7662440596996679
+    },
+    "A27": {
+      "peak_hour": 13.0,
+      "day=NonWorkday": 1.4063506322366477,
+      "season=Winter": 1.3358790061937138,
+      "season=Summer": 0.9324742013572866,
+      "heat_pump=Yes": 0.9007343959449957,
+      "ev=Yes": 1.0013106383303887,
+      "pv=Yes": 0.5651776550731534,
+      "temp=Cold": 1.2001534963689284
+    },
+    "A28": {
+      "peak_hour": 13.0,
+      "day=NonWorkday": 1.3036075587645612,
+      "season=Winter": 0.8300940589058329,
+      "season=Summer": 1.179715483175859,
+      "heat_pump=Yes": 0.8599015384924898,
+      "ev=Yes": 1.015921300087274,
+      "pv=Yes": 1.0691453161465372,
+      "temp=Cold": 0.8099448075099482
+    },
+    "A29": {
+      "peak_hour": 13.5,
+      "day=NonWorkday": 1.2199333645719355,
+      "season=Winter": 0.9161268143427026,
+      "season=Summer": 1.0386724651921613,
+      "heat_pump=Yes": 0.8747098191434888,
+      "ev=Yes": 1.0561775550285946,
+      "pv=Yes": 0.9718529865631369,
+      "temp=Cold": 0.9356317888226012
+    },
+    "A30": {
+      "peak_hour": 14.5,
+      "day=NonWorkday": 1.2484486504299463,
+      "season=Winter": 1.0604214238420386,
+      "season=Summer": 0.9942940196656109,
+      "heat_pump=Yes": 0.9361948957272223,
+      "ev=Yes": 1.0939399376469017,
+      "pv=Yes": 0.9601770513356512,
+      "temp=Cold": 1.0147947683776022
+    },
+    "A31": {
+      "peak_hour": 15.5,
+      "day=NonWorkday": 1.2112005920715487,
+      "season=Winter": 1.0643389820204288,
+      "season=Summer": 0.9431349662925977,
+      "heat_pump=Yes": 0.9357879174844035,
+      "ev=Yes": 1.0930755237443426,
+      "pv=Yes": 0.9124694256192784,
+      "temp=Cold": 1.0414270857719885
+    },
+    "A32": {
+      "peak_hour": 16.5,
+      "day=NonWorkday": 0.9549401698397585,
+      "season=Winter": 1.0582807428861152,
+      "season=Summer": 0.876047675561093,
+      "heat_pump=Yes": 0.8268996907868573,
+      "ev=Yes": 0.9818930833846063,
+      "pv=Yes": 1.0700895128735686,
+      "temp=Cold": 1.0580464882718226
+    },
+    "A33": {
+      "peak_hour": 17.0,
+      "day=NonWorkday": 0.8728677827785433,
+      "season=Winter": 0.9653618235766369,
+      "season=Summer": 0.9336488500598749,
+      "heat_pump=Yes": 0.7369720678916009,
+      "ev=Yes": 0.8971211995447043,
+      "pv=Yes": 1.159210879720463,
+      "temp=Cold": 0.9955514720310634
+    },
+    "A34": {
+      "peak_hour": 17.5,
+      "day=NonWorkday": 0.9941753351377968,
+      "season=Winter": 1.209782081352137,
+      "season=Summer": 0.7630937985522676,
+      "heat_pump=Yes": 0.7852322785754351,
+      "ev=Yes": 0.9934516016072799,
+      "pv=Yes": 1.0601650086742431,
+      "temp=Cold": 1.1689759105950508
+    },
+    "A35": {
+      "peak_hour": 17.5,
+      "day=NonWorkday": 0.7579117658590591,
+      "season=Winter": 0.7920563324971053,
+      "season=Summer": 1.053517681567158,
+      "heat_pump=Yes": 0.640620469158591,
+      "ev=Yes": 0.8134022291490999,
+      "pv=Yes": 1.2799895307134772,
+      "temp=Cold": 0.8241327004107385
+    },
+    "A36": {
+      "peak_hour": 18.0,
+      "day=NonWorkday": 0.8534105999683519,
+      "season=Winter": 1.3571161197816592,
+      "season=Summer": 0.5793309029146111,
+      "heat_pump=Yes": 0.8217791596361481,
+      "ev=Yes": 0.9567665556284798,
+      "pv=Yes": 1.1933965812941323,
+      "temp=Cold": 1.3134231131720402
+    },
+    "A37": {
+      "peak_hour": 18.0,
+      "day=NonWorkday": 0.8047846789034363,
+      "season=Winter": 0.622592504647052,
+      "season=Summer": 1.1983754366211314,
+      "heat_pump=Yes": 0.6332657869778886,
+      "ev=Yes": 0.8020669633860833,
+      "pv=Yes": 1.2892724869936405,
+      "temp=Cold": 0.706881645392941
+    },
+    "A38": {
+      "peak_hour": 18.5,
+      "day=NonWorkday": 0.9037015615962984,
+      "season=Winter": 0.6483084201541631,
+      "season=Summer": 1.1722909351829283,
+      "heat_pump=Yes": 0.7285155343795781,
+      "ev=Yes": 0.9230272650162026,
+      "pv=Yes": 1.1857732607211688,
+      "temp=Cold": 0.7169194341880875
+    },
+    "A39": {
+      "peak_hour": 18.5,
+      "day=NonWorkday": 0.8349378106044151,
+      "season=Winter": 0.7833960994904837,
+      "season=Summer": 0.9641867641173618,
+      "heat_pump=Yes": 0.8345541383517966,
+      "ev=Yes": 0.9465133595239182,
+      "pv=Yes": 1.3488669305855927,
+      "temp=Cold": 0.8464426133069243
+    },
+    "A40": {
+      "peak_hour": 19.0,
+      "day=NonWorkday": 0.8767453015706564,
+      "season=Winter": 0.760923385482542,
+      "season=Summer": 1.0698790512491605,
+      "heat_pump=Yes": 0.7723014916802755,
+      "ev=Yes": 0.9491745893475644,
+      "pv=Yes": 1.1586583285645278,
+      "temp=Cold": 0.8250335759199914
+    },
+    "A41": {
+      "peak_hour": 19.5,
+      "day=NonWorkday": 0.9147463239803219,
+      "season=Winter": 0.7275649054870348,
+      "season=Summer": 1.040173947866875,
+      "heat_pump=Yes": 0.8347081421942955,
+      "ev=Yes": 1.0169910532301516,
+      "pv=Yes": 1.1907305579659904,
+      "temp=Cold": 0.8161985552290209
+    },
+    "A42": {
+      "peak_hour": 20.0,
+      "day=NonWorkday": 0.960002909423859,
+      "season=Winter": 0.6766985203518492,
+      "season=Summer": 1.1707487141153516,
+      "heat_pump=Yes": 0.9241962199504439,
+      "ev=Yes": 1.03008493461305,
+      "pv=Yes": 1.1838330391745744,
+      "temp=Cold": 0.7704569195662958
+    },
+    "A43": {
+      "peak_hour": 21.0,
+      "day=NonWorkday": 0.9485718972590298,
+      "season=Winter": 0.6667970579869851,
+      "season=Summer": 1.24330795539216,
+      "heat_pump=Yes": 0.8984654067221832,
+      "ev=Yes": 1.0874199175814423,
+      "pv=Yes": 1.2830112147011212,
+      "temp=Cold": 0.7561853812360682
+    },
+    "A44": {
+      "peak_hour": 22.0,
+      "day=NonWorkday": 0.8961166600828281,
+      "season=Winter": 0.6521626969962921,
+      "season=Summer": 1.4438859060316658,
+      "heat_pump=Yes": 0.9181364588065667,
+      "ev=Yes": 1.1737465951233494,
+      "pv=Yes": 1.120073595649713,
+      "temp=Cold": 0.711154032726814
+    },
+    "A45": {
+      "peak_hour": 22.5,
+      "day=NonWorkday": 0.8189360482535082,
+      "season=Winter": 0.8374475412874101,
+      "season=Summer": 1.1274109733854438,
+      "heat_pump=Yes": 1.0192310177286183,
+      "ev=Yes": 1.162100623110694,
+      "pv=Yes": 0.6837900699440649,
+      "temp=Cold": 0.874799025920035
+    },
+    "A46": {
+      "peak_hour": 23.0,
+      "day=NonWorkday": 0.867036410525381,
+      "season=Winter": 0.899115474489846,
+      "season=Summer": 0.9948401987340295,
+      "heat_pump=Yes": 1.1203177379267264,
+      "ev=Yes": 1.216644677881025,
+      "pv=Yes": 0.7327842450383679,
+      "temp=Cold": 0.9397325691657964
+    },
+    "A47": {
+      "peak_hour": 23.5,
+      "day=NonWorkday": 0.9250254683518864,
+      "season=Winter": 0.3587044387296673,
+      "season=Summer": 1.6440439054985125,
+      "heat_pump=Yes": 1.1096953024676028,
+      "ev=Yes": 1.348626947152699,
+      "pv=Yes": 0.6432443669886906,
+      "temp=Cold": 0.44493300930072616
+    }
+  },
+  "block": {
+    "context_to_behaviour": {
+      "rules": 114,
+      "replication_rate": 1.0,
+      "top20_mean_lift": 1.4768519503893196,
+      "top20_mean_test_lift": 1.48096367556707
+    },
+    "behaviour_to_high_use": {
+      "rules": 36,
+      "replication_rate": 1.0,
+      "top20_mean_lift": 1.7960756104318443,
+      "top20_mean_test_lift": 1.77158930854287
+    }
+  },
+  "hypotheses": {
+    "H6a_identical_itemsets": true,
+    "H6b_replication": {
+      "rules": 508,
+      "rate": 0.9822834645669292,
+      "verdict": "supported"
+    }
+  },
+  "segments": [
+    {
+      "segment": "S0",
+      "households_train": 957,
+      "households_test": 400,
+      "test_days": 142517,
+      "test_base_rate": 0.3531017352315864,
+      "target_rule": "A14 & pv=Yes",
+      "train_confidence": 0.7355481980439167,
+      "train_match_share": 0.07722533091952132,
+      "test_match_share": 0.07554186518099595,
+      "test_confidence": 0.7693665242429871,
+      "test_lift": 2.1788806099703475,
+      "test_recall": 0.16459670528386622
+    },
+    {
+      "segment": "S1",
+      "households_train": 716,
+      "households_test": 317,
+      "test_days": 114907,
+      "test_base_rate": 0.3332347028466499,
+      "target_rule": "A02 & pv=No",
+      "train_confidence": 0.7049169566073656,
+      "train_match_share": 0.05873892355032506,
+      "test_match_share": 0.041355182887030384,
+      "test_confidence": 0.6144781144781145,
+      "test_lift": 1.843979961357413,
+      "test_recall": 0.07625812854195503
+    }
+  ]
+}

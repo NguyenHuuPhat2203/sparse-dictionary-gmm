@@ -98,6 +98,35 @@
     -3.9,
     25.0
   ],
+  "outliers": {
+    "within_low_days": 8861,
+    "within_high_days": 5582,
+    "within_low_share": 0.010339291173388781,
+    "within_high_share": 0.006513251701823291,
+    "high_median_ratio": 3.811337471008301,
+    "low_median_ratio": 0.2177916169166565,
+    "high_winter_share": 0.45521318523826587,
+    "all_winter_share": 0.25336689139835383,
+    "low_nonworkday_share": 0.34081932061844034,
+    "all_nonworkday_share": 0.3050715150836268,
+    "between_low_households": 5,
+    "between_high_households": 2,
+    "between_fences_kwh": [
+      1.657041894151755,
+      92.0214307406167
+    ]
+  },
+  "attribute_correlation": {
+    "temperature": -0.8921014221059478,
+    "daylight_h": -0.871178792265821
+  },
+  "temperature_daylight_correlation": 0.7367220907131709,
+  "skew": {
+    "daily_kwh_median": 9.807000160217285,
+    "daily_kwh_mean": 15.166458129882812,
+    "daily_kwh_p99": 74.97137451171875,
+    "daily_kwh_max": 287.48101806640625
+  },
   "kwh_by_temperature_bin": {
     "with heat pump": {
       "-3": 48.06999969482422,

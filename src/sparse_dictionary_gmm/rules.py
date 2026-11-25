@@ -1,10 +1,10 @@
-"""Association rules between activity atoms, consumption level and context.
+"""Association rules between activity atoms, consumption level, context and equipment.
 
-Transactions are household-days of the main year. Items: active atoms (an atom explaining >= TAU of the
-day's energy), context (day type, season, temperature tertile, ACORN group, tariff) and the day's use level
-relative to the household's own median. Rules are mined on train-household days and re-scored on
-test-household days. A time-block encoding (top-tertile share of each 3-hour block) is the non-learned
-comparison of E5. The system keeps the strongest 'behaviour -> high-use day' rules.
+Transactions are household-days. Items: active atoms (an atom explaining >= TAU of the day's energy),
+context (day type, season, temperature tertile), the household's equipment (heat pump, EV, PV) and the
+day's use level relative to the household's own median. Rules are mined on train-household days and
+re-scored on test-household days. A time-block encoding (top-tertile share of each 3-hour block) is the
+non-learned comparison of E5. The system keeps the strongest 'behaviour -> high-use day' rules.
 """
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ import numpy as np
 import pandas as pd
 from mlxtend.frequent_patterns import association_rules, fpgrowth
 
-from sparse_dictionary_gmm import lcl
+from sparse_dictionary_gmm import fluvius
 from sparse_dictionary_gmm.dictionary import CODES
 from sparse_dictionary_gmm.features import HIGH_USE, energy_shares
 
@@ -21,18 +21,18 @@ MIN_SUPPORT = 0.01
 MAX_LEN = 3
 MIN_LIFT = 1.2
 LOW_USE = 0.8  # day kWh relative to the household's median day (HIGH_USE: see features)
-CONTEXT = ("day", "season", "temp", "acorn", "tariff")
+CONTEXT = ("day", "season", "temp", "heat_pump", "ev", "pv")
 N_RULES = 15
 
 
 def build_items() -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray, pd.DataFrame]:
     """Item tables (atom encoding, block encoding) for all days, train mask, atom peak hours, catalogue."""
-    kwh, hh, day, info, cal = lcl.load()
+    kwh, hh, day, info, cal = fluvius.load()
     sd = np.load(CODES)
     atoms = sd["atoms"]
     shares = energy_shares(sd["codes"], atoms)
     total = kwh.sum(axis=1)
-    temp = ((cal["temperatureMax"] + cal["temperatureMin"]) / 2).to_numpy()
+    temp = cal["temperature"].to_numpy()
     cuts = np.quantile(temp, [1 / 3, 2 / 3])
     temp_lab = np.array(["Cold", "Mild", "Warm"])[np.digitize(temp, cuts)]
     median = pd.Series(total).groupby(hh).median().to_numpy()
@@ -41,8 +41,7 @@ def build_items() -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray, p
         "day": np.where(cal["workday"].to_numpy(), "Workday", "NonWorkday")[day],
         "season": cal["season"].to_numpy()[day],
         "temp": temp_lab[day],
-        "acorn": info["acorn_group"].to_numpy()[hh],
-        "tariff": info["tariff"].to_numpy()[hh],
+        **{e: np.where(info[e].to_numpy()[hh] == 1, "Yes", "No") for e in fluvius.EQUIPMENT},
         "use": np.where(ratio > HIGH_USE, "High", np.where(ratio < LOW_USE, "Low", "Normal")),
     }
     base = pd.DataFrame({f"{k}={v}": lab == v for k, lab in ctx.items() for v in np.unique(lab)})

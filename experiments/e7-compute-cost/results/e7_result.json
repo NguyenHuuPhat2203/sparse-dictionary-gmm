@@ -1,0 +1,314 @@
+{
+  "train_days": 599598,
+  "distance_matrix_gib_all_train_days": 1339.305795751512,
+  "household_k10": [
+    {
+      "rep": "sparse",
+      "model": "kmeans",
+      "fit_s_1thread": 0.11086770000110846
+    },
+    {
+      "rep": "sparse",
+      "model": "spherical",
+      "fit_s_1thread": 0.1758168999949703
+    },
+    {
+      "rep": "sparse",
+      "model": "diag",
+      "fit_s_1thread": 0.2400364999921294
+    },
+    {
+      "rep": "sparse",
+      "model": "tied",
+      "fit_s_1thread": 0.7186737000010908
+    },
+    {
+      "rep": "sparse",
+      "model": "full",
+      "fit_s_1thread": 1.4182101999904262
+    },
+    {
+      "rep": "sparse",
+      "model": "ward",
+      "fit_s_1thread": 0.10332239999843296
+    },
+    {
+      "rep": "sparse",
+      "model": "complete",
+      "fit_s_1thread": 0.100816100006341
+    },
+    {
+      "rep": "sparse",
+      "model": "average",
+      "fit_s_1thread": 0.10189299999910872
+    },
+    {
+      "rep": "sparse",
+      "model": "single",
+      "fit_s_1thread": 0.09616979998827446
+    },
+    {
+      "rep": "raw",
+      "model": "kmeans",
+      "fit_s_1thread": 0.13845189999847207
+    },
+    {
+      "rep": "raw",
+      "model": "spherical",
+      "fit_s_1thread": 0.2706244000000879
+    },
+    {
+      "rep": "raw",
+      "model": "diag",
+      "fit_s_1thread": 0.22245630000543315
+    },
+    {
+      "rep": "raw",
+      "model": "tied",
+      "fit_s_1thread": 0.7115609000029508
+    },
+    {
+      "rep": "raw",
+      "model": "full",
+      "fit_s_1thread": 0.8828215999965323
+    },
+    {
+      "rep": "raw",
+      "model": "ward",
+      "fit_s_1thread": 0.10489690001122653
+    },
+    {
+      "rep": "raw",
+      "model": "complete",
+      "fit_s_1thread": 0.10736910000559874
+    },
+    {
+      "rep": "raw",
+      "model": "average",
+      "fit_s_1thread": 0.10749059999943711
+    },
+    {
+      "rep": "raw",
+      "model": "single",
+      "fit_s_1thread": 0.10061780000978615
+    }
+  ],
+  "day": [
+    {
+      "rep": "sparse",
+      "days": 10000,
+      "model": "kmeans",
+      "fit_s": 0.14871470000070985,
+      "n_iter": 47,
+      "s_per_iter": 0.0031641425532065925,
+      "peak_mib": 7.390374183654785
+    },
+    {
+      "rep": "sparse",
+      "days": 10000,
+      "model": "spherical",
+      "fit_s": 0.9307874999940395,
+      "n_iter": 64,
+      "s_per_iter": 0.014543554687406868,
+      "peak_mib": 8.16301441192627
+    },
+    {
+      "rep": "sparse",
+      "days": 10000,
+      "model": "diag",
+      "fit_s": 0.5344271999929333,
+      "n_iter": 24,
+      "s_per_iter": 0.022267799999705556,
+      "peak_mib": 8.157663345336914
+    },
+    {
+      "rep": "sparse",
+      "days": 10000,
+      "model": "tied",
+      "fit_s": 2.383675499993842,
+      "n_iter": 27,
+      "s_per_iter": 0.08828427777754971,
+      "peak_mib": 12.642913818359375
+    },
+    {
+      "rep": "sparse",
+      "days": 10000,
+      "model": "full",
+      "fit_s": 6.0923157000070205,
+      "n_iter": 41,
+      "s_per_iter": 0.14859306585382978,
+      "peak_mib": 13.11806869506836
+    },
+    {
+      "rep": "sparse",
+      "days": 100000,
+      "model": "kmeans",
+      "fit_s": 1.492178000000422,
+      "n_iter": 59,
+      "s_per_iter": 0.02529115254238003,
+      "peak_mib": 73.30786323547363
+    },
+    {
+      "rep": "sparse",
+      "days": 100000,
+      "model": "spherical",
+      "fit_s": 8.811407099987264,
+      "n_iter": 44,
+      "s_per_iter": 0.20025925227243782,
+      "peak_mib": 80.94210052490234
+    },
+    {
+      "rep": "sparse",
+      "days": 100000,
+      "model": "diag",
+      "fit_s": 17.79906829999527,
+      "n_iter": 73,
+      "s_per_iter": 0.24382285342459273,
+      "peak_mib": 80.94212913513184
+    },
+    {
+      "rep": "sparse",
+      "days": 100000,
+      "model": "tied",
+      "fit_s": 27.667447100000572,
+      "n_iter": 30,
+      "s_per_iter": 0.9222482366666858,
+      "peak_mib": 125.25146389007568
+    },
+    {
+      "rep": "sparse",
+      "days": 100000,
+      "model": "full",
+      "fit_s": 64.9200009000051,
+      "n_iter": 42,
+      "s_per_iter": 1.5457143071429786,
+      "peak_mib": 125.72645950317383
+    },
+    {
+      "rep": "sparse",
+      "days": 1000,
+      "model": "ward",
+      "fit_s": 0.49486479999904986,
+      "n_iter": null,
+      "s_per_iter": null,
+      "peak_mib": 4.9803619384765625
+    },
+    {
+      "rep": "sparse",
+      "days": 10000,
+      "model": "ward",
+      "fit_s": 6.375749800004996,
+      "n_iter": null,
+      "s_per_iter": null,
+      "peak_mib": 429.1138906478882
+    },
+    {
+      "rep": "raw",
+      "days": 10000,
+      "model": "kmeans",
+      "fit_s": 0.22802120000415016,
+      "n_iter": 75,
+      "s_per_iter": 0.0030402826667220023,
+      "peak_mib": 7.389894485473633
+    },
+    {
+      "rep": "raw",
+      "days": 10000,
+      "model": "spherical",
+      "fit_s": 0.6742059000098379,
+      "n_iter": 40,
+      "s_per_iter": 0.01685514750024595,
+      "peak_mib": 8.157690048217773
+    },
+    {
+      "rep": "raw",
+      "days": 10000,
+      "model": "diag",
+      "fit_s": 1.4919941999978619,
+      "n_iter": 85,
+      "s_per_iter": 0.017552872941151317,
+      "peak_mib": 8.157646179199219
+    },
+    {
+      "rep": "raw",
+      "days": 10000,
+      "model": "tied",
+      "fit_s": 3.41387499999837,
+      "n_iter": 40,
+      "s_per_iter": 0.08534687499995926,
+      "peak_mib": 12.641806602478027
+    },
+    {
+      "rep": "raw",
+      "days": 10000,
+      "model": "full",
+      "fit_s": 15.288938900004723,
+      "n_iter": 100,
+      "s_per_iter": 0.15288938900004723,
+      "peak_mib": 13.164634704589844
+    },
+    {
+      "rep": "raw",
+      "days": 100000,
+      "model": "kmeans",
+      "fit_s": 1.2342301000026055,
+      "n_iter": 42,
+      "s_per_iter": 0.029386430952442987,
+      "peak_mib": 73.30781936645508
+    },
+    {
+      "rep": "raw",
+      "days": 100000,
+      "model": "spherical",
+      "fit_s": 8.998926599990227,
+      "n_iter": 47,
+      "s_per_iter": 0.19146652340404738,
+      "peak_mib": 80.94211387634277
+    },
+    {
+      "rep": "raw",
+      "days": 100000,
+      "model": "diag",
+      "fit_s": 18.77611259999685,
+      "n_iter": 100,
+      "s_per_iter": 0.1877611259999685,
+      "peak_mib": 80.94207000732422
+    },
+    {
+      "rep": "raw",
+      "days": 100000,
+      "model": "tied",
+      "fit_s": 34.51201160000346,
+      "n_iter": 40,
+      "s_per_iter": 0.8628002900000865,
+      "peak_mib": 125.25118923187256
+    },
+    {
+      "rep": "raw",
+      "days": 100000,
+      "model": "full",
+      "fit_s": 130.14629050000804,
+      "n_iter": 90,
+      "s_per_iter": 1.4460698944445338,
+      "peak_mib": 125.7274522781372
+    },
+    {
+      "rep": "raw",
+      "days": 1000,
+      "model": "ward",
+      "fit_s": 0.0753880999982357,
+      "n_iter": null,
+      "s_per_iter": null,
+      "peak_mib": 4.290591239929199
+    },
+    {
+      "rep": "raw",
+      "days": 10000,
+      "model": "ward",
+      "fit_s": 6.027259399998002,
+      "n_iter": null,
+      "s_per_iter": null,
+      "peak_mib": 429.11388301849365
+    }
+  ]
+}

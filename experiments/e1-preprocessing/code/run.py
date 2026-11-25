@@ -21,6 +21,23 @@ NAMES = {"heat_pump": "heat pump", "ev": "EV", "pv": "PV"}
 MIDDAY = slice(22, 30)  # 11:00-15:00
 
 
+def outliers(total: np.ndarray, hh: np.ndarray, season: np.ndarray, workday: np.ndarray, daily: np.ndarray) -> dict:
+    """Tukey's fences (1.5 IQR) on log daily kWh, within each household and between households."""
+    log = pd.Series(np.log(total))
+    q1, q3 = log.groupby(hh).quantile(0.25).to_numpy()[hh], log.groupby(hh).quantile(0.75).to_numpy()[hh]
+    low, high = log < q1 - 1.5 * (q3 - q1), log > q3 + 1.5 * (q3 - q1)
+    ratio = total / pd.Series(total).groupby(hh).median().to_numpy()[hh]
+    lq1, lq3 = np.quantile(np.log(daily), [0.25, 0.75])
+    lo_h, hi_h = np.exp(lq1 - 1.5 * (lq3 - lq1)), np.exp(lq3 + 1.5 * (lq3 - lq1))
+    return {"within_low_days": int(low.sum()), "within_high_days": int(high.sum()),
+            "within_low_share": float(low.mean()), "within_high_share": float(high.mean()),
+            "high_median_ratio": float(np.median(ratio[high])), "low_median_ratio": float(np.median(ratio[low])),
+            "high_winter_share": float((season[high] == "Winter").mean()), "all_winter_share": float((season == "Winter").mean()),
+            "low_nonworkday_share": float((~workday[low]).mean()), "all_nonworkday_share": float((~workday).mean()),
+            "between_low_households": int((daily < lo_h).sum()), "between_high_households": int((daily > hi_h).sum()),
+            "between_fences_kwh": [float(lo_h), float(hi_h)]}
+
+
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     kwh, hh, day, info, cal = fluvius.load()
@@ -48,6 +65,14 @@ def main() -> None:
                                         "no_pv": float(near_zero_midday[~eq["pv"]].mean())},
         "temperature_range": [float(cal.temperature.min()), float(cal.temperature.max())],
     }
+    result["outliers"] = outliers(total, hh, season, workday, daily)
+    train_day = (info["split"].to_numpy() == "train")[hh]
+    per_date = pd.Series(total[train_day]).groupby(day[train_day]).mean()
+    result["attribute_correlation"] = {c: float(np.corrcoef(cal[c].to_numpy()[per_date.index], per_date)[0, 1])
+                                       for c in ("temperature", "daylight_h")}
+    result["temperature_daylight_correlation"] = float(np.corrcoef(cal["temperature"], cal["daylight_h"])[0, 1])
+    result["skew"] = {"daily_kwh_median": float(np.median(total)), "daily_kwh_mean": float(total.mean()),
+                      "daily_kwh_p99": float(np.quantile(total, 0.99)), "daily_kwh_max": float(total.max())}
 
     fig, axes = plt.subplots(1, 3, figsize=(13, 3.3), sharey=True)
     for ax, e in zip(axes, fluvius.EQUIPMENT):

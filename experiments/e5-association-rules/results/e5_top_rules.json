@@ -1,0 +1,430 @@
+{
+  "atom_context_to_behaviour": [
+    {
+      "rule": "pv=Yes & season=Summer -> A02",
+      "support": 0.0411,
+      "confidence": 0.343,
+      "lift": 2.878,
+      "test_lift": 3.149
+    },
+    {
+      "rule": "pv=Yes & temp=Warm -> A02",
+      "support": 0.0475,
+      "confidence": 0.296,
+      "lift": 2.482,
+      "test_lift": 2.725
+    },
+    {
+      "rule": "pv=Yes & season=Autumn -> A10",
+      "support": 0.0337,
+      "confidence": 0.272,
+      "lift": 2.087,
+      "test_lift": 2.078
+    },
+    {
+      "rule": "pv=Yes & season=Spring -> A10",
+      "support": 0.0329,
+      "confidence": 0.269,
+      "lift": 2.063,
+      "test_lift": 2.007
+    },
+    {
+      "rule": "day=NonWorkday & pv=No -> A27",
+      "support": 0.0314,
+      "confidence": 0.202,
+      "lift": 1.991,
+      "test_lift": 2.054
+    },
+    {
+      "rule": "day=NonWorkday & season=Winter -> A27",
+      "support": 0.015,
+      "confidence": 0.201,
+      "lift": 1.975,
+      "test_lift": 1.909
+    },
+    {
+      "rule": "pv=Yes & season=Summer -> A44",
+      "support": 0.0187,
+      "confidence": 0.156,
+      "lift": 1.972,
+      "test_lift": 1.893
+    },
+    {
+      "rule": "ev=Yes & pv=No -> A04",
+      "support": 0.0168,
+      "confidence": 0.066,
+      "lift": 1.928,
+      "test_lift": 1.55
+    },
+    {
+      "rule": "ev=No & pv=Yes -> A10",
+      "support": 0.0612,
+      "confidence": 0.251,
+      "lift": 1.92,
+      "test_lift": 1.9
+    },
+    {
+      "rule": "day=Workday & pv=Yes -> A10",
+      "support": 0.0855,
+      "confidence": 0.25,
+      "lift": 1.918,
+      "test_lift": 1.828
+    },
+    {
+      "rule": "heat_pump=Yes & pv=Yes -> A09",
+      "support": 0.0115,
+      "confidence": 0.046,
+      "lift": 1.903,
+      "test_lift": 1.581
+    },
+    {
+      "rule": "pv=Yes & temp=Mild -> A10",
+      "support": 0.0396,
+      "confidence": 0.245,
+      "lift": 1.878,
+      "test_lift": 1.83
+    },
+    {
+      "rule": "pv=Yes & temp=Warm -> A10",
+      "support": 0.0389,
+      "confidence": 0.242,
+      "lift": 1.856,
+      "test_lift": 1.889
+    },
+    {
+      "rule": "day=NonWorkday & temp=Cold -> A27",
+      "support": 0.0186,
+      "confidence": 0.186,
+      "lift": 1.829,
+      "test_lift": 1.78
+    },
+    {
+      "rule": "ev=Yes & pv=No -> A05",
+      "support": 0.021,
+      "confidence": 0.082,
+      "lift": 1.819,
+      "test_lift": 1.528
+    }
+  ],
+  "atom_behaviour_to_high_use": [
+    {
+      "rule": "A02 & season=Winter -> use=High",
+      "support": 0.0178,
+      "confidence": 0.833,
+      "lift": 2.393,
+      "test_lift": 2.372
+    },
+    {
+      "rule": "A27 & pv=Yes -> use=High",
+      "support": 0.023,
+      "confidence": 0.814,
+      "lift": 2.337,
+      "test_lift": 2.359
+    },
+    {
+      "rule": "A03 & season=Winter -> use=High",
+      "support": 0.0132,
+      "confidence": 0.806,
+      "lift": 2.315,
+      "test_lift": 2.305
+    },
+    {
+      "rule": "A27 & season=Winter -> use=High",
+      "support": 0.0259,
+      "confidence": 0.754,
+      "lift": 2.166,
+      "test_lift": 2.15
+    },
+    {
+      "rule": "A31 & season=Winter -> use=High",
+      "support": 0.011,
+      "confidence": 0.742,
+      "lift": 2.13,
+      "test_lift": 2.072
+    },
+    {
+      "rule": "A14 & pv=Yes -> use=High",
+      "support": 0.0426,
+      "confidence": 0.739,
+      "lift": 2.123,
+      "test_lift": 2.127
+    },
+    {
+      "rule": "A27 & temp=Cold -> use=High",
+      "support": 0.0303,
+      "confidence": 0.733,
+      "lift": 2.106,
+      "test_lift": 2.097
+    },
+    {
+      "rule": "A03 & temp=Cold -> use=High",
+      "support": 0.0163,
+      "confidence": 0.733,
+      "lift": 2.105,
+      "test_lift": 2.052
+    },
+    {
+      "rule": "A05 & temp=Cold -> use=High",
+      "support": 0.0115,
+      "confidence": 0.723,
+      "lift": 2.077,
+      "test_lift": 2.16
+    },
+    {
+      "rule": "A02 & pv=No -> use=High",
+      "support": 0.0208,
+      "confidence": 0.715,
+      "lift": 2.054,
+      "test_lift": 1.942
+    },
+    {
+      "rule": "A02 & temp=Cold -> use=High",
+      "support": 0.0228,
+      "confidence": 0.704,
+      "lift": 2.022,
+      "test_lift": 2.039
+    },
+    {
+      "rule": "A18 & season=Winter -> use=High",
+      "support": 0.0151,
+      "confidence": 0.696,
+      "lift": 1.997,
+      "test_lift": 1.928
+    },
+    {
+      "rule": "A31 & temp=Cold -> use=High",
+      "support": 0.0132,
+      "confidence": 0.678,
+      "lift": 1.947,
+      "test_lift": 1.958
+    },
+    {
+      "rule": "A46 & temp=Cold -> use=High",
+      "support": 0.0101,
+      "confidence": 0.67,
+      "lift": 1.924,
+      "test_lift": 1.914
+    },
+    {
+      "rule": "A18 & temp=Cold -> use=High",
+      "support": 0.0179,
+      "confidence": 0.657,
+      "lift": 1.886,
+      "test_lift": 1.835
+    }
+  ],
+  "block_context_to_behaviour": [
+    {
+      "rule": "pv=Yes & season=Summer -> B03-06h",
+      "support": 0.0681,
+      "confidence": 0.568,
+      "lift": 1.709,
+      "test_lift": 1.751
+    },
+    {
+      "rule": "pv=Yes & season=Summer -> B21-24h",
+      "support": 0.0656,
+      "confidence": 0.547,
+      "lift": 1.642,
+      "test_lift": 1.692
+    },
+    {
+      "rule": "pv=Yes & temp=Warm -> B03-06h",
+      "support": 0.0862,
+      "confidence": 0.537,
+      "lift": 1.615,
+      "test_lift": 1.644
+    },
+    {
+      "rule": "day=NonWorkday & pv=No -> B12-15h",
+      "support": 0.0812,
+      "confidence": 0.524,
+      "lift": 1.577,
+      "test_lift": 1.59
+    },
+    {
+      "rule": "pv=Yes & season=Summer -> B00-03h",
+      "support": 0.0626,
+      "confidence": 0.522,
+      "lift": 1.564,
+      "test_lift": 1.667
+    },
+    {
+      "rule": "pv=Yes & temp=Warm -> B21-24h",
+      "support": 0.083,
+      "confidence": 0.517,
+      "lift": 1.551,
+      "test_lift": 1.598
+    },
+    {
+      "rule": "pv=Yes & season=Autumn -> B06-09h",
+      "support": 0.0612,
+      "confidence": 0.495,
+      "lift": 1.482,
+      "test_lift": 1.399
+    },
+    {
+      "rule": "heat_pump=Yes & pv=Yes -> B06-09h",
+      "support": 0.1223,
+      "confidence": 0.489,
+      "lift": 1.465,
+      "test_lift": 1.415
+    },
+    {
+      "rule": "pv=Yes & season=Spring -> B03-06h",
+      "support": 0.0594,
+      "confidence": 0.486,
+      "lift": 1.463,
+      "test_lift": 1.418
+    },
+    {
+      "rule": "pv=Yes & temp=Warm -> B00-03h",
+      "support": 0.0777,
+      "confidence": 0.484,
+      "lift": 1.449,
+      "test_lift": 1.552
+    },
+    {
+      "rule": "pv=No & season=Summer -> B12-15h",
+      "support": 0.0617,
+      "confidence": 0.48,
+      "lift": 1.444,
+      "test_lift": 1.45
+    },
+    {
+      "rule": "ev=No & pv=No -> B12-15h",
+      "support": 0.1194,
+      "confidence": 0.471,
+      "lift": 1.417,
+      "test_lift": 1.439
+    },
+    {
+      "rule": "heat_pump=No & pv=No -> B12-15h",
+      "support": 0.1198,
+      "confidence": 0.47,
+      "lift": 1.414,
+      "test_lift": 1.429
+    },
+    {
+      "rule": "pv=No & temp=Warm -> B12-15h",
+      "support": 0.0798,
+      "confidence": 0.468,
+      "lift": 1.408,
+      "test_lift": 1.42
+    },
+    {
+      "rule": "heat_pump=Yes & pv=Yes -> B03-06h",
+      "support": 0.1168,
+      "confidence": 0.467,
+      "lift": 1.404,
+      "test_lift": 1.404
+    }
+  ],
+  "block_behaviour_to_high_use": [
+    {
+      "rule": "B00-03h & season=Winter -> use=High",
+      "support": 0.0538,
+      "confidence": 0.729,
+      "lift": 2.093,
+      "test_lift": 2.056
+    },
+    {
+      "rule": "B03-06h & season=Winter -> use=High",
+      "support": 0.0526,
+      "confidence": 0.71,
+      "lift": 2.039,
+      "test_lift": 2.021
+    },
+    {
+      "rule": "B09-12h & season=Winter -> use=High",
+      "support": 0.0659,
+      "confidence": 0.69,
+      "lift": 1.982,
+      "test_lift": 1.955
+    },
+    {
+      "rule": "B15-18h & season=Winter -> use=High",
+      "support": 0.073,
+      "confidence": 0.685,
+      "lift": 1.968,
+      "test_lift": 1.926
+    },
+    {
+      "rule": "B12-15h & season=Winter -> use=High",
+      "support": 0.0646,
+      "confidence": 0.683,
+      "lift": 1.961,
+      "test_lift": 1.949
+    },
+    {
+      "rule": "B21-24h & season=Winter -> use=High",
+      "support": 0.0424,
+      "confidence": 0.674,
+      "lift": 1.936,
+      "test_lift": 1.903
+    },
+    {
+      "rule": "B09-12h & temp=Cold -> use=High",
+      "support": 0.0777,
+      "confidence": 0.649,
+      "lift": 1.863,
+      "test_lift": 1.828
+    },
+    {
+      "rule": "B00-03h & temp=Cold -> use=High",
+      "support": 0.067,
+      "confidence": 0.647,
+      "lift": 1.856,
+      "test_lift": 1.825
+    },
+    {
+      "rule": "B12-15h & temp=Cold -> use=High",
+      "support": 0.0771,
+      "confidence": 0.646,
+      "lift": 1.854,
+      "test_lift": 1.824
+    },
+    {
+      "rule": "B06-09h & season=Winter -> use=High",
+      "support": 0.0558,
+      "confidence": 0.646,
+      "lift": 1.853,
+      "test_lift": 1.846
+    },
+    {
+      "rule": "B15-18h & temp=Cold -> use=High",
+      "support": 0.0869,
+      "confidence": 0.64,
+      "lift": 1.837,
+      "test_lift": 1.811
+    },
+    {
+      "rule": "B03-06h & temp=Cold -> use=High",
+      "support": 0.0658,
+      "confidence": 0.625,
+      "lift": 1.795,
+      "test_lift": 1.8
+    },
+    {
+      "rule": "B18-21h & season=Winter -> use=High",
+      "support": 0.0544,
+      "confidence": 0.621,
+      "lift": 1.784,
+      "test_lift": 1.723
+    },
+    {
+      "rule": "B21-24h & temp=Cold -> use=High",
+      "support": 0.0537,
+      "confidence": 0.586,
+      "lift": 1.684,
+      "test_lift": 1.648
+    },
+    {
+      "rule": "B06-09h & temp=Cold -> use=High",
+      "support": 0.0708,
+      "confidence": 0.584,
+      "lift": 1.678,
+      "test_lift": 1.669
+    }
+  ]
+}
