@@ -1,0 +1,46 @@
+{
+  "K": 48,
+  "alpha": 2.0,
+  "seed": 42,
+  "fit_days": 200000,
+  "eval_days": 100000,
+  "pca_s": 5,
+  "timings_s": {
+    "dictionary_fit_s": 124.40129840000009,
+    "encode_all_days_s": 30.919791000007535
+  },
+  "table": [
+    {
+      "method": "sparse dictionary (K=48, alpha=2.0)",
+      "test_r2": 0.7004846930503845,
+      "nnz_mean": 4.96988,
+      "locality_median": 0.5280954241752625
+    },
+    {
+      "method": "PCA-5 (same mean nnz)",
+      "test_r2": 0.39258360862731934,
+      "nnz_mean": 5.0,
+      "locality_median": 0.2318217158317566
+    },
+    {
+      "method": "VQ k-means (K=48)",
+      "test_r2": 0.4600974917411804,
+      "nnz_mean": 1.0,
+      "locality_median": 0.3910667896270752
+    },
+    {
+      "method": "NMF (K=48)",
+      "test_r2": 0.9961307644844055,
+      "nnz_mean": 43.01892,
+      "locality_median": 0.9887828826904297
+    },
+    {
+      "method": "PCA-48 (dense reference)",
+      "test_r2": 1.0,
+      "nnz_mean": 48.0,
+      "locality_median": 0.2525714635848999
+    }
+  ],
+  "nnz_all_days_mean": 4.965614651665885,
+  "explained_energy_share_mean": 0.7965965270996094
+}

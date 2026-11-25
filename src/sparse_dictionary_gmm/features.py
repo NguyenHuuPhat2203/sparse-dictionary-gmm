@@ -40,7 +40,7 @@ def fit_dictionary(r: np.ndarray, n_atoms: int, alpha: float, seed: int, max_ite
     return atoms[np.argsort(atoms.argmax(axis=1), kind="stable")].astype(np.float32)
 
 
-def encode(r: np.ndarray, atoms: np.ndarray, alpha: float, chunk: int = 50_000, n_jobs: int = 8) -> np.ndarray:
+def encode(r: np.ndarray, atoms: np.ndarray, alpha: float, chunk: int = 50_000, n_jobs: int = 4) -> np.ndarray:
     """Non-negative lasso codes (n, K) for fixed atoms, computed in chunks to bound memory."""
     out = np.empty((len(r), len(atoms)), dtype=np.float32)
     atoms = atoms.astype(np.float64)  # the coordinate-descent solver needs one dtype for both

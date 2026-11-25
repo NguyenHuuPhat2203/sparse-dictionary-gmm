@@ -1,7 +1,4 @@
-"""Project paths and environment loading.
-
-Imported by the package `__init__` so cache variables are set before `kagglehub` reads them.
-"""
+"""Project paths and environment loading (.env, read when the package is imported)."""
 from __future__ import annotations
 
 import os
@@ -14,9 +11,6 @@ PROCESSED_DIR = DATA_DIR / "processed"
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 APP_DIR = PROJECT_ROOT / "app"
 
-# Relative paths in .env are resolved against the project root.
-_PATH_VARS = ("KAGGLEHUB_CACHE",)
-
 
 def load_env(env_file: Path = PROJECT_ROOT / ".env") -> None:
     """Load KEY=VALUE lines into os.environ without overriding existing values."""
@@ -28,6 +22,4 @@ def load_env(env_file: Path = PROJECT_ROOT / ".env") -> None:
             continue
         key, value = (part.strip() for part in line.split("=", 1))
         value = value.strip("\"'")
-        if key in _PATH_VARS:
-            value = str((PROJECT_ROOT / value).resolve())
         os.environ.setdefault(key, value)

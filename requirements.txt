@@ -8,7 +8,6 @@ joblib==1.6.0
 threadpoolctl==3.7.0
 matplotlib==3.11.2
 mlxtend==0.25.0
-kagglehub==1.0.3
 streamlit==1.67.0
 pytest==9.1.1
 -e .

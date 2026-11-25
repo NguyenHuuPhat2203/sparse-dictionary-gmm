@@ -167,8 +167,9 @@ def _calendar(year: int = YEAR) -> pd.DataFrame:
     cal["workday"] = (cal["dow"] < 5) & ~cal["holiday"]
     cal["season"] = cal["date"].dt.month.map(SEASONS)
     w = pd.read_csv(RAW / "weather_2024.csv", skiprows=3)
-    w = pd.DataFrame({"date": pd.to_datetime(w.iloc[:, 0]), "temperature": w.iloc[:, 1],
-                      "daylight_h": w.iloc[:, 2] / 3600})
+    w = pd.DataFrame({"date": pd.to_datetime(w["time"]),
+                      "temperature": w.filter(like="temperature_2m_mean").iloc[:, 0],
+                      "daylight_h": w.filter(like="daylight_duration").iloc[:, 0] / 3600})
     return cal.merge(w, on="date", how="left")
 
 
