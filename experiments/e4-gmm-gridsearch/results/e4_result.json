@@ -1,0 +1,145 @@
+{
+  "sparse": {
+    "selected": {
+      "k": 2,
+      "cov": "tied"
+    },
+    "selected_by_loglik": {
+      "k": 3,
+      "cov": "full"
+    },
+    "search_s": 57.35524390000501,
+    "failed_folds": 0,
+    "retest": {
+      "gmm": 0.6652471791837528,
+      "kmeans": 0.8704095655793365
+    },
+    "largest_share": {
+      "gmm": 0.5556485355648536,
+      "kmeans": 0.5202231520223152
+    },
+    "gmm_minus_kmeans": {
+      "diff": -0.2051623863955837,
+      "ci_lo": -0.2825898300665551,
+      "ci_hi": -0.12378528703009709,
+      "verdict": "refuted"
+    }
+  },
+  "raw": {
+    "selected": {
+      "k": 2,
+      "cov": "full"
+    },
+    "selected_by_loglik": {
+      "k": 4,
+      "cov": "full"
+    },
+    "search_s": 49.18350110000756,
+    "failed_folds": 0,
+    "retest": {
+      "gmm": 0.7879356138307463,
+      "kmeans": 0.8819122453742834
+    },
+    "largest_share": {
+      "gmm": 0.6722454672245467,
+      "kmeans": 0.5470013947001394
+    },
+    "gmm_minus_kmeans": {
+      "diff": -0.09397663154353708,
+      "ci_lo": -0.15699341419815066,
+      "ci_hi": -0.02442291776034235,
+      "verdict": "inconclusive"
+    }
+  },
+  "hypotheses": {
+    "H5a_cov_not_full": {
+      "selected": {
+        "k": 2,
+        "cov": "tied"
+      },
+      "verdict": "supported"
+    },
+    "H5b_retest": {
+      "diff": -0.2051623863955837,
+      "ci_lo": -0.2825898300665551,
+      "ci_hi": -0.12378528703009709,
+      "verdict": "refuted"
+    }
+  },
+  "segments": {
+    "k": 2,
+    "cov": "tied",
+    "bic_by_seed": {
+      "0": 166796.6695369769,
+      "1": 166797.21227323904,
+      "2": 166796.6695369769,
+      "3": 166796.6695369769,
+      "4": 166796.6695369769
+    },
+    "confident_share_all": 0.5698744769874478,
+    "segments": [
+      {
+        "segment": "S0",
+        "households": 1357,
+        "share": 0.5677824267782426,
+        "mean_daily_kwh": 11.780057903077523,
+        "confident_share": 0.5976418570375829,
+        "top_atoms": [
+          "A17 (09:00, x1.59)",
+          "A13 (08:00, x1.53)",
+          "A15 (08:30, x1.51)"
+        ],
+        "heat_pump_share": 0.4392041267501842,
+        "ev_share": 0.4561532792925571,
+        "pv_share": 0.6772291820191599,
+        "samples": {
+          "enkel_ZP": 264,
+          "EV_met_ZP": 252,
+          "WP_met_ZP": 216,
+          "WP_EV_met_ZP": 187,
+          "geen_ZP": 147,
+          "WP_geen_ZP": 111,
+          "EV_geen_ZP": 98,
+          "WP_EV_geen_ZP": 82
+        }
+      },
+      {
+        "segment": "S1",
+        "households": 1033,
+        "share": 0.4322175732217573,
+        "mean_daily_kwh": 19.397457086893304,
+        "confident_share": 0.5333978702807357,
+        "top_atoms": [
+          "A03 (00:30, x1.62)",
+          "A47 (23:30, x1.60)",
+          "A01 (00:00, x1.57)"
+        ],
+        "heat_pump_share": 0.5818005808325266,
+        "ev_share": 0.5595353339787028,
+        "pv_share": 0.26427879961277834,
+        "samples": {
+          "WP_EV_geen_ZP": 217,
+          "EV_geen_ZP": 202,
+          "WP_geen_ZP": 188,
+          "geen_ZP": 153,
+          "WP_EV_met_ZP": 113,
+          "WP_met_ZP": 83,
+          "EV_met_ZP": 46,
+          "enkel_ZP": 31
+        }
+      }
+    ],
+    "insample_bic_by_k": {
+      "2": 166796.7780842293,
+      "3": 165355.10055655413,
+      "4": 164836.91612912243,
+      "5": 164413.86146132633,
+      "6": 164015.8587495504,
+      "7": 163405.59488536345,
+      "8": 162933.58548453412,
+      "9": 162585.99103507522,
+      "10": 162151.25601954697
+    },
+    "insample_bic_best_k": 10
+  }
+}
