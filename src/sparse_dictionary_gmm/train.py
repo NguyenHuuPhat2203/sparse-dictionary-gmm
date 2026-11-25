@@ -21,9 +21,8 @@ from sparse_dictionary_gmm.segments import fit_segments
 from sparse_dictionary_gmm.settings import APP_DIR
 
 # Names of the segments in the report's segment table (S0 = largest segment).
-SEGMENT_NAMES = ["Main segment", "Early risers", "At home all day", "Two commuting peaks", "Late afternoon",
-                 "Midday", "Late evening", "Night block", "17:30 peak", "Late morning"]
-SAMPLE_SEGMENTS = (0, 1, 7)  # one test household each with 2012 data: the most confidently assigned one
+SEGMENT_NAMES = ["Main segment", "Midday and 17:00 peaks", "Night block"]
+SAMPLE_SEGMENTS = (0, 1, 2)  # one test household each with 2012 data: the most confidently assigned one
 MODEL_NAMES = {"logreg": "logistic regression", "random_forest": "random forest", "hist_gb": "gradient boosting"}
 
 

@@ -1,6 +1,6 @@
 """E5b (see ../protocol.md): E5's 'behaviour -> high-use day' rules counted per household segment.
 
-Segments are E3d's tied GMM (k = 10), the rules are E5's 15 strongest, not mined again. Each segment's
+Segments are E3d's tied GMM (k = 3), the rules are E5's 15 strongest, not mined again. Each segment's
 target rule is chosen on its train-household days and reported on its test-household days.
 """
 from __future__ import annotations

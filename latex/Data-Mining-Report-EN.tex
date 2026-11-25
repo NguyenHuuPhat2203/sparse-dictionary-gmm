@@ -51,10 +51,11 @@ households that were not used for training, against 40.2\% for Principal Compone
 clustering algorithms are compared: k-means, Gaussian Mixture Model (GMM) with four covariance
 structures and agglomerative hierarchical clustering. GMM full, the structure chosen when models are
 assessed on the training data itself, gives less stable segments than k-means, and this result repeats on
-the 2012 data. When the hyperparameters are chosen by GridSearchCV with 5-fold cross-validation, GMM tied is
-selected: it is at least as stable as k-means, shows which households are assigned to a
-segment with confidence, and supports only one main segment and two small distinct ones (a night block and
-a late-morning group). Ward linkage is as stable as k-means. Association rule mining with
+the 2012 data. When the hyperparameters are chosen by GridSearchCV with 5-fold cross-validation, GMM tied with
+$k=3$ is selected and used as the segmentation model: it is at least as stable as k-means, shows which
+households are assigned to a segment with confidence, and divides the households into one main segment (94\%
+of the households) and two small distinct ones (a night block and a group with peaks at midday and 17:00).
+Ward linkage is as stable as k-means. Association rule mining with
 Apriori and Frequent Pattern Growth (FP-Growth) on the atoms gives rules that repeat in 98.8\% to 100\% of cases on the test
 households and shows which days to target for each segment: for the night block segment, a winter day with
 night consumption is a high-use day in 87\% of cases. The segments are almost independent of the
@@ -773,11 +774,8 @@ the linkages are compared in section~\ref{sec:hier}. The results (Figure~\ref{fi
   single value of $k$ the confidence interval is too wide, so part (c) cannot be decided.
   \item As with agglomerative hierarchical clustering, stability must be read together with the cluster sizes. The chosen
   model puts 94\% of the test households in one main group, while the largest k-means cluster at $k=3$
-  holds only 39\%. The two small groups are the night block (all 22 households of segment S7 in the next
-  sections) and a group using electricity in the late morning and at midday (29 households, including 12 of
-  the 14 in S9). The data therefore support only one main group and two small distinct ones; the ten
-  segments in the next sections split the main group by habit, which is useful for description but they are
-  not separated clusters.
+  holds only 39\%. The data therefore support only one main group and two small distinct ones. This model is
+  used as the segmentation model of the system in the next sections.
   \item With the curve fingerprint ($d=48$), one full covariance matrix has 1,176 parameters (GMM full needs
   one matrix per cluster, GMM tied one matrix for the whole model), so the penalty is heavier
   still, and GridSearchCV chooses GMM spherical with $k=8$, as stable as k-means.
@@ -794,23 +792,25 @@ atom fingerprint; right: curve fingerprint.}
 
 \subsection{The segments found}
 \label{sec:segments}
-To read the habits of the households, this part uses GMM tied on the atom fingerprint, with $k$ chosen by
-BIC on all the training households, without folds. BIC falls slowly right up to the edge of the grid, so
-$k=10$, although most of the fall happens below $k=5$. 88\% of households have a posterior probability of
-0.9 or more. The result (Table~\ref{tab:seg}, Figure~\ref{fig:seg}) is one main segment with 73\% of the
-households and nine small segments. Each small segment is characterised by one or two atoms used several
-times more than average, so it can be named with a short phrase. According to section~\ref{sec:tuning},
-cross-validation supports only two small groups as clusters of their own (the night block and the
-late-morning group); the other segments should be read as types of habit along a continuum.
+The system uses the model that GridSearchCV chose in the previous section: GMM tied with $k=3$ on the atom
+fingerprint, learned on the 942 training households with 5 seeds, keeping the seed with the lowest BIC. 99\% of
+households have a posterior probability of 0.9 or more. The result (Table~\ref{tab:seg}, Figure~\ref{fig:seg})
+is one main segment with 94\% of the households, whose daily shape is almost the same as the sample mean, and
+two small segments, each characterised by a few atoms used many times more than average. If $k$ is chosen by
+BIC computed on the training households themselves, BIC falls slowly right up to the edge of the grid and gives
+$k=10$: the main group is split into habits such as early risers, at home all day or two commuting peaks, but
+cross-validation does not support these groups as clusters of their own.
 
-The night block segment is the most distinct: on average 20.9 kWh per day, load concentrated after
-midnight with a step from 23:30 to 0:30, and none of the 22 households in the segment is on the dynamic
+The night block segment is the most distinct: on average 20.7 kWh per day, load concentrated after
+midnight with a step from 23:30 to 0:30, and only 1 of the 26 households in the segment is on the dynamic
 tariff (this share in the whole sample is 20\%). These may be households with electric storage heating on
 cheap night-time electricity (an Economy 7 type of tariff). The data do not record whether a household
 has a night tariff or which type of heating it uses, so this is only a guess; the A3 report of the LCL
 project treats Economy 7 as a non-standard tariff and excludes these households from the trial analysis
-\cite{schofield2014a3}. The shares of ACORN groups differ only slightly between segments (the Adversity
-group makes up from 30\% to 57\%), so behavioural segments say almost nothing about socio-economic class.
+\cite{schofield2014a3}. The midday and 17:00 peaks segment has 60 households that use less electricity than
+average (8.3 kWh per day), with clear peaks at 7:00, 12:30 and 17:00 while the evening is lower than in the
+whole sample. The shares of ACORN groups differ only slightly between segments (the Adversity
+group makes up from 32\% to 46\%), so behavioural segments say almost nothing about socio-economic class.
 
 \begin{table}[!htbp]
 \centering\small
@@ -819,22 +819,15 @@ group makes up from 30\% to 57\%), so behavioural segments say almost nothing ab
 \toprule
 Segment & Name & Households & kWh per day & Characteristic atoms (factor over the mean) & Confident assignment & ToU share \\
 \midrule
-S0 & Main segment & 977 (73\%) & 10.4 & 23:00 atom (1.17), 21:00 atom (1.13) & 90\% & 22\% \\
-S1 & Early risers & 91 (7\%) & 8.8 & 6:30 atom (5.7), 7:00 atom (2.1) & 89\% & 19\% \\
-S2 & At home all day & 90 (7\%) & 12.4 & daytime atom (2.6) & 63\% & 14\% \\
-S3 & Two commuting peaks & 51 (4\%) & 8.0 & 7:30 atom (3.5), 19:00 atom (3.2) & 82\% & 12\% \\
-S4 & Late afternoon & 30 (2\%) & 10.3 & 17:00 atom (5.5), 16:30 atom (4.2) & 87\% & 23\% \\
-S5 & Midday & 30 (2\%) & 8.1 & the 12:30 to 13:30 atoms (3.8 to 4.4) & 90\% & 20\% \\
-S6 & Late evening & 24 (2\%) & 7.6 & 20:00 atom (5.1), 21:00 atom (2.6) & 88\% & 21\% \\
-S7 & Night block & 22 (2\%) & 20.9 & night atom (19.1) & 100\% & 0\% \\
-S8 & 17:30 peak & 17 (1\%) & 8.5 & 17:30 atom (7.7) & 88\% & 12\% \\
-S9 & Late morning & 14 (1\%) & 9.0 & 11:30 atom (5.3), 12:00 atom (4.5) & 86\% & 7\% \\
+S0 & Main segment & 1,260 (94\%) & 10.3 & no atom above 1.05 & 99\% & 20\% \\
+S1 & Midday and 17:00 peaks & 60 (4\%) & 8.3 & 17:00 atom (3.4), 12:30 atom (3.4), 17:30 atom (2.6) & 88\% & 22\% \\
+S2 & Night block & 26 (2\%) & 20.7 & night atom (16.9) & 96\% & 4\% \\
 \bottomrule
 \end{tabular}
-\caption{The segments of GMM tied with $k=10$. The factor of an atom is the share of energy explained
+\caption{The segments of GMM tied with $k=3$. The factor of an atom is the share of energy explained
 by the atom in the segment divided by the mean over the whole sample. Confident assignment is the share of
 households with a posterior probability of 0.9 or more; ToU share is the share of households on the
-dynamic tariff. S0 to S9 are the segment numbers, which match the panel titles in
+dynamic tariff. S0 to S2 are the segment numbers, which match the panel titles in
 Figure~\ref{fig:seg}.}
 \label{tab:seg}
 \end{table}
@@ -873,18 +866,16 @@ segment is the rule with the highest confidence on the days of the training hous
 the rules that match at least 5\% of those days; Table~\ref{tab:segrules} measures this rule on the days of
 the test households.
 \begin{itemize}
-  \item The night block (S7) is the clearest target: a winter day with the night atom is a high-use day in
+  \item The night block (S2) is the clearest target: a winter day with the night atom is a high-use day in
   87\% of cases and contains 57\% of the high-use days of the segment, the segment with the highest share of
   high-use days (37\%).
-  \item In the main segment and the segments with an afternoon event (S0, S1, S3, S4), a cold or winter day
-  with an event from 15:00 to 16:30 is a high-use day with a confidence from 0.48 to 0.63 (lift from 2.2 to
-  3.2). These days are only about 5\% of all days and contain 11\% to 15\% of the high-use days: an accurate
-  but narrow target.
-  \item No rule matches the three segments at home all day, late evening and 17:30 peak (S2, S6, S8). The
-  rules were mined on all households, in which the main segment holds 73\% of the days, so the
-  characteristic activities of the small segments do not reach the strongest rules. In S5 and S9 the target
-  rule weakens sharply on the few test households (9 and 5): its confidence falls from 0.47 and 0.49 on the
-  train households to 0.24 and 0.20, and the rule of S9 matches only 1.2\% of the days.
+  \item In the main segment (S0), a cold day with an event at 15:00 is a high-use day with a confidence of
+  0.51 and a lift of 2.3. These days are only 5\% of all days and contain 12\% of the high-use days: an
+  accurate but narrow target.
+  \item In the midday and 17:00 peaks segment (S1), the targeting rule is a winter day with an event at 16:30;
+  its confidence falls from 0.51 on 44 training households to 0.39 on 16 test households. The rules were
+  mined on all households, in which the main segment holds most of the days, so the characteristic
+  activities of this small segment (the peaks at 12:30 and 17:00) do not reach the strongest rules.
 \end{itemize}
 
 \begin{table}[!htbp]
@@ -894,19 +885,15 @@ the test households.
 \toprule
 Segment & Targeting rule & High-use days & Matching days & Confidence & Lift & Caught \\
 \midrule
-S0 Main segment & 15:00 atom, cold weather & 23\% & 5.5\% & 0.52 & 2.28 & 13\% \\
-S1 Early risers & 16:30 atom, cold weather & 22\% & 5.2\% & 0.48 & 2.15 & 11\% \\
-S3 Two commuting peaks & 16:30 atom, cold weather & 17\% & 4.6\% & 0.54 & 3.18 & 15\% \\
-S4 Late afternoon & 15:00 atom, winter & 27\% & 6.3\% & 0.63 & 2.32 & 15\% \\
-S5 Midday & 16:30 atom, cold weather & 20\% & 4.8\% & 0.24 & 1.19 & 6\% \\
-S7 Night block & night atom, winter & 37\% & 23.8\% & 0.87 & 2.38 & 57\% \\
-S9 Late morning & 10:00 atom, cold weather & 9\% & 1.2\% & 0.20 & 2.32 & 3\% \\
+S0 Main segment & 15:00 atom, cold weather & 22\% & 5.2\% & 0.51 & 2.31 & 12\% \\
+S1 Midday and 17:00 peaks & 16:30 atom, winter & 19\% & 4.7\% & 0.39 & 2.08 & 10\% \\
+S2 Night block & night atom, winter & 37\% & 23.8\% & 0.87 & 2.38 & 57\% \\
 \bottomrule
 \end{tabular}
 \caption{Targeting rule of each segment, chosen on the days of the training households and measured on the
 2013 days of the test households. High-use days is the base rate of the segment; matching days is the share
 of days that match the left-hand side of the rule; caught is the share of the high-use days of the segment
-that fall on the matching days. S2, S6 and S8 have no rule that matches at least 5\% of the days.}
+that fall on the matching days.}
 \label{tab:segrules}
 \end{table}
 
@@ -915,7 +902,7 @@ that fall on the matching days. S2, S6 and S8 have no rule that matches at least
 If the segments only reflected income, they would add nothing to the ACORN label that is already available.
 Two checks show that the behavioural segments are almost independent of the ACORN group. First, the NMI
 between the k-means or GMM groups and the ACORN group is below 0.016 in every case, and the Adversity group
-makes up from 30\% to 57\% of every segment. Second, the three classifiers of section~\ref{sec:forecast}
+makes up from 32\% to 46\% of every segment. Second, the three classifiers of section~\ref{sec:forecast}
 (logistic regression, random forest, gradient boosting) were trained to predict the ACORN group of a
 household from eight feature sets built from the consumption level, curve, atoms, GMM segment, k-means segment
 and habit features. On the 404 test households, the balanced accuracy is only 0.38 to 0.49 and the AUC 0.57 to
@@ -975,7 +962,7 @@ Every feature is known before the day to be predicted. The context of the day is
 (measured, but used in place of a day-ahead forecast), the hours of daylight, working day or day off, and the
 month. The 2012 profile of the household is made of three consumption-level features (the mean and standard
 deviation of the logarithm of daily energy, and the mean logarithm of the highest half hour of the day), the
-24-atom fingerprint, the posterior probabilities of the 10 segments (Table~\ref{tab:seg}, with the 2013 model
+24-atom fingerprint, the posterior probabilities of the 3 segments (Table~\ref{tab:seg}, with the 2013 model
 kept unchanged) and 10 hand-crafted habit features commonly used in load profiling: the difference in log
 daily energy between winter and summer; the slope of log daily energy against temperature; the difference
 between days off and working days; the share of energy from 10:00 to 16:00 on working days and the share from
@@ -1029,7 +1016,7 @@ hypothesis 3.
   is 0.533, against 0.415 for the best context-only model; the difference is $+0.118$ (confidence interval
   from $+0.097$ to $+0.139$). Part (d) holds.
 \end{itemize}
-The GMM segments also add nothing beyond the consumption level (differences from $-0.006$ to $+0.002$, all
+The GMM segments also add nothing beyond the consumption level (differences from $-0.005$ to $+0.002$, all
 confidence intervals containing 0).
 
 \begin{table}[!htbp]
@@ -1041,7 +1028,7 @@ Feature set (number of features) & Logistic regression & Random forest & Gradien
 Context (4) & 0.696 & 0.701 & 0.701 \\
 Context and consumption level (7) & 0.749 & 0.761 & 0.758 \\
 Context, consumption level and atoms (31) & 0.746 & 0.754 & 0.756 \\
-Context, consumption level and GMM segment (17) & 0.752 & 0.762 & 0.752 \\
+Context, consumption level and GMM segment (10) & 0.749 & 0.763 & 0.753 \\
 Context, consumption level and habits (17) & 0.761 & \textbf{0.793} & 0.788 \\
 Context, consumption level, habits and atoms (41) & 0.758 & 0.781 & 0.790 \\
 \bottomrule
@@ -1081,19 +1068,20 @@ days with the same thresholds, then coding of every day with the 24-atom diction
   \item A cleaning summary (number of readings, clean days, interpolated and dropped days) and the atoms: the
   share of energy of each atom against the whole sample, and the curve of any chosen day with its
   reconstruction by the sparse code.
-  \item The segment from GMM tied ($k=10$) with the posterior probability of each segment, with a note
+  \item The segment from GMM tied ($k=3$) with the posterior probability of each segment, with a note
   when the largest one is below 0.9, because such households often change segment
   (Section~\ref{sec:retest}).
   \item The ACORN group predicted by logistic regression, with the contribution of each feature: its
   coefficient times its standardised value, which is the SHapley Additive exPlanations (SHAP) value of a
   linear model on the log-odds scale. The application states that the model's balanced accuracy is only 0.487.
   \item The mined ``behaviour $\to$ high-use day'' rules re-counted on the household's days, with the type of
-  day to target. For example, for the test household MAC004518, all 14 winter days with a 19:00 event in 2013
-  are high-use days, against 28\% on average for this household.
+  day to target. For example, for the test household MAC000331, which belongs to the night block segment, all 90
+  winter days with a night atom in 2013 are high-use days, against 39\% on average for this household.
   \item A forecast with the best model of section~\ref{sec:forecast}: the probability that each day of the year
   is a high-use day, computed from the household's profile in the previous year, with the 25\% of days to
-  target and the actual high-use days if the file has data for that year. For household MAC004518, the 92
-  targeted days catch 62 of the 95 high-use days of 2013 (Figure~\ref{fig:demo}).
+  target and the actual high-use days if the file has data for that year. For household MAC000331, the 92
+  targeted days catch 91 of the 157 high-use days of 2013, and every targeted day with clean data is a
+  high-use day (Figure~\ref{fig:demo}).
 \end{enumerate}
 The application does not retrain any model. The training step of the system learns the dictionary, the GMM,
 the classifier, the rules and the forecasting model with exactly the configuration of the experiments and
@@ -1104,7 +1092,7 @@ probability of each day match the results of the training step.
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=0.72\linewidth]{../app/screenshots/demo_forecast.png}
-\caption{The forecast part of the application with the test household MAC004518: probability that each day of
+\caption{The forecast part of the application with the test household MAC000331: probability that each day of
 2013 is a high-use day (blue line), threshold of the 25\% of days targeted (dashed line) and the actual
 high-use days (red dots).}
 \label{fig:demo}
@@ -1141,11 +1129,11 @@ the choice of BIC computed on the training households) gives the least stable se
 posterior probabilities. When the hyperparameters are chosen by GridSearchCV with BIC on held-out households,
 GMM tied is chosen and the segments are at least as stable as those of k-means; the GMM also gives
 the confidence of each household, which k-means does not have. An electricity company can apply a programme
-to the roughly 90\% of households assigned with confidence and treat the remaining households as lying
+to the 99\% of households assigned with confidence and treat the remaining households as lying
 between segments; when clustering on household-level fingerprints, the cost of this choice is negligible.
 Cross-validation also shows the limit of the data: only one main group and two small distinct groups (the
-night block and the late morning) are supported as clusters of their own, while the other segments are types
-of habit along a continuum, so stability indices must always be read together with the cluster sizes. Ward
+night block and the midday and 17:00 peaks) are supported as clusters of their own, while the habit types
+inside the main group lie along a continuum, so stability indices must always be read together with the cluster sizes. Ward
 linkage gives almost the same result as k-means because it has the same objective. The
 difference is the dendrogram, whose first split of the curve fingerprints finds the most distinct group (the
 night block) at once, but its memory grows as $n^2$, so the method suits household-level data only.
@@ -1162,9 +1150,9 @@ customers, for example ``a household with a regular event at 17:00 in winter''.
 The sparse code also helps association rule mining on load curves. The 10\% energy threshold turns each
 day into about 8.7 meaningful items, and the rules repeat on new households. Re-counted within each segment,
 the rules give each segment a type of day to target: the night block with winter days (confidence 0.87), the
-main segment and the afternoon segments with cold days that have an event from 15:00 to 16:30 (confidence
-from 0.48 to 0.63). Three small segments have no suitable rule, because the rules were mined on all
-households.
+main segment with cold days that have an event at 15:00 (confidence 0.51). In the midday and 17:00 peaks
+segment the targeting rule weakens on the 16 test households, because the rules were mined on all
+households and this segment has only 60 households.
 
 Segments based on electricity use behaviour say almost nothing about socio-economic class. The ACORN
 group can be predicted only weakly, even when hand-crafted features are added, and the shares of the ACORN
@@ -1205,8 +1193,8 @@ studies use survey data from the households themselves on a different data set.
   \item The tied form was considered only after hypothesis 2 turned out false; GridSearchCV then chose exactly this
   form, but the 2012 data do not confirm that it is more stable than k-means (part (a) of hypothesis 5
   and part (c) of hypothesis 9 are not decided). Stability is measured within the same year, so odd and even
-  weeks share the season. The ten segments are described with $k$ chosen by BIC on the training households,
-  which is more clusters than cross-validation supports ($k=3$).
+  weeks share the season. With $k=3$ the main segment holds 94\% of the households; the habit types inside it
+  (early risers, at home all day, two commuting peaks) are not separated into segments.
   \item The 10\% energy threshold and the consumption-level thresholds were chosen by the project; the
   targeting rule of each segment only re-counts the 15 rules mined on all households, and rules were not
   mined separately within each segment; the speed comparison between Apriori and FP-Growth is valid only for
@@ -1246,7 +1234,7 @@ The constraints below do not show in the data, but they decide whether the resul
   as a high user and given a worse offer), so the results should only be used at group level.
   \item Unobserved appliances and circumstances: the type of heating, a night tariff, the number of people,
   an electric vehicle or solar panels are not in the data. The night block segment probably already uses
-  off-peak electricity, so asking it to shift load is pointless; the all-day-at-home segment may include
+  off-peak electricity, so asking it to shift load is pointless; households with someone at home all day may include
   elderly or ill people who cannot shift their demand.
   \item Design of the tariff trial: about 1,100 households were on the dynamic tariff in 2013, with prices
   announced a day ahead \cite{ukpn2022smartmeter}. The price calendar is not in the Kaggle copy and the
@@ -1289,7 +1277,8 @@ only, no Docker), asked for the comparison of time and computing resources, aske
 algorithm, asked for a higher quality of the project (from this request the tool proposed and carried out the
 high-use day forecasting task), asked to focus on one main problem and agreed to household segmentation as the
 main problem, as the tool proposed (the tool added the GridSearchCV tuning step and the targeting rule of each
-segment, and then reorganised the report), checked the results and asked for revisions of the report. The
+segment, and then reorganised the report). The student then decided to use the model chosen by GridSearchCV
+($k=3$) as the segmentation model of the system. The student checked the results and asked for revisions of the report. The
 hypotheses of each experiment were committed to git before it was run, so the git history records the order of
 the work.
 

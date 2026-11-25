@@ -1,8 +1,8 @@
 """Household segmentation of the system and the retest measure of segment stability.
 
-The segments are a GMM with a tied covariance on standardised atom fingerprints (the model E3b / E3c found
-reliable), k chosen by BIC on train households. Stability is the retest ARI: the same model assigns each
-test household twice, from its odd-ISO-week days and from its even-ISO-week days.
+The segments are a GMM with a tied covariance on standardised atom fingerprints and k = 3, the model GridSearchCV
+chose by held-out BIC (E3g). Stability is the retest ARI: the same model assigns each test household twice, from
+its odd-ISO-week days and from its even-ISO-week days.
 """
 from __future__ import annotations
 
@@ -11,19 +11,17 @@ import pandas as pd
 from sklearn.metrics import adjusted_rand_score
 from sklearn.mixture import GaussianMixture
 
-KS = range(2, 11)
+K = 3  # E3g: GridSearchCV over k = 2..10 and the four covariance types, scored by held-out BIC
 SEEDS = range(5)
 
 
 def fit_segments(x: np.ndarray, train: np.ndarray) -> tuple[GaussianMixture, np.ndarray, pd.Series]:
-    """Tied GMM on standardised fingerprints: k by mean BIC over 5 seeds on train households, then the seed
-    with the lowest BIC. `order` lists the components by segment size over all households (S0 = largest)."""
-    fits = {(k, s): GaussianMixture(k, covariance_type="tied", n_init=3, random_state=s).fit(x[train])
-            for k in KS for s in SEEDS}
-    bic = pd.Series({ks: m.bic(x[train]) for ks, m in fits.items()})
-    k_best = int(bic.groupby(level=0).mean().idxmin())
-    model = fits[min(((k_best, s) for s in SEEDS), key=lambda ks: bic[ks])]
-    order = np.argsort(-np.bincount(model.predict(x), minlength=k_best))
+    """Tied GMM with K components on standardised fingerprints, the seed with the lowest BIC on train households.
+    `order` lists the components by segment size over all households (S0 = largest)."""
+    fits = {s: GaussianMixture(K, covariance_type="tied", n_init=3, random_state=s).fit(x[train]) for s in SEEDS}
+    bic = pd.Series({s: m.bic(x[train]) for s, m in fits.items()})
+    model = fits[bic.idxmin()]
+    order = np.argsort(-np.bincount(model.predict(x), minlength=K))
     return model, order, bic
 
 

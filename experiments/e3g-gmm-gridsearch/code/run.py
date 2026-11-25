@@ -24,7 +24,7 @@ from sklearn.model_selection import GridSearchCV, KFold
 from sklearn.preprocessing import StandardScaler
 
 from sparse_dictionary_gmm.dictionary import fingerprints
-from sparse_dictionary_gmm.segments import fit_segments, retest_boot
+from sparse_dictionary_gmm.segments import retest_boot
 
 ROOT = Path(__file__).resolve().parents[3]
 OUT = Path(__file__).resolve().parents[1] / "results"
@@ -118,14 +118,6 @@ def main() -> None:
             t = retest_boot(lab[("gmm", year)], lab[("kmeans", year)])
             result[rep][f"gmm_minus_kmeans_{year}"] = {**t, "verdict": verdict(t)}
         print(rep, json.dumps(result[rep], indent=1, default=float), flush=True)
-        if rep == "sparse":  # descriptive, added after the first run: the selected GMM against E3d's 10 segments
-            x_all = scaler.transform(reps13[rep]["full"])
-            m10, order, _ = fit_segments(x_all, train)
-            seg10 = m10.predict_proba(x_all)[:, order].argmax(axis=1)
-            sel = GaussianMixture(k, covariance_type=cov, n_init=3, random_state=0).fit(x).predict(x_all)
-            sel = np.argsort(np.argsort(-np.bincount(sel, minlength=k)))[sel]  # group 0 = largest
-            pd.crosstab(pd.Series(sel, name="selected_gmm_group"),
-                        pd.Series([f"S{j}" for j in seg10], name="e3d_segment")).to_csv(OUT / "e3g_vs_e3d_segments.csv")
 
     cv = pd.concat(tables, ignore_index=True)
     cv.to_csv(OUT / "e3g_cv.csv", index=False)

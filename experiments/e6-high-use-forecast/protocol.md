@@ -88,3 +88,6 @@ the best model (drop in test AUC).
 
 `results/e6_runs.csv`, `e6_result.json`, `e6_importance.csv`, `e6_test_predictions.npz`,
 `e6_auc.png`, `e6_targeting.png`.
+
+Amendment (2026-11-25): the segments are now the tied GMM with k = 3 selected by GridSearchCV in E3g
+(see E3d); the k = 10 run is in git history.

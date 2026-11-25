@@ -25,3 +25,6 @@ household.
   days.
 
 Outputs: `results/e5b_segments.csv`, `e5b_rules_by_segment.csv`, `e5b_result.json`.
+
+Amendment (2026-11-25): the segments are now the tied GMM with k = 3 selected by GridSearchCV in E3g
+(see E3d); the k = 10 run is in git history.

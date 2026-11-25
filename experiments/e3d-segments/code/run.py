@@ -1,6 +1,6 @@
-"""E3d (DESCRIPTIVE): household segments from the model E3b/E3c found reliable, GMM with a tied
-covariance on sparse fingerprints. k chosen by BIC on 2013 train households; portraits use all
-households (labels are only described, never used for fitting)."""
+"""E3d (DESCRIPTIVE): household segments of the system, GMM with a tied covariance on sparse fingerprints and
+k = 3 (chosen by GridSearchCV in E3g), fitted on 2013 train households; portraits use all households (labels
+are only described, never used for fitting)."""
 from __future__ import annotations
 
 import json
@@ -62,7 +62,7 @@ def main() -> None:
         ax.set_ylabel("mean relative load")
     fig.tight_layout(); fig.savefig(OUT / "segments_gmm_tied.png", dpi=150); plt.close(fig)
 
-    result = {"k_bic": k_best, "bic_mean_by_k": bic.groupby(level=0).mean().to_dict(),
+    result = {"k": k_best, "bic_by_seed": bic.to_dict(),
               "confident_share_all": float((conf >= 0.9).mean()), "segments": rows}
     (OUT / "e3d_result.json").write_text(json.dumps(result, indent=2, default=float))
     print(json.dumps(result, indent=2, default=float))

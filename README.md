@@ -108,7 +108,7 @@ src/sparse_dictionary_gmm/   the system
   lcl.py         download + clean the LCL data of one year (local time), cache data/processed/lcl<year>_*
   features.py    relative shapes, dictionary learning and sparse codes, level and habit features
   dictionary.py  the 24-atom dictionary (learn, cache codes), household fingerprints
-  segments.py    tied-GMM household segments (k by BIC), retest ARI
+  segments.py    tied-GMM household segments (k = 3, chosen by GridSearchCV in E3g), retest ARI
   acorn.py       ACORN group classifiers: feature sets, GridSearchCV, test scores
   rules.py       association rules: items, FP-Growth mining, 'behaviour -> high-use day' rules
   forecast.py    high-use day forecast: day context, previous-year profiles, GridSearchCV
