@@ -1,177 +1,61 @@
 {
-  "k_bic": 10,
-  "bic_mean_by_k": {
-    "2": 49090.62684740087,
-    "3": 48339.95212383637,
-    "4": 48228.30603077336,
-    "5": 47782.185663310396,
-    "6": 47725.27710852976,
-    "7": 47660.68317624065,
-    "8": 47442.782794824634,
-    "9": 47471.590442491724,
-    "10": 47416.80256068881
+  "k": 3,
+  "bic_by_seed": {
+    "0": 48278.537711014236,
+    "1": 48421.631379465514,
+    "2": 48271.23460318638,
+    "3": 48449.82068141082,
+    "4": 48278.53624410487
   },
-  "confident_share_all": 0.8789004457652303,
+  "confident_share_all": 0.9895988112927192,
   "segments": [
     {
       "segment": "S0",
-      "households": 977,
-      "share": 0.725854383358098,
-      "mean_daily_kwh": 10.438167522327896,
-      "confident_share": 0.9007164790174002,
+      "households": 1260,
+      "share": 0.9361069836552749,
+      "mean_daily_kwh": 10.279677334920361,
+      "confident_share": 0.9952380952380953,
       "top_atoms": [
-        "A23 (23:00, x1.17)",
-        "A22 (21:00, x1.13)",
-        "A20 (19:30, x1.08)"
+        "A05 (08:30, x1.04)",
+        "A20 (19:30, x1.03)",
+        "A21 (20:00, x1.03)"
       ],
-      "acorn_Affluent": 0.41146366427840325,
-      "acorn_Comfortable": 0.28863868986693964,
-      "acorn_Adversity": 0.2998976458546571,
-      "tou_share": 0.218014329580348
+      "acorn_Affluent": 0.3984126984126984,
+      "acorn_Comfortable": 0.2833333333333333,
+      "acorn_Adversity": 0.31825396825396823,
+      "tou_share": 0.20317460317460317
     },
     {
       "segment": "S1",
-      "households": 91,
-      "share": 0.0676077265973254,
-      "mean_daily_kwh": 8.824376890017339,
-      "confident_share": 0.8901098901098901,
+      "households": 60,
+      "share": 0.04457652303120357,
+      "mean_daily_kwh": 8.335054589384672,
+      "confident_share": 0.8833333333333333,
       "top_atoms": [
-        "A01 (06:30, x5.73)",
-        "A02 (07:00, x2.10)",
-        "A03 (07:30, x1.92)"
+        "A16 (17:00, x3.42)",
+        "A11 (12:30, x3.38)",
+        "A17 (17:30, x2.58)"
       ],
-      "acorn_Affluent": 0.32967032967032966,
-      "acorn_Comfortable": 0.25274725274725274,
-      "acorn_Adversity": 0.4175824175824176,
-      "tou_share": 0.18681318681318682
+      "acorn_Affluent": 0.2,
+      "acorn_Comfortable": 0.48333333333333334,
+      "acorn_Adversity": 0.31666666666666665,
+      "tou_share": 0.21666666666666667
     },
     {
       "segment": "S2",
-      "households": 90,
-      "share": 0.06686478454680535,
-      "mean_daily_kwh": 12.435153676807364,
-      "confident_share": 0.6333333333333333,
+      "households": 26,
+      "share": 0.019316493313521546,
+      "mean_daily_kwh": 20.66372232566674,
+      "confident_share": 0.9615384615384616,
       "top_atoms": [
-        "A05 (08:30, x2.61)",
-        "A08 (10:30, x0.98)",
-        "A02 (07:00, x0.75)"
+        "A00 (00:30, x16.86)",
+        "A08 (10:30, x1.71)",
+        "A02 (07:00, x1.24)"
       ],
-      "acorn_Affluent": 0.3,
-      "acorn_Comfortable": 0.3888888888888889,
-      "acorn_Adversity": 0.3111111111111111,
-      "tou_share": 0.14444444444444443
-    },
-    {
-      "segment": "S3",
-      "households": 51,
-      "share": 0.03789004457652303,
-      "mean_daily_kwh": 7.979158659722022,
-      "confident_share": 0.8235294117647058,
-      "top_atoms": [
-        "A03 (07:30, x3.47)",
-        "A19 (19:00, x3.19)",
-        "A02 (07:00, x2.54)"
-      ],
-      "acorn_Affluent": 0.37254901960784315,
-      "acorn_Comfortable": 0.27450980392156865,
-      "acorn_Adversity": 0.35294117647058826,
-      "tou_share": 0.11764705882352941
-    },
-    {
-      "segment": "S4",
-      "households": 30,
-      "share": 0.022288261515601784,
-      "mean_daily_kwh": 10.297568560253701,
-      "confident_share": 0.8666666666666667,
-      "top_atoms": [
-        "A16 (17:00, x5.52)",
-        "A15 (16:30, x4.16)",
-        "A17 (17:30, x2.13)"
-      ],
-      "acorn_Affluent": 0.23333333333333334,
-      "acorn_Comfortable": 0.3333333333333333,
-      "acorn_Adversity": 0.43333333333333335,
-      "tou_share": 0.23333333333333334
-    },
-    {
-      "segment": "S5",
-      "households": 30,
-      "share": 0.022288261515601784,
-      "mean_daily_kwh": 8.051625604263029,
-      "confident_share": 0.9,
-      "top_atoms": [
-        "A11 (12:30, x4.39)",
-        "A12 (13:00, x4.12)",
-        "A13 (13:30, x3.84)"
-      ],
-      "acorn_Affluent": 0.3,
-      "acorn_Comfortable": 0.3,
-      "acorn_Adversity": 0.4,
-      "tou_share": 0.2
-    },
-    {
-      "segment": "S6",
-      "households": 24,
-      "share": 0.017830609212481426,
-      "mean_daily_kwh": 7.583821253699942,
-      "confident_share": 0.875,
-      "top_atoms": [
-        "A21 (20:00, x5.08)",
-        "A22 (21:00, x2.58)",
-        "A20 (19:30, x2.47)"
-      ],
-      "acorn_Affluent": 0.5,
-      "acorn_Comfortable": 0.2916666666666667,
-      "acorn_Adversity": 0.20833333333333334,
-      "tou_share": 0.20833333333333334
-    },
-    {
-      "segment": "S7",
-      "households": 22,
-      "share": 0.01634472511144131,
-      "mean_daily_kwh": 20.864100404511166,
-      "confident_share": 1.0,
-      "top_atoms": [
-        "A00 (00:30, x19.12)",
-        "A02 (07:00, x1.30)",
-        "A01 (06:30, x1.04)"
-      ],
-      "acorn_Affluent": 0.4090909090909091,
-      "acorn_Comfortable": 0.13636363636363635,
-      "acorn_Adversity": 0.45454545454545453,
-      "tou_share": 0.0
-    },
-    {
-      "segment": "S8",
-      "households": 17,
-      "share": 0.01263001485884101,
-      "mean_daily_kwh": 8.531913042799003,
-      "confident_share": 0.8823529411764706,
-      "top_atoms": [
-        "A17 (17:30, x7.70)",
-        "A16 (17:00, x3.08)",
-        "A18 (18:00, x2.53)"
-      ],
-      "acorn_Affluent": 0.35294117647058826,
-      "acorn_Comfortable": 0.23529411764705882,
-      "acorn_Adversity": 0.4117647058823529,
-      "tou_share": 0.11764705882352941
-    },
-    {
-      "segment": "S9",
-      "households": 14,
-      "share": 0.010401188707280832,
-      "mean_daily_kwh": 9.00031023675172,
-      "confident_share": 0.8571428571428571,
-      "top_atoms": [
-        "A09 (11:30, x5.31)",
-        "A10 (12:00, x4.50)",
-        "A04 (08:00, x2.77)"
-      ],
-      "acorn_Affluent": 0.2857142857142857,
-      "acorn_Comfortable": 0.14285714285714285,
-      "acorn_Adversity": 0.5714285714285714,
-      "tou_share": 0.07142857142857142
+      "acorn_Affluent": 0.4230769230769231,
+      "acorn_Comfortable": 0.11538461538461539,
+      "acorn_Adversity": 0.46153846153846156,
+      "tou_share": 0.038461538461538464
     }
   ]
 }
