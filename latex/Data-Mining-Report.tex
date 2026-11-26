@@ -155,9 +155,8 @@ atom (gọi là sparse code), rồi dùng sparse code để phân khúc các h�
 \subsection{Cách đánh giá}
 Các hộ được chia một lần thành hộ huấn luyện và hộ kiểm tra (mục~\ref{sec:split}). Mọi mô hình chỉ học trên hộ
 huấn luyện và được đánh giá trên hộ kiểm tra. Trước khi chạy mỗi thí nghiệm, giả thuyết, chỉ số đo và ngưỡng kết
-luận được ghi lại và commit vào git, để kết quả không làm thay đổi cách đánh giá. Các giả thuyết lấy lại những kết
-luận mà một phiên bản trước của đồ án đã tìm thấy trên dữ liệu London năm 2013, để xem chúng có lặp lại trên dữ
-liệu mới hay không. Bảng~\ref{tab:hyp} liệt kê bảy giả thuyết. Với các mô hình phân lớp, chỉ số chính là Area Under
+luận được ghi lại và commit vào git, để kết quả không làm thay đổi cách đánh giá. Bảng~\ref{tab:hyp} liệt kê bảy
+giả thuyết. Với các mô hình phân lớp, chỉ số chính là Area Under
 the Curve (AUC) của đường cong Receiver Operating Characteristic (ROC), bằng 0,5 khi đoán ngẫu nhiên.
 
 \begin{table}[!htbp]
@@ -176,7 +175,7 @@ tra \\
 Information Criterion (BIC) trên phần giữ lại của 5-fold cross-validation: cấu hình được chọn không phải GMM full
 (a); GMM được chọn không kém k-means cùng số cụm quá 0,05 về độ ổn định (b). & Hộ huấn luyện, hộ kiểm tra \\
 6 & Apriori và FP-Growth cho cùng các frequent itemset (a); ít nhất 95\% số luật khai phá trên hộ huấn luyện vẫn
-có lift từ 1,1 trở lên trên hộ kiểm tra (b). & Ngày, mọi hộ \\
+có lift từ 1,1 trở lên trên hộ kiểm tra (b). & Ngày, hộ huấn luyện và hộ kiểm tra \\
 7 & Thêm atom vào đặc trưng mức dùng làm tăng AUC khi nhận ra hộ có bơm nhiệt (a) và hộ có xe điện (b). & Hộ
 kiểm tra \\
 \bottomrule
@@ -496,7 +495,7 @@ Bảng~\ref{tab:retest} và Hình~\ref{fig:retest} cho kết quả trên 717 h�
   trên $-0{,}05$, nên giả thuyết 3 đúng.
   \item Ward kém k-means $0{,}020$ (từ $-0{,}0501$ đến $+0{,}012$). Cận dưới thấp hơn ngưỡng $-0{,}05$ đúng
   $0{,}0001$, nên giả thuyết 4 chưa kết luận được; với vân tay đường cong hai thuật toán gần như bằng nhau
-  ($-0{,}000$, từ $-0{,}023$ đến $+0{,}021$). Kết quả hợp lý vì Ward gộp cụm theo đúng hàm mục tiêu của k-means.
+  (chênh lệch dưới $0{,}001$, từ $-0{,}023$ đến $+0{,}021$). Kết quả hợp lý vì Ward gộp cụm theo đúng hàm mục tiêu của k-means.
   \item Single và average linkage bị chaining: ở mọi $k$, một cụm chứa từ 93\% đến 100\% số hộ kiểm tra, các cụm
   còn lại chỉ gồm vài hộ khác thường. ARI cao của chúng với vân tay đường cong chỉ do gần như mọi hộ nằm chung một
   cụm. Complete linkage giữ cụm lớn nhất từ 31\% đến 56\% và ổn định ngang k-means ($+0{,}028$, từ $-0{,}011$ đến
@@ -794,13 +793,13 @@ Chi phí & k-means, GMM, Ward theo hộ và theo ngày & thời gian, bộ nhớ
 \end{table}
 
 \subsection{Nhận xét về kết quả}
-Kết quả trên dữ liệu London lặp lại trên dữ liệu Flanders năm 2024 ở những điểm chính. Sparse code mô tả một ngày
+Ở bước trích xuất đặc trưng, sparse code mô tả một ngày
 tốt hơn PCA và VQ với cùng số hệ số, và các atom có nghĩa: chúng thay đổi theo mùa, theo ngày nghỉ và theo thiết bị
 đúng như giờ đỉnh của chúng gợi ý. Trong gom cụm, dạng ma trận hiệp phương sai ảnh hưởng tới độ ổn định nhiều hơn
 cách mô tả hộ: GMM full, cũng là lựa chọn của BIC tính trên hộ huấn luyện, cho phân khúc kém ổn định nhất, còn GMM
 tied ổn định ngang k-means và cho thêm mức chắc chắn của từng hộ, điều k-means không có.
 
-Điểm khác so với dữ liệu London nằm ở số cụm. GridSearchCV chọn đúng dạng tied, nhưng BIC trên phần giữ lại gần như
+Kết quả về số cụm kém rõ ràng hơn. GridSearchCV chọn đúng dạng tied, nhưng BIC trên phần giữ lại gần như
 bằng nhau với $k$ từ 2 đến 4, và cấu hình được chọn ($k=2$) kém ổn định hơn k-means cùng số cụm. Hai phân khúc tìm được
 là hai đầu của một dải liên tục: hộ dùng điện vào buổi sáng và buổi tối, phần lớn có pin mặt trời, và hộ dùng điện
 về đêm, nhiều bơm nhiệt và xe điện hơn. Chỉ 57\% số hộ được xếp nhóm chắc chắn. Với dữ liệu này, đường cong điện năng

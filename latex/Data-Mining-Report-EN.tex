@@ -161,8 +161,7 @@ electricity use. The specific objectives are:
 The households are split once into training and test households (Section~\ref{sec:split}). Every model is learned
 on the training households only and assessed on the test households. Before each experiment is run, its
 hypothesis, metric and decision threshold are written down and committed to git, so that the results cannot change
-the way they are assessed. The hypotheses take up the conclusions that an earlier version of the project found on
-London data from 2013, to see whether they repeat on the new data. Table~\ref{tab:hyp} lists the seven
+the way they are assessed. Table~\ref{tab:hyp} lists the seven
 hypotheses. For classification models, the main metric is the Area Under the Curve (AUC) of the Receiver Operating
 Characteristic (ROC) curve, which equals 0.5 for random guessing.
 
@@ -185,7 +184,7 @@ the Bayesian Information Criterion (BIC) on the held-out fold of 5-fold cross-va
 configuration is not GMM full (a); the selected GMM is worse than k-means with the same number of clusters by no
 more than 0.05 in stability (b). & Training households, test households \\
 6 & Apriori and FP-Growth give the same frequent itemsets (a); at least 95\% of the rules mined on the training
-households still have a lift of 1.1 or more on the test households (b). & Days, all households \\
+households still have a lift of 1.1 or more on the test households (b). & Days, training and test households \\
 7 & Adding atoms to the consumption level features raises the AUC for detecting households with a heat pump (a)
 and households with an electric vehicle (b). & Test households \\
 \bottomrule
@@ -529,7 +528,7 @@ Table~\ref{tab:retest} and Figure~\ref{fig:retest} give the results on the 717 t
   interval lies above $-0.05$, so hypothesis 3 holds.
   \item Ward is worse than k-means by $0.020$ (from $-0.0501$ to $+0.012$). The lower bound is below the threshold
   of $-0.05$ by exactly $0.0001$, so hypothesis 4 is inconclusive; with the curve fingerprint the two algorithms are
-  almost equal ($-0.000$, from $-0.023$ to $+0.021$). The result is plausible because Ward merges clusters by the
+  almost equal (difference below $0.001$, from $-0.023$ to $+0.021$). The result is plausible because Ward merges clusters by the
   same objective function as k-means.
   \item Single and average linkage suffer from chaining: at every $k$, one cluster holds 93\% to 100\% of the test
   households and the other clusters contain only a few unusual households. Their high ARI with the curve fingerprint
@@ -850,14 +849,14 @@ Cost & k-means, GMM, Ward by household and by day & time, memory & by household:
 \end{table}
 
 \subsection{Remarks on the results}
-The results on the London data repeat on the Flanders data of 2024 in the main points. The sparse code describes a day
+In the feature extraction step, the sparse code describes a day
 better than PCA and VQ with the same number of coefficients, and the atoms are meaningful: they change with the
 season, with days off and with equipment exactly as their peak hours suggest. In clustering, the covariance matrix
 shape affects stability more than the household description does: GMM full, which is also the choice of BIC computed
 on the training households, gives the least stable segments, while GMM tied is as stable as k-means and adds a
 confidence level for each household, which k-means does not have.
 
-The difference from the London data lies in the number of clusters. GridSearchCV selects the right shape, tied, but the
+The number of clusters is less clear. GridSearchCV selects the right shape, tied, but the
 held-out BIC is almost equal for $k$ from 2 to 4, and the selected configuration ($k=2$) is less stable than k-means
 with the same number of clusters. The two segments found are the two ends of a continuous range: households that use
 electricity in the morning and evening, mostly with solar panels, and households that use electricity at night, with
