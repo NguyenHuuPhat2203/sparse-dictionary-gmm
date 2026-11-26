@@ -1,52 +1,37 @@
-# E3 — Analysis (H2)
+# E3 - Analysis
 
-CONFIRMATORY. 942 train / 404 test households; 2 representations x 2 algorithms x k = 2..10 x 5 seeds.
-Files: `results/e3_summary.csv`, `e3_runs.csv`, `e3_result.json`, `selection_and_retest.png`,
-`segments_gmm_sparse.png`.
+Retest ARI on the 717 test households, averaged over k = 2..10 (and 5 seeds), with the share of the largest
+cluster (full-year fingerprints):
 
-## Model selection
+| Model | Atom fingerprint | Largest cluster (atom) | Curve fingerprint |
+|---|---|---|---|
+| k-means | 0.763 | 16% to 52% | 0.786 |
+| GMM spherical | 0.751 | 13% to 54% | 0.781 |
+| GMM diag | 0.748 | 13% to 61% | 0.782 |
+| GMM tied | 0.778 | 29% to 80% | 0.778 |
+| GMM full | 0.587 | 21% to 77% | 0.648 |
+| Ward | 0.743 | 19% to 64% | 0.786 |
+| complete linkage | 0.791 | 31% to 56% | 0.823 |
+| average linkage | 0.774 | 93% to 100% | 0.880 |
+| single linkage | 0.469 | 98% to 100% | 1.000 |
 
-- BIC chose full covariance for every (representation, k).
-- ICL (and BIC) of GMM-SPARSE is smallest at k = 2 and grows with k, so k* = 2 sits on the lower
-  edge of the grid: with full covariances (324 parameters per component on 24 features) the data
-  do not pay for more components. For RAW, BIC/ICL are smallest at k = 3.
-- Silhouettes are low everywhere (0.01-0.30): household behaviour is a continuum, not well-separated
-  groups. NMI with ACORN group and with tariff is below 0.016 for every model: the segments are
-  almost independent of both labels.
+Hypotheses (atom fingerprints, difference to k-means with 95% bootstrap interval):
 
-## Test-retest reliability (odd vs even ISO weeks, test households)
+- H2 supported: GMM full - k-means = -0.176 [-0.212, -0.139]. On the curve fingerprints -0.138 [-0.177, -0.103].
+- H3 supported: GMM tied - k-means = +0.015 [-0.017, +0.043], above -0.05.
+- H4 inconclusive: Ward - k-means = -0.020 [-0.0501, +0.012]; the lower bound misses -0.05 by 0.0001. Ward and
+  k-means are as stable as each other on the curve fingerprints (-0.000 [-0.023, +0.021]).
 
-| | k = 2 (k*) | mean over k = 2..10 |
-|---|---|---|
-| k-means, raw | 0.858 | 0.800 |
-| k-means, sparse | 0.829 | 0.743 |
-| GMM, raw | 0.789 | 0.663 |
-| GMM, sparse | 0.614 | 0.527 |
+The London results replicate: the full covariance is the least stable model on both fingerprints, the tied
+covariance matches k-means, Ward follows k-means. Average and single linkage look stable only because
+nearly every household sits in one cluster (chaining); complete linkage keeps 31% to 56% in its largest
+cluster on atoms and is as stable as k-means (+0.028, interval contains 0).
 
-Paired bootstrap at k* (1000 resamples of test households):
-- H2a GMM-sparse - k-means-sparse = -0.215, 95% CI [-0.337, -0.098]: **REFUTED**.
-- H2b GMM-sparse - GMM-raw = -0.174, 95% CI [-0.280, -0.063]: **REFUTED**.
-- Not part of H2: k-means-sparse - k-means-raw = -0.029 [-0.125, 0.069] (no difference);
-  GMM-raw - k-means-raw = -0.070 [-0.164, 0.021].
-
-The robustness check agrees: averaged over k, both k-means models are more reliable than both GMMs.
-GMMs also have lower seed stability (sparse GMM 0.35-0.64 pairwise ARI for k >= 3 vs k-means
-0.55-0.99) and leave components empty on test households (minimum cluster share 0 for raw GMM at
-k >= 4, sparse GMM at k >= 9): tiny full-covariance components fitted to a few train households.
-
-## Segments at k* (GMM-sparse, seed 0)
-
-S0 (30% of households): a sharp morning peak (atoms A02-A04, 07:00-08:00 events), low night, strong
-evening peak: "early-start commuter" households. S1 (70%): flat morning, higher night load (A00),
-daytime plateau (A05) and late evening (A23): "home-based / late" households.
-
-## What it rules out / suggests
-
-- Rules out: "a full-covariance GMM gives more reliable household segments than k-means" on these
-  fingerprints, and "sparse fingerprints are more reliable than raw shapes" (no difference for
-  k-means, worse for GMM).
-- Suggests (to test in E3b, exploratory): without separated clusters a full-covariance GMM splits
-  households by spread (tight core vs broad halo) rather than by location, so its boundary runs
-  through the dense core and households near it flip between halves of the year. Constraining the
-  covariance (tied / spherical) should recover k-means-like reliability, and the GMM posterior
-  should flag the households whose segment is unreliable.
+The in-sample BIC and ICL of the train households choose GMM full with k = 3 (atoms) and k = 4 (curve), the
+least stable configurations; for spherical, diag and tied they keep falling up to k = 10, the edge of the grid.
+Posteriors of GMM tied: 77% of the test households have a maximum posterior >= 0.9, and these change cluster
+Fit times on the 1,673 train households, one thread: 0.09 s (k-means) to 0.78 s (GMM full) per fit on
+average. NMI between the clusters and the eight equipment samples is 0.07 to 0.24 for k-means, the GMMs and
+Ward (highest: GMM tied on atoms, 0.24): the clusters carry some of the equipment but do not reproduce it.
+average. The import curve alone (NMI with the eight equipment samples 0.16 to 0.24 for k-means and GMM) carries
+some of the equipment, but no clustering reproduces the samples.

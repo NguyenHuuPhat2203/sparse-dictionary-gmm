@@ -1,4 +1,4 @@
-"""E1: data-quality statistics before/after cleaning, attribute selection, figures (descriptive)."""
+"""E1 (DESCRIPTIVE, see ../protocol.md): what the cleaning removes and what the 2024 data look like."""
 from __future__ import annotations
 
 import json
@@ -11,172 +11,102 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
-from sparse_dictionary_gmm import lcl
-from sparse_dictionary_gmm.features import household_mean, relative_shapes
+from sparse_dictionary_gmm import fluvius
+from sparse_dictionary_gmm.features import relative_shapes
 from sparse_dictionary_gmm.settings import PROCESSED_DIR
 
 OUT = Path(__file__).resolve().parents[1] / "results"
 HOURS = np.arange(48) / 2
+NAMES = {"heat_pump": "heat pump", "ev": "EV", "pv": "PV"}
+MIDDAY = slice(22, 30)  # 11:00-15:00
 
 
-def md(df: pd.DataFrame, floatfmt: str = "{:,.3f}") -> str:
-    """Small markdown table without the tabulate dependency."""
-    cells = df.map(lambda v: floatfmt.format(v) if isinstance(v, float) else f"{v:,}" if isinstance(v, (int, np.integer)) else str(v))
-    head = "| " + " | ".join(map(str, [df.index.name or "", *df.columns])) + " |"
-    sep = "|" + "---|" * (len(df.columns) + 1)
-    rows = ["| " + " | ".join([str(i), *r]) + " |" for i, r in zip(df.index, cells.to_numpy())]
-    return "\n".join([head, sep, *rows])
+def outliers(total: np.ndarray, hh: np.ndarray, season: np.ndarray, workday: np.ndarray, daily: np.ndarray) -> dict:
+    """Tukey's fences (1.5 IQR) on log daily kWh, within each household and between households."""
+    log = pd.Series(np.log(total))
+    q1, q3 = log.groupby(hh).quantile(0.25).to_numpy()[hh], log.groupby(hh).quantile(0.75).to_numpy()[hh]
+    low, high = log < q1 - 1.5 * (q3 - q1), log > q3 + 1.5 * (q3 - q1)
+    ratio = total / pd.Series(total).groupby(hh).median().to_numpy()[hh]
+    lq1, lq3 = np.quantile(np.log(daily), [0.25, 0.75])
+    lo_h, hi_h = np.exp(lq1 - 1.5 * (lq3 - lq1)), np.exp(lq3 + 1.5 * (lq3 - lq1))
+    return {"within_low_days": int(low.sum()), "within_high_days": int(high.sum()),
+            "within_low_share": float(low.mean()), "within_high_share": float(high.mean()),
+            "high_median_ratio": float(np.median(ratio[high])), "low_median_ratio": float(np.median(ratio[low])),
+            "high_winter_share": float((season[high] == "Winter").mean()), "all_winter_share": float((season == "Winter").mean()),
+            "low_nonworkday_share": float((~workday[low]).mean()), "all_nonworkday_share": float((~workday).mean()),
+            "between_low_households": int((daily < lo_h).sum()), "between_high_households": int((daily > hi_h).sum()),
+            "between_fences_kwh": [float(lo_h), float(hi_h)]}
 
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    q = json.loads((PROCESSED_DIR / f"{lcl.prefix()}_quality.json").read_text())
-    kwh, hh, day, info, cal = lcl.load()
+    kwh, hh, day, info, cal = fluvius.load()
+    quality = json.loads((PROCESSED_DIR / "fluvius_quality.json").read_text())
+    quality.pop("missing_hist")
     r, total = relative_shapes(kwh)
-    tables, summary = [], {}
-
-    # 1. Raw data issues (all years, all households).
-    raw = pd.DataFrame({"count": [q["raw_households"], q["raw_rows"], q["raw_null"], q["raw_off_grid"],
-                                  q["raw_duplicates"], q["raw_implausible"]]},
-                       index=pd.Index(["households", "half-hour rows", "'Null' readings", "off-grid timestamps",
-                                       "duplicate (LCLid, tstp)", f"readings > {lcl.MAX_KWH_HH} kWh/hh"], name=f"raw (2011-2014, {len(lcl.BLOCKS)} of 112 blocks)"))
-    raw["share of rows"] = raw["count"] / q["raw_rows"]
-    raw.loc["households", "share of rows"] = np.nan
-    tables.append(("Raw data issues", md(raw, "{:.6f}")))
-
-    # 2. Cleaning funnel for 2013.
-    funnel = pd.DataFrame({"count": [
-        q["days_dropped_clock_change"], q["window_household_days"], q["days_absent"], q["days_interpolated"],
-        q["slots_interpolated"], q["days_dropped_missing"], q["days_dropped_near_zero"], q["days_dropped_constant"],
-        q["households_with_window_data"], q["households_dropped_few_days"], q["households_dropped_unknown_acorn"],
-        q["days_dropped_household_filter"], q["final_households"], q["final_days"]]},
-        index=pd.Index(["days dropped: clock change (23 h / 25 h local days)", "household-days with >=1 reading",
-                        "whole days without any reading (inside a household's span)",
-                        f"days with 1-{lcl.MAX_GAP_SLOTS} missing half-hours (interpolated)", "half-hours interpolated",
-                        f"days dropped: >{lcl.MAX_GAP_SLOTS} missing half-hours", f"days dropped: total < {lcl.MIN_DAY_KWH} kWh",
-                        "days dropped: constant (stuck meter)", "households with 2013 data",
-                        f"households dropped: < {lcl.MIN_DAYS} clean days", "households dropped: ACORN-U / missing",
-                        "days dropped with those households", "final households", "final household-days"], name="2013 cleaning"))
-    tables.append(("Cleaning funnel (2013)", md(funnel)))
-
-    hist = np.asarray(q["missing_hist"])
-    fig, ax = plt.subplots(figsize=(7, 3.2))
-    ax.bar(np.arange(len(hist)), hist, color="tab:blue")
-    ax.axvline(lcl.MAX_GAP_SLOTS + 0.5, color="tab:red", ls="--", label=f"interpolation limit ({lcl.MAX_GAP_SLOTS} half-hours)")
-    ax.set_yscale("log"); ax.set_xlabel("missing half-hours in the day"); ax.set_ylabel("household-days (log)")
-    ax.legend(); fig.tight_layout(); fig.savefig(OUT / "missing_per_day.png", dpi=150); plt.close(fig)
-    summary["missing_share_of_days_with_any_gap"] = float(hist[1:].sum() / hist.sum())
-
-    # 3. Final sample composition.
-    comp = pd.crosstab(info["acorn_group"], [info["split"], info["tariff"]], margins=True)
-    comp.index.name = "ACORN group"
-    comp.columns = [" ".join(c).strip() if isinstance(c, tuple) else c for c in comp.columns]
-    tables.append(("Households after cleaning (split x tariff)", md(comp)))
-
-    per_hh = pd.DataFrame({"daily_kwh": household_mean(total[:, None], hh, len(info))[:, 0],
-                           "days": np.bincount(hh, minlength=len(info))})
-    per_hh["acorn_group"] = info["acorn_group"]
-    desc = per_hh.groupby("acorn_group").agg(households=("days", "size"), days_mean=("days", "mean"),
-                                             kwh_mean=("daily_kwh", "mean"), kwh_median=("daily_kwh", "median"),
-                                             kwh_p5=("daily_kwh", lambda s: s.quantile(0.05)),
-                                             kwh_p95=("daily_kwh", lambda s: s.quantile(0.95)))
-    desc.index.name = "ACORN group"
-    tables.append(("Mean daily kWh per household", md(desc, "{:.2f}")))
-    day_stats = pd.Series(total).describe(percentiles=[0.01, 0.05, 0.5, 0.95, 0.99])
-    tables.append(("Daily kWh over all clean household-days", md(day_stats.to_frame("daily kWh"), "{:.3f}")))
-
-    fig, ax = plt.subplots(figsize=(7, 3.2))
-    for g, c in zip(lcl.GROUPS, ["tab:green", "tab:orange", "tab:red"]):
-        v = np.sort(per_hh.loc[per_hh["acorn_group"] == g, "daily_kwh"].to_numpy())
-        ax.step(v, np.arange(1, len(v) + 1) / len(v), color=c, label=f"{g} (n={len(v)}, median {np.median(v):.1f})")
-    ax.set_xscale("log"); ax.set_xlabel("mean daily kWh of a household (log scale)"); ax.set_ylabel("cumulative share of households"); ax.legend(fontsize=8)
-    fig.tight_layout(); fig.savefig(OUT / "daily_kwh_by_acorn.png", dpi=150); plt.close(fig)
-
-    # 3b. Outliers: Tukey fences (1.5 IQR) on log daily kWh, within each household (days) and across households.
-    log_total = np.log(total)
-    quart = pd.Series(log_total).groupby(hh).quantile([0.25, 0.75]).unstack()
-    iqr = (quart[0.75] - quart[0.25]).to_numpy()
-    low_day = log_total < (quart[0.25].to_numpy() - 1.5 * iqr)[hh]
-    high_day = log_total > (quart[0.75].to_numpy() + 1.5 * iqr)[hh]
-    log_hh = np.log(per_hh["daily_kwh"].to_numpy())
-    h1, h3 = np.quantile(log_hh, [0.25, 0.75])
-    hh_lo, hh_hi = np.exp(h1 - 1.5 * (h3 - h1)), np.exp(h3 + 1.5 * (h3 - h1))
-    outl = pd.DataFrame({"count": [int(low_day.sum()), int(high_day.sum()), int((per_hh["daily_kwh"] < hh_lo).sum()),
-                                   int((per_hh["daily_kwh"] > hh_hi).sum())],
-                         "share": [low_day.mean(), high_day.mean(), (per_hh["daily_kwh"] < hh_lo).mean(),
-                                   (per_hh["daily_kwh"] > hh_hi).mean()]},
-                        index=pd.Index(["household-days below their household's lower fence",
-                                        "household-days above their household's upper fence",
-                                        f"households below the lower fence ({hh_lo:.2f} kWh/day)",
-                                        f"households above the upper fence ({hh_hi:.1f} kWh/day)"],
-                                       name="Tukey fences, 1.5 IQR of log daily kWh"))
-    tables.append(("Outliers (kept, see analysis.md)", md(outl, "{:.4f}")))
-    median_day = pd.Series(total).groupby(hh).median().to_numpy()[hh]
-    season_all, workday_all = cal["season"].to_numpy()[day], cal["workday"].to_numpy()[day]
-    summary["outliers"] = {
-        "high_days_winter_share": float((season_all[high_day] == "Winter").mean()),
-        "all_days_winter_share": float((season_all == "Winter").mean()),
-        "low_days_nonworkday_share": float((~workday_all[low_day]).mean()),
-        "all_days_nonworkday_share": float((~workday_all).mean()),
-        "high_days_median_ratio_to_household_median": float(np.median(total[high_day] / median_day[high_day])),
-        "low_days_median_ratio_to_household_median": float(np.median(total[low_day] / median_day[low_day])),
-    }
-
-    # 4. Normalisation: mean relative shape by season x day type (train households only).
-    train = info["split"].to_numpy()[hh] == "train"
+    daily = pd.Series(total).groupby(hh).mean().to_numpy()
     season = cal["season"].to_numpy()[day]
     workday = cal["workday"].to_numpy()[day]
-    fig, axes = plt.subplots(1, 2, figsize=(10, 3.4), sharey=True)
-    for ax, wd, title in zip(axes, [True, False], ["workdays", "weekends / holidays"]):
-        for s, c in zip(["Winter", "Spring", "Summer", "Autumn"], ["tab:blue", "tab:green", "tab:red", "tab:orange"]):
-            m = train & (season == s) & (workday == wd)
-            ax.plot(HOURS, r[m].mean(axis=0), color=c, label=s)
-        ax.set_title(title); ax.set_xlabel("local time (London), start of half-hour"); ax.set_xticks(range(0, 25, 3))
-    axes[0].set_ylabel("relative load (day mean = 1)"); axes[1].legend()
-    fig.tight_layout(); fig.savefig(OUT / "mean_shape_season_daytype.png", dpi=150); plt.close(fig)
+    temp = cal["temperature"].to_numpy()[day]
+    eq = {e: info[e].to_numpy()[hh] == 1 for e in fluvius.EQUIPMENT}
 
-    # 5. Attribute selection for weather: redundancy (|r| > 0.9) and relevance to daily consumption.
-    daily_mean = pd.Series(total[train]).groupby(day[train]).mean()
-    candidates = ["daylight_h", *lcl.WEATHER]
-    w = cal.loc[daily_mean.index, candidates]
-    relevance = w.corrwith(daily_mean).rename("r with mean daily kWh")
-    corr = w.corr()
-    order = relevance.abs().sort_values(ascending=False).index
-    kept: list[str] = []
-    reason = {}
-    for c in order:
-        twin = next((k for k in kept if abs(corr.loc[c, k]) > 0.9), None)
-        if abs(relevance[c]) < 0.2:
-            reason[c] = "dropped: weak relevance (|r| < 0.2)"
-        elif twin:
-            reason[c] = f"dropped: redundant with {twin} (|r| = {abs(corr.loc[c, twin]):.2f})"
-        else:
-            kept.append(c)
-            reason[c] = "kept"
-    sel = pd.DataFrame({"r with mean daily kWh": relevance[order], "decision": pd.Series(reason)[order]})
-    sel.index.name = "weather attribute"
-    tables.append(("Weather attribute selection (train households, 365 days)", md(sel, "{:.3f}")))
-    summary["weather_kept"] = kept
+    by_sample = info.assign(daily_kwh=daily).groupby("sample")["daily_kwh"].describe()[["count", "mean", "50%"]]
+    by_equipment = {NAMES[e]: {"with": float(daily[info[e] == 1].mean()), "without": float(daily[info[e] == 0].mean())}
+                    for e in fluvius.EQUIPMENT}
+    near_zero_midday = kwh[:, MIDDAY].mean(axis=1) < 0.02
+    result = {
+        "quality": quality, "households": len(info), "days": len(kwh),
+        "days_per_household": info["n_days"].describe().to_dict(),
+        "train_households": int((info.split == "train").sum()), "test_households": int((info.split == "test").sum()),
+        "daily_kwh_mean": float(daily.mean()), "daily_kwh_median": float(np.median(daily)),
+        "daily_kwh_by_sample": by_sample.round(2).to_dict(orient="index"),
+        "daily_kwh_by_equipment": by_equipment,
+        "share_days_near_zero_midday": {"pv": float(near_zero_midday[eq["pv"]].mean()),
+                                        "no_pv": float(near_zero_midday[~eq["pv"]].mean())},
+        "temperature_range": [float(cal.temperature.min()), float(cal.temperature.max())],
+    }
+    result["outliers"] = outliers(total, hh, season, workday, daily)
+    train_day = (info["split"].to_numpy() == "train")[hh]
+    per_date = pd.Series(total[train_day]).groupby(day[train_day]).mean()
+    result["attribute_correlation"] = {c: float(np.corrcoef(cal[c].to_numpy()[per_date.index], per_date)[0, 1])
+                                       for c in ("temperature", "daylight_h")}
+    result["temperature_daylight_correlation"] = float(np.corrcoef(cal["temperature"], cal["daylight_h"])[0, 1])
+    result["skew"] = {"daily_kwh_median": float(np.median(total)), "daily_kwh_mean": float(total.mean()),
+                      "daily_kwh_p99": float(np.quantile(total, 0.99)), "daily_kwh_max": float(total.max())}
 
-    fig, ax = plt.subplots(figsize=(6.5, 5.5))
-    im = ax.imshow(corr.loc[order, order], cmap="RdBu_r", vmin=-1, vmax=1)
-    ax.set_xticks(range(len(order)), order, rotation=60, ha="right", fontsize=8)
-    ax.set_yticks(range(len(order)), order, fontsize=8)
-    fig.colorbar(im, ax=ax, shrink=0.8); ax.set_title("correlation between weather attributes (2013)")
-    fig.tight_layout(); fig.savefig(OUT / "weather_corr.png", dpi=150); plt.close(fig)
+    fig, axes = plt.subplots(1, 3, figsize=(13, 3.3), sharey=True)
+    for ax, e in zip(axes, fluvius.EQUIPMENT):
+        for flag, color in ((True, "tab:red"), (False, "tab:blue")):
+            m = eq[e] == flag
+            ax.plot(HOURS, r[m].mean(axis=0), color=color, label=f"{'with' if flag else 'without'} {NAMES[e]}")
+        ax.set_xticks(range(0, 25, 6)); ax.set_xlabel("local time (h)"); ax.legend(fontsize=8)
+    axes[0].set_ylabel("mean relative load")
+    fig.tight_layout(); fig.savefig(OUT / "shape_by_equipment.png", dpi=150); plt.close(fig)
 
-    temp = (cal["temperatureMax"] + cal["temperatureMin"]) / 2
+    fig, axes = plt.subplots(1, 2, figsize=(10, 3.3), sharey=True)
+    for ax, (flag, title) in zip(axes, ((True, "workdays"), (False, "non-workdays"))):
+        for s, color in zip(("Winter", "Spring", "Summer", "Autumn"), ("tab:blue", "tab:green", "tab:red", "tab:orange")):
+            m = (season == s) & (workday == flag)
+            ax.plot(HOURS, r[m].mean(axis=0), color=color, label=s)
+        ax.set_title(title, fontsize=10); ax.set_xticks(range(0, 25, 6)); ax.set_xlabel("local time (h)")
+    axes[0].set_ylabel("mean relative load"); axes[1].legend(fontsize=8)
+    fig.tight_layout(); fig.savefig(OUT / "shape_by_season_daytype.png", dpi=150); plt.close(fig)
+
+    bins = np.arange(-4, 27, 2)
     fig, ax = plt.subplots(figsize=(6, 3.4))
-    wd = cal.loc[daily_mean.index, "workday"].to_numpy()
-    ax.scatter(temp[daily_mean.index][wd], daily_mean[wd], s=8, label="workday")
-    ax.scatter(temp[daily_mean.index][~wd], daily_mean[~wd], s=8, label="weekend / holiday")
-    ax.set_xlabel("mean daily temperature (°C)"); ax.set_ylabel("mean kWh/day per household"); ax.legend()
+    rows = {}
+    for flag, color, label in ((True, "tab:red", "with heat pump"), (False, "tab:blue", "without heat pump")):
+        m = eq["heat_pump"] == flag
+        b = pd.Series(total[m]).groupby(np.digitize(temp[m], bins)).mean()
+        centres = bins[b.index.to_numpy() - 1] + 1
+        ax.plot(centres, b.to_numpy(), marker="o", color=color, label=label)
+        rows[label] = dict(zip(centres.tolist(), b.round(2).tolist()))
+    ax.set_xlabel("daily mean temperature (degC)"); ax.set_ylabel("mean daily import (kWh)"); ax.legend(fontsize=8)
     fig.tight_layout(); fig.savefig(OUT / "kwh_vs_temperature.png", dpi=150); plt.close(fig)
+    result["kwh_by_temperature_bin"] = rows
 
-    summary.update({k: q[k] for k in ("final_households", "final_days")})
-    (OUT / "e1_tables.md").write_text("\n\n".join(f"### {t}\n\n{body}" for t, body in tables) + "\n", encoding="utf-8")
-    (OUT / "e1_summary.json").write_text(json.dumps(summary, indent=2))
-    print(json.dumps(summary, indent=2))
+    (OUT / "e1_result.json").write_text(json.dumps(result, indent=2, default=float))
+    print(json.dumps(result, indent=2, default=float))
 
 
 if __name__ == "__main__":

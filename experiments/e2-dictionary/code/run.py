@@ -19,7 +19,7 @@ import pandas as pd
 from sklearn.cluster import MiniBatchKMeans
 from sklearn.decomposition import NMF, PCA
 
-from sparse_dictionary_gmm import lcl
+from sparse_dictionary_gmm import fluvius
 from sparse_dictionary_gmm.dictionary import CODES, learn, sample_days
 from sparse_dictionary_gmm.features import energy_shares, locality, peak_times, r2, relative_shapes
 
@@ -73,8 +73,9 @@ def plot_reconstruction(r_eval: np.ndarray, c_eval: np.ndarray, atoms: np.ndarra
 
 def main(k: int, alpha: float, seed: int = 42) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    kwh, hh, day, info, cal = lcl.load()
+    kwh, hh, day, info, cal = fluvius.load()
     r, _ = relative_shapes(kwh)
+    del kwh
     rng, is_train, fit_rows, eval_rows = sample_days(info, hh, seed)
     r_fit, r_eval = r[fit_rows], r[eval_rows]
 
@@ -107,6 +108,7 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
     active = shares >= 0.10
     season = cal["season"].to_numpy()[day]
     workday = cal["workday"].to_numpy()[day]
+    with_e = {e: info[e].to_numpy()[hh] == 1 for e in fluvius.EQUIPMENT}
     cat = pd.DataFrame({
         "atom": [f"A{i:02d}" for i in range(k)],
         "window": [atom_label(a) for a in atoms],
@@ -118,6 +120,8 @@ def main(k: int, alpha: float, seed: int = 42) -> None:
         / np.maximum(active[is_train & (season == "Summer")].mean(axis=0), 1e-9),
         "workday_vs_nonworkday_usage": active[is_train & workday].mean(axis=0)
         / np.maximum(active[is_train & ~workday].mean(axis=0), 1e-9),
+        **{f"{e}_vs_without_usage": active[is_train & with_e[e]].mean(axis=0)
+           / np.maximum(active[is_train & ~with_e[e]].mean(axis=0), 1e-9) for e in fluvius.EQUIPMENT},
     })
     cat.to_csv(OUT / "e2_atoms.csv", index=False)
 
@@ -146,7 +150,7 @@ def replot(seed: int = 42) -> None:
     sd = np.load(CODES)
     atoms, codes = sd["atoms"], sd["codes"]
     plot_atoms(atoms, pd.read_csv(OUT / "e2_atoms.csv", dtype={"peak_time": str}), float(sd["alpha"]))
-    kwh, hh, _, info, _ = lcl.load()
+    kwh, hh, _, info, _ = fluvius.load()
     r, _ = relative_shapes(kwh)
     rng, _, fit_rows, eval_rows = sample_days(info, hh, seed)
     s = json.loads((OUT / "e2_result.json").read_text())["pca_s"]

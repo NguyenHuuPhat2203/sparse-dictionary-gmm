@@ -1,120 +1,42 @@
 # Research State — central tracking (updated after every experiment / reflection)
 
 project:
-  title: "Sparse activities, mixture segments: mining London household electricity use with sparse dictionary learning and GMM"
+  title: "Segmenting Flemish households by electricity use with sparse dictionary learning and GMM"
   question: >-
-    On half-hourly smart-meter data of London households (Low Carbon London, 2013), does describing
-    each day as a sparse non-negative combination of learned "activity atoms" (feature extraction) give
-    better household segmentation (main problem: GMM vs k-means vs hierarchical clustering), segments
-    that association rules can describe and that differ from the socio-economic ACORN group, and a
-    better forecast of high-use days (secondary problem)?
+    On the Fluvius open data of 2024 (2,400 Flemish households, 15-minute import, sampled by heat pump,
+    home-charged EV and PV), can households be segmented by how they use electricity, reliably enough for a
+    distribution system operator, when each day is described as a sparse non-negative combination of learned
+    activity atoms? Do the segments and the atoms reveal the household's equipment?
   status: concluded
   started: "2026-10-26"
-  domain: "data mining on smart-meter time series (sparse coding, mixture models, classification, association rules)"
+  dataset_switch: "2026-11-25: user asked for a recent dataset and a full redo on branch fluvius-2024; the London (LCL 2013) study stays on main"
   deliverable: >-
-    Data Mining course project (CO3029, HK261, self-chosen topic) graded by the course rubric: EDA and
-    preprocessing 20%, modelling and tuning 30%, demo application 20%, report 15% (15-25 pages, AI-use
-    declaration), presentation 15%. Deliverables: Vietnamese report latex/Data-Mining-Report.tex with an
-    English version latex/Data-Mining-Report-EN.tex, Streamlit demo in app/ (incl. the high-use day
-    forecast), requirements.txt. The report is organised around one main problem (household
-    segmentation, three clustering algorithms, GMM tuned by GridSearchCV) and one secondary problem
-    (high-use day forecast, three classifiers); ACORN classification and the Apriori / FP-Growth
-    comparison are supporting checks with details in the appendix.
+    Data Mining course project (CO3029, HK261). Vietnamese report latex/Data-Mining-Report.tex (main topic only:
+    household segmentation) with an English version, Streamlit demo in app/, requirements.txt.
   constraints:
     - "No Docker. Pure Python (.venv, Python 3.12), CPU only."
-    - "User asked for a data subset: 28 of 112 raw blocks (1.9 GB). Do not download the rest."
-    - "Image SD-GMM (CIFAR-10/EuroSAT) and PII-redact log triage are out of scope (user: wrong / mistaken); image code only in the pre-rewrite backup (.git/pre-rewrite-backup.bundle)."
+    - "User: use at most 30% CPU and 2 GB RAM; heavy runs go through a Windows job object with these caps."
     - "Documentation, code and figure labels are in English; only latex/Data-Mining-Report.tex is in Vietnamese."
-  continuity: >-
-    The omp harness has no /loop or cron. Research runs inside the session; these state files
-    are the memory between sessions.
 
 data:
-  source: "UK Power Networks Low Carbon London smart meters via Kaggle jeanmidev/smart-meters-in-london (v21)"
-  raw: "data/raw/kaggle: halfhourly_dataset blocks 0,4,...,108 only (28 of 112, ~25% of households), informations_households.csv, weather_daily_darksky.csv, uk_bank_holidays.csv"
-  processed: "data/processed/lcl{2013,2012}_{days.npz,households.csv,calendar.csv,quality.json} via `python -m sparse_dictionary_gmm prepare [--year 2012]`; sd_codes.npz (E2), segments.npz (E3)"
-  split: "households 70/30 train/test (942/404), stratified by ACORN group x tariff, seed 42; 2012 data keeps the 2013 split (1,002 households, 293 test)"
+  source: "Fluvius Open Data, 'Verbruiksprofielen digitale elektriciteitsmeters: kwartierwaarden voor een volledig jaar' (2024); weather: Open-Meteo archive (ERA5), central Flanders"
+  raw: "data/raw/fluvius: deel_1.zip, deel_2.zip (8 CSV files, 6.4 GB unzipped), legend.xlsx, weather_2024.csv"
+  processed: "data/processed/fluvius_{days.npz,households.csv,calendar.csv,quality.json} via `python -m sparse_dictionary_gmm prepare`; sd_codes.npz via `dictionary`"
+  split: "households 70/30 train/test (1,673/717), stratified by the eight equipment samples, seed 42"
 
-literature:
-  survey: "literature/survey.md (42 BibTeX entries in references.bib)"
-  key_papers: [wang2017sparse, kwac2014household, haben2016analysis, beckel2014revealing, mairal2010online, fraley2007bayesian, hathaway1985constrained, biernacki2000icl, agrawal1994fast, han2000mining]
+hypotheses:            # locked in experiments/*/protocol.md before any result
+  - {id: H1, experiment: e2-dictionary, status: supported, evidence: "R2 0.700 vs PCA-5 0.393, VQ-48 0.460; locality gap 0.276"}
+  - {id: H2, experiment: e3-clustering, status: supported, evidence: "GMM full - k-means -0.176 [-0.212, -0.139]"}
+  - {id: H3, experiment: e3-clustering, status: supported, evidence: "GMM tied - k-means +0.015 [-0.017, +0.043]"}
+  - {id: H4, experiment: e3-clustering, status: inconclusive, evidence: "Ward - k-means -0.020 [-0.0501, +0.012]"}
+  - {id: H5a, experiment: e4-gmm-gridsearch, status: supported, evidence: "GridSearchCV selects GMM tied, k = 2"}
+  - {id: H5b, experiment: e4-gmm-gridsearch, status: refuted, evidence: "selected GMM - k-means -0.205 [-0.283, -0.124]"}
+  - {id: H6, experiment: e5-association-rules, status: supported, evidence: "identical 2,880 itemsets; 98.2% of 508 rules replicate"}
+  - {id: H7, experiment: e6-equipment, status: supported, evidence: "atoms add +0.078 AUC (heat pump), +0.046 (EV)"}
 
-hypotheses:            # locked in experiments/*/protocol.md before any confirmatory result
-  - id: H1
-    statement: "Non-negative sparse atoms reconstruct test-day shapes better than PCA with the same nnz and VQ with K centroids (H1a), and are more time-local than PCA components by >= 0.20 (H1b)."
-    status: partially_supported   # H1a supported (0.596 vs 0.402/0.329); H1b 0.1999 < 0.20
-    experiment: e2-dictionary
-  - id: H2
-    statement: "At k* (ICL of GMM-SPARSE), retest ARI of full-covariance GMM on sparse fingerprints beats k-means on sparse (H2a) and GMM on raw shapes (H2b)."
-    status: refuted   # -0.215 [-0.337,-0.098]; -0.174 [-0.280,-0.063]
-    experiment: e3-clustering
-  - id: H3
-    statement: "ACORN balanced accuracy: LEVEL+SPARSE > LEVEL (H3a); non-inferior to LEVEL+RAW at 0.02 (H3b); GMM posteriors > k-means one-hot (H3c)."
-    status: inconclusive   # best 0.487 vs chance 0.333; CIs ~+-0.05 on 404 test households
-    experiment: e4-classification
-  - id: H4
-    statement: "Apriori == FP-Growth itemsets, FP-Growth faster (H4a); >= 90% of context->atom rules replicate (H4b); daytime atoms on non-workdays, 16-19h atoms in winter, lift >= 1.2 (H4c)."
-    status: mostly_supported   # H4a identical itemsets but FP-Growth slower; H4b 98.8%; H4c 1.25/1.26
-    experiment: e5-association-rules
-  - id: H5
-    parent: H2
-    statement: "2012 replication with frozen 2013 models: GMM-tied > k-means (H5a), GMM-full < k-means (H5b), tied flips < 2% at posterior >= 0.9 (H5c)."
-    status: partially_supported   # H5a inconclusive +0.023 [-0.042,0.077]; H5b -0.317 [-0.371,-0.262]; H5c 1.80%
-    experiment: e3c-replication-2012
-  - id: H6
-    parent: H2
-    statement: "Compute cost: household-level fits < 1 s and the E3+E3b grid < dictionary fit (H6a); day level per-iteration GMM-full/tied >= 5x k-means, diag/spherical < full (H6b); full/k-means ratio larger on raw d=48 than sparse d=24 (H6c); GMM-full peak memory > k-means (H6d)."
-    status: supported   # max 0.81 s, grid 67 s < 103 s; per-iteration full 52x/72x, tied 33x/44x; memory 1.9x/1.7x
-    experiment: e3e-compute-cost
-  - id: H7
-    parent: H2
-    statement: "Agglomerative hierarchical clustering (Ward) on sparse fingerprints is not worse than k-means by more than 0.05 in retest ARI (mean over k = 2..10): 2013 test households (H7a), 2012 with frozen models (H7b)."
-    status: partially_supported   # H7a inconclusive -0.019 [-0.059,0.024]; H7b supported +0.025 [-0.023,0.070]; single/average linkage chain
-    experiment: e3f-hierarchical
-  - id: H8
-    parent: H4
-    statement: "Forecasting 2013 high-use days (> 1.25 x the 2012 median) from weather, calendar and the household's 2012 habits: habits add to context (H8a), atoms add to the consumption level (H8b), atoms add nothing once habits are known, +-0.01 AUC (H8c), the best model beats the best context-only model in precision at a 25% targeting budget (H8d)."
-    status: partially_supported   # H8a +0.066..+0.092; H8b inconclusive, prediction failed (-0.007..-0.002); H8c supported; H8d +0.118 [0.097,0.139]
-    experiment: e6-high-use-forecast
-  - id: H9
-    parent: H2
-    statement: "GridSearchCV over k = 2..10 and four covariance types with the BIC of held-out households (5-fold CV, train households, sparse fingerprints) does not select the full covariance (H9a); the selected GMM is not worse than k-means at the same k by more than 0.05 in retest ARI on 2013 test households (H9b) and on 2012 with frozen models (H9c)."
-    status: partially_supported   # H9a tied k=3; H9b +0.126 [0.030, 0.210] (94% in one group); H9c inconclusive +0.005 [-0.119, 0.111]
-    experiment: e3g-gmm-gridsearch
+experiments: [e1-preprocessing, e2-dictionary, e3-clustering, e4-gmm-gridsearch, e5-association-rules, e6-equipment, e7-compute-cost]
 
-experiments:
-  proxy_metric: "per experiment (see protocol.md): test R^2, odd/even-week retest ARI, balanced accuracy, rule replication, forecast AUC"
-  total_runs: 14   # E1, E2 (+pilot), E3, E3b, E3c, E3d, E3e, E3f, E3g, E4, E4b, E5, E5b, E6
-  trajectory:
-    - {run_id: E2, hypothesis: H1, metric: "test R2 sparse", value: 0.596, baseline: "PCA-6 0.402", delta: "+0.194"}
-    - {run_id: E3, hypothesis: H2, metric: "retest ARI k*=2", value: 0.614, baseline: "k-means 0.829", delta: "-0.215"}
-    - {run_id: E3b, hypothesis: exploratory, metric: "retest ARI mean over k (sparse, test)", value: 0.796, baseline: "k-means 0.743", delta: "+0.053 (GMM tied)"}
-    - {run_id: E3c, hypothesis: H5, metric: "2012 retest ARI mean over k (sparse)", value: 0.746, baseline: "k-means 0.723", delta: "+0.023 (tied), full -0.317"}
-    - {run_id: E4, hypothesis: H3, metric: "ACORN balanced accuracy", value: 0.487, baseline: "LEVEL 0.442", delta: "+0.045 (n.s.)"}
-    - {run_id: E5, hypothesis: H4, metric: "context->atom rule replication", value: 0.988, baseline: "threshold 0.90", delta: "+0.088"}
-    - {run_id: E3e, hypothesis: H6, metric: "day-level time per iteration, GMM-full / k-means (sparse, raw)", value: "52x, 72x", baseline: "threshold 5x", delta: "household grid 67 s total"}
-    - {run_id: E3f, hypothesis: H7, metric: "retest ARI mean over k (sparse), Ward - k-means", value: "-0.019 (2013), +0.025 (2012)", baseline: "margin -0.05", delta: "2012 non-inferior; 2013 inconclusive"}
-    - {run_id: E4b, hypothesis: exploratory, metric: "ACORN balanced accuracy, LEVEL+SPARSE+HAND", value: 0.479, baseline: "LEVEL+SPARSE 0.487", delta: "-0.008 (n.s.); label-limited"}
-    - {run_id: E6, hypothesis: H8, metric: "2013 high-use day AUC (best model)", value: 0.790, baseline: "context only 0.701", delta: "+0.089; precision@25% 0.533 vs 0.415"}
-    - {run_id: E3g, hypothesis: H9, metric: "retest ARI 2013, GridSearchCV-selected GMM (tied, k=3) - k-means", value: "+0.126", baseline: "margin -0.05", delta: "2013 supported, 2012 +0.005 inconclusive; 94% in one group"}
-    - {run_id: E5b, hypothesis: descriptive, metric: "target rule confidence per segment (test)", value: "night block 0.867", baseline: "segment base rate 0.365", delta: "lift 2.38; no rule for S2, S6, S8"}
-
-outer_loop:
-  cycle: 1
-  last_direction: conclude
-  last_reflection: >-
-    Positive results are about interpretation and stability (atoms, replicating rules, calibrated
-    GMM-tied posteriors); negatives about beating strong simple baselines on weak structure
-    (full-covariance GMM vs k-means; ACORN accuracy). H2's failure was explained (free covariance,
-    core/halo components) and the explanation replicated on 2012 data. Remaining open questions need
-    data the user excluded (more households, price schedule), so the study concludes with the
-    coursework report.
-
-workspace:
-  findings: "findings.md"
-  log: "research-log.md"
-  literature_dir: "literature/"
-  experiments_dir: "experiments/"
-  to_human_dir: "to_human/"
-  paper_dir: "latex/"
-  code: "src/sparse_dictionary_gmm/"
+system:
+  dictionary: "48 atoms, alpha 2 (E2 pilot rule)"
+  segments: "GMM tied, k = 2 (E4), names: Morning and evening peaks, Late-night load"
+  detectors: "heat pump: gradient boosting; EV: logistic regression; both on level + hand-crafted + atoms (E6)"

@@ -1,7 +1,7 @@
-"""E2 pilot (EXPLORATORY, train households only, no labels): how K and alpha trade fit for sparsity.
+"""E2 pilot (train households only, no labels): how K and alpha trade fit for sparsity.
 
-Train households are split again into fit (80%) / validation (20%) households; nothing from the
-test households is touched. The (K, alpha) selection rule of ../protocol.md is applied at the end.
+Train households are split again into fit (80%) / validation (20%) households; nothing from the test
+households is touched. The (K, alpha) selection rule of ../protocol.md is applied at the end.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from sklearn.cluster import MiniBatchKMeans
 from sklearn.decomposition import PCA
 from threadpoolctl import threadpool_limits
 
-from sparse_dictionary_gmm import lcl
+from sparse_dictionary_gmm import fluvius
 from sparse_dictionary_gmm.features import encode, fit_dictionary, locality, r2, relative_shapes
 
 OUT = Path(__file__).resolve().parents[1] / "results"
@@ -50,8 +50,9 @@ def select(grid: pd.DataFrame) -> dict:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    kwh, hh, _, info, _ = lcl.load()
+    kwh, hh, _, info, _ = fluvius.load()
     r, _ = relative_shapes(kwh)
+    del kwh
     rng = np.random.default_rng(0)
     train_ids = np.flatnonzero(info["split"].to_numpy() == "train")
     val_ids = rng.choice(train_ids, size=len(train_ids) // 5, replace=False)
@@ -59,8 +60,9 @@ def main() -> None:
     is_fit = np.isin(hh, train_ids) & ~is_val
     r_fit = r[rng.choice(np.flatnonzero(is_fit), 100_000, replace=False)]
     r_val = r[rng.choice(np.flatnonzero(is_val), 30_000, replace=False)]
+    del r
 
-    rows = Parallel(n_jobs=8, verbose=5)(delayed(one)(r_fit, r_val, k, a) for k in KS for a in ALPHAS)
+    rows = Parallel(n_jobs=4, verbose=5)(delayed(one)(r_fit, r_val, k, a) for k in KS for a in ALPHAS)
     for s in range(1, 11):
         pca = PCA(n_components=s, random_state=0).fit(r_fit)
         rows.append({"K": f"PCA-{s}", "val_r2": r2(r_val, pca.inverse_transform(pca.transform(r_val))),
