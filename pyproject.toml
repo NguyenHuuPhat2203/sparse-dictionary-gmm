@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sparse-dictionary-gmm"
 version = "0.5.0"
-description = "Sparse dictionary learning + Gaussian mixtures for mining London smart-meter load curves"
+description = "Sparse dictionary learning + Gaussian mixtures for segmenting Flemish households from smart-meter load curves"
 requires-python = ">=3.11"
 dependencies = [
     "numpy>=1.26",
@@ -17,7 +17,6 @@ dependencies = [
     "matplotlib>=3.8",
     "mlxtend>=0.23",
     "streamlit>=1.30",
-    "kagglehub>=0.3",
 ]
 
 [project.optional-dependencies]

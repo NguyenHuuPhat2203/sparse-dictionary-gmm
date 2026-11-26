@@ -278,7 +278,7 @@
       "A46 atom 23:00": 0.0010068471833177717,
       "A47 atom 23:30": 0.0002793339558045227
     },
-    "heat_pump_model": "level + hand-crafted + atoms, hist gb",
+    "heat_pump_model": "level + hand-crafted + atoms, gradient boosting",
     "ev": {
       "mean log daily kWh": 0.11909634148239215,
       "std of log daily kWh": 0.20522245218717416,
@@ -342,6 +342,6 @@
       "A46 atom 23:00": -0.0017382238060410005,
       "A47 atom 23:30": -0.0002672694169091994
     },
-    "ev_model": "level + hand-crafted + atoms, logreg"
+    "ev_model": "level + hand-crafted + atoms, logistic regression"
   }
 }

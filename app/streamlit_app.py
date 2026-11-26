@@ -1,10 +1,10 @@
-"""Demo: analyse the half-hourly electricity readings of one London household with the project's models.
+"""Demo: analyse the 15-minute electricity readings of one Flemish household with the project's models.
 
     .venv/Scripts/streamlit run app/streamlit_app.py
 
-Input: a CSV in the Low Carbon London format (columns LCLid, tstp, energy(kWh/hh)), e.g. a half-hourly
-block of the Kaggle dataset jeanmidev/smart-meters-in-london or a file in app/samples. The fitted models
-come from app/model.joblib (written by `python -m sparse_dictionary_gmm train`).
+Input: a CSV in the Fluvius open-data format (columns EAN_ID, Datum_Startuur, Volume_Afname_KWh), e.g. one
+file of the Fluvius 2024 sample or a file in app/samples. The fitted models come from app/model.joblib
+(written by `python -m sparse_dictionary_gmm train`).
 """
 from __future__ import annotations
 
@@ -20,10 +20,14 @@ import numpy as np
 import pandas as pd
 import streamlit as st
 
-from sparse_dictionary_gmm import demo, lcl
+from sparse_dictionary_gmm import demo
 
 HERE = Path(__file__).resolve().parent
 HOURS = np.arange(48) / 2
+TARGET_NAMES = {"heat_pump": "heat pump", "ev": "home-charged EV"}
+MODEL_TEXT = {"logreg": "Logistic regression", "random_forest": "Random forest", "hist_gb": "Gradient boosting"}
+FEATURE_TEXT = {"LEVEL": "consumption level", "HAND": "hand-crafted load-profiling features", "ATOMS": "atoms",
+                "CURVE": "mean curve", "SEGMENT": "segment posteriors"}
 
 st.set_page_config(page_title="SD-GMM household analysis", layout="wide")
 
@@ -48,11 +52,6 @@ def analyse(raw: pd.DataFrame, year: int) -> dict:
     return demo.analyse(raw, year, get_model())
 
 
-@st.cache_data
-def forecast(raw: pd.DataFrame, year: int) -> dict:
-    return demo.forecast(raw, year, get_model())
-
-
 def show(fig) -> None:
     fig.tight_layout()
     st.pyplot(fig)
@@ -62,9 +61,6 @@ def show(fig) -> None:
 model = get_model()
 atom_label = [f"A{k:02d} {p}" for k, p in enumerate(model["atom_peaks"])]
 segment_label = [f"S{j} {name}" for j, name in enumerate(model["segment_names"])]
-feature_label = {"log_kwh_mean": "level: mean log kWh/day", "log_kwh_std": "level: spread of log kWh/day",
-                 "log_peak_mean": "level: mean log peak half-hour",
-                 **{f"A{k:02d}": f"atom {lab}" for k, lab in enumerate(atom_label)}}
 
 
 def readable(rule: str) -> str:
@@ -78,40 +74,39 @@ with st.sidebar:
     try:
         if source == "Sample household":
             name = st.selectbox("Test household (not used for fitting)", list(model["samples"]),
-                                format_func=lambda n: model["samples"][n]["LCLid"])
+                                format_func=lambda n: f"meter {model['samples'][n]['meter']}")
             raw, meta = read_sample(name), model["samples"][name]
         else:
-            upload = st.file_uploader("Columns LCLid, tstp, energy(kWh/hh)", type=["csv", "gz"])
+            upload = st.file_uploader("Columns EAN_ID, Datum_Startuur, Volume_Afname_KWh", type=["csv", "gz"])
             if upload is None:
-                st.info("Upload a half-hourly block of the Kaggle dataset jeanmidev/smart-meters-in-london "
-                        "or a file from app/samples.")
+                st.info("Upload a file of the Fluvius 2024 sample (15-minute values) or a file from app/samples.")
                 st.stop()
             raw = read_upload(upload.getvalue(), upload.name.endswith(".gz"))
     except (ValueError, OSError) as e:  # wrong columns, not a CSV, broken gzip
         st.error(f"Cannot read the file: {e}")
         st.stop()
-    household = st.selectbox("Household (LCLid)", sorted(raw["LCLid"].unique()))
-    rows = raw[raw["LCLid"] == household]
+    household = st.selectbox("Meter (EAN_ID)", sorted(raw["meter"].unique()))
+    rows = raw[raw["meter"] == household]
     years = demo.years(rows)
     if not years:
-        st.error("This household has less than a week of readings in every year.")
+        st.error("This meter has less than a week of readings in every year.")
         st.stop()
-    year = st.selectbox("Year (local time)", years, index=years.index(2013) if 2013 in years else len(years) - 1)
+    year = st.selectbox("Year (local time)", years, index=years.index(2024) if 2024 in years else len(years) - 1)
 
-st.title("Household electricity behaviour from half-hourly readings")
+st.title("Household electricity behaviour from smart-meter readings")
 st.caption("Activity atoms from non-negative sparse dictionary learning, household segments from a Gaussian "
-           "mixture model, ACORN group, high-use day rules and a forecast of high-use days. Data Mining course "
-           "project (CO3029, HK261), Low Carbon London smart-meter data.")
+           "mixture model, heat pump and EV detection and high-use day rules. Data Mining course project "
+           "(CO3029, HK261), Fluvius 2024 open data (Flanders).")
 try:
     res = analyse(rows, year)
 except ValueError as e:
-    st.error(f"{household}, {year}: {e}")
+    st.error(f"Meter {household}, {year}: {e}")
     st.stop()
 n = len(res["total"])
 
 # 1. Cleaning
 c = res["counts"]
-st.subheader(f"1. Cleaning: {household}, {year}")
+st.subheader(f"1. Cleaning: meter {household}, {year}")
 cols = st.columns(5)
 cols[0].metric("Readings in the file", f"{c['raw_rows']:,}")
 cols[1].metric("Clean days", n)
@@ -120,19 +115,21 @@ cols[3].metric("Days dropped", c["days_dropped_missing"] + c["days_dropped_near_
                + c["days_dropped_clock_change"],
                help="more than 2 hours missing, below 0.1 kWh, constant readings, or a clock-change day")
 cols[4].metric("Mean kWh per day", f"{res['total'].mean():.1f}")
-if n < lcl.MIN_DAYS:
-    st.warning(f"Fewer than {lcl.MIN_DAYS} clean days: the models were fitted on households with at least "
-               f"{lcl.MIN_DAYS}, so the results below are less reliable.")
+if n < model["min_days"]:
+    st.warning(f"Fewer than {model['min_days']} clean days: the models were fitted on households with at least "
+               f"{model['min_days']}, so the results below are less reliable.")
+if year != 2024:
+    st.info("Weather is only stored for 2024: temperature-based features and rules are skipped for other years.")
 
 # 2. Activity atoms
 st.subheader("2. Activity atoms")
 st.write(f"Each day's relative shape is coded as a sparse non-negative combination of {len(atom_label)} learned "
          f"atoms; an atom is active on a day when it explains at least {model['tau']:.0%} of the day's energy.")
-fig, ax = plt.subplots(figsize=(12, 3))
+fig, ax = plt.subplots(figsize=(13, 3))
 k = np.arange(len(atom_label))
 ax.bar(k - 0.2, res["shares"].mean(axis=0), 0.4, color="tab:blue", label="this household")
-ax.bar(k + 0.2, model["population_shares"], 0.4, color="lightgray", label="all households (2013)")
-ax.set_xticks(k, atom_label, rotation=60, ha="right", fontsize=8)
+ax.bar(k + 0.2, model["population_shares"], 0.4, color="lightgray", label="all households (2024)")
+ax.set_xticks(k, atom_label, rotation=90, fontsize=7)
 ax.set_ylabel("mean share of daily energy")
 ax.legend()
 show(fig)
@@ -153,21 +150,25 @@ st.caption(f"{res['dates'][day]:%A %d %B %Y}: {res['total'][day]:.1f} kWh"
            + (", ".join(atom_label[a] for a in active) or "none"))
 
 # 3. Segment
-st.subheader(f"3. Segment: Gaussian mixture with a tied covariance (k = {len(segment_label)})")
+cov = model["gmm"].covariance_type
+st.subheader(f"3. Segment: Gaussian mixture with a {cov} covariance (k = {len(segment_label)})")
 post = res["segment_posterior"]
 j = int(post.argmax())
 left, right = st.columns([2, 3])
 with left:
     st.metric("Segment", segment_label[j])
     st.write(f"Posterior probability {post[j]:.2f}: " + (
-        "a confident assignment (on 2012 data, such assignments changed segment between odd and even weeks "
-        "in under 2% of cases)." if post[j] >= demo.CONFIDENT else
+        "a confident assignment (such assignments rarely change between odd and even weeks)."
+        if post[j] >= demo.CONFIDENT else
         "between segments (assignments below 0.9 often change from one period to another)."))
     fig, ax = plt.subplots(figsize=(5, 3.4))
     ax.barh(segment_label[::-1], post[::-1], color=["tab:blue" if s == j else "lightgray" for s in range(len(post))][::-1])
     ax.set_xlim(0, 1)
     ax.set_xlabel("posterior probability")
     show(fig)
+    st.caption("Equipment in this segment (2024 sample): " + ", ".join(
+        f"{label} {model['segment_equipment'][e][j]:.0%}" for e, label in (("heat_pump", "heat pump"), ("ev", "EV"),
+                                                                           ("pv", "PV"))))
 with right:
     fig, ax = plt.subplots(figsize=(7, 3.4))
     ax.plot(HOURS, res["shape"].mean(axis=0), color="k", lw=1.5, label="this household")
@@ -182,44 +183,29 @@ with right:
     st.caption("Atoms used most above average in this segment: "
                + ", ".join(f"{atom_label[t]} (x{lift[t]:.1f})" for t in np.argsort(lift)[::-1][:3]))
 
-# 4. ACORN group
-st.subheader("4. ACORN group: logistic regression on consumption level and atoms")
-proba = res["acorn_proba"].reindex(list(lcl.GROUPS))
-pred = proba.idxmax()
-left, right = st.columns([2, 3])
-with left:
-    st.metric("Predicted ACORN group", pred)
-    fig, ax = plt.subplots(figsize=(5, 2.4))
-    ax.bar(proba.index, proba.to_numpy(), color=["tab:blue" if g == pred else "lightgray" for g in proba.index])
-    ax.axhline(1 / 3, color="gray", ls=":", label="chance")
-    ax.set_ylim(0, 1)
-    ax.set_ylabel("probability")
-    ax.legend(fontsize=8)
-    show(fig)
-    st.caption(f"Balanced accuracy on the test households: {model['acorn_test_balanced_accuracy']:.3f} "
-               "(chance 0.333). The group is only weakly identifiable from electricity use; read this as a hint.")
+# 4. Equipment
+st.subheader("4. Heat pump and EV: detected from the import curve")
+if not res["equipment"]:
+    st.info("The detectors need the temperature of every day, which is only stored for 2024.")
+for col, (target, p) in zip(st.columns(max(len(res["equipment"]), 1)), res["equipment"].items()):
+    det = model["equipment"][target]
+    col.metric(f"Probability of a {TARGET_NAMES[target]}", f"{p:.0%}")
+    features = ", ".join(FEATURE_TEXT[b] for b in det["features"].split("+"))
+    col.caption(f"{MODEL_TEXT[det['model_name']]} on {features}; test AUC {det['test_auc']:.2f}.")
     if meta:
-        st.write(f"Known label of this sample household: **{meta['acorn_group']}** (tariff {meta['tariff']}).")
-with right:
-    contrib = res["acorn_contributions"][pred]
-    top = contrib.loc[contrib.abs().sort_values().index[-10:]]
-    fig, ax = plt.subplots(figsize=(7, 3.4))
-    ax.barh([feature_label[f] for f in top.index], top.to_numpy(),
-            color=["tab:green" if v > 0 else "tab:red" for v in top.to_numpy()])
-    ax.axvline(0, color="k", lw=0.6)
-    ax.set_xlabel(f"contribution to the score of {pred}")
-    show(fig)
-    st.caption("Contribution = coefficient x standardised feature value, on the log-odds scale; for a linear "
-               "model this is the SHAP value when features are independent. Positive values push towards the "
-               "predicted group.")
+        col.write(f"Recorded by Fluvius for this sample meter: **{'yes' if meta[target] else 'no'}**.")
 
 # 5. Rules
 st.subheader("5. High-use days: mined association rules re-counted on this household")
 base = res["high_use"].mean()
 st.write(f"A high-use day uses more than {model['high_use']:g} times the household's median day; {base:.0%} of "
          f"this household's clean days in {year} are high-use days. The rules were mined on days of training "
-         "households (minimum support 0.01, lift at least 1.2); context comes from the date and London weather.")
+         "households (minimum support 0.01, lift at least 1.2); context comes from the date, the 2024 weather "
+         "and, when the file has them, the Fluvius equipment flags.")
 rules = res["rules"]
+if rules.empty:
+    st.info("No mined rule can be checked on this file.")
+    st.stop()
 table = pd.DataFrame({
     "rule": rules["rule"].map(readable), "confidence (mining)": rules["mined_confidence"].round(2),
     "lift (mining)": rules["mined_lift"].round(2), "matching days": rules["matching_days"],
@@ -235,40 +221,3 @@ else:
     st.success(f"Suggested target for demand-response offers: days matching "
                f"'{readable(best['rule']).split(' -> ')[0]}' ({best['matching_days']} days in {year}); "
                f"{best['household_confidence']:.0%} of them were high-use days, against {base:.0%} on average.")
-
-# 6. Forecast
-st.subheader(f"6. Forecast: high-use days of {year} from the {year - 1} profile")
-try:
-    fc = forecast(rows, year)
-except ValueError as e:
-    st.info(f"No forecast for this household and year: {e}.")
-else:
-    test = model["forecast_test"]
-    st.write(f"The model ({model['forecast_name']}) gives each day of {year} a probability of being a high-use day "
-             f"(more than {fc['threshold_kwh']:.1f} kWh, {model['high_use']:g} times the median day of {year - 1}) "
-             f"from the London weather and calendar of that day and this household's {year - 1} profile "
-             f"({fc['profile_days']} clean days). On {test['households']} test households it reached AUC "
-             f"{test['auc']:.2f}; targeting the top 25% of household-days caught {test['recall']:.0%} of the "
-             f"high-use days with precision {test['precision']:.0%}, against {test['context_precision']:.0%} "
-             "with the weather and calendar alone.")
-    p = pd.Series(fc["p"], index=fc["dates"])
-    cut = p.quantile(0.75)
-    target = p >= cut
-    actual = fc["actual"]
-    hit = actual.index[actual.to_numpy()]
-    fig, ax = plt.subplots(figsize=(12, 3))
-    ax.plot(p.index, p.to_numpy(), color="tab:blue", lw=1, label="predicted probability")
-    ax.axhline(cut, color="gray", ls="--", lw=0.8, label="top 25% of days: targeted")
-    ax.scatter(hit, p.reindex(hit), s=10, color="tab:red", zorder=3, label="actual high-use day")
-    ax.set_ylabel("P(high-use day)")
-    ax.legend(fontsize=8, ncol=3)
-    show(fig)
-    cols = st.columns(3)
-    cols[0].metric("Days to target (top 25%)", int(target.sum()))
-    if actual.empty:
-        st.info(f"The readings have no clean day in {year}, so the forecast cannot be checked here.")
-    else:
-        targeted = target.reindex(actual.index, fill_value=False).to_numpy()
-        cols[1].metric("High-use days caught", f"{int((targeted & actual.to_numpy()).sum())} of {int(actual.sum())}")
-        cols[2].metric("Targeted days that were high-use", f"{actual.to_numpy()[targeted].mean():.0%}"
-                       if targeted.any() else "-")

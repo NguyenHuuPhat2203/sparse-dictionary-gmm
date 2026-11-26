@@ -27,6 +27,7 @@ SET_NAMES = {"LEVEL": "level", "LEVEL+HAND": "level + hand-crafted", "LEVEL+ATOM
              "LEVEL+CURVE": "level + curve", "LEVEL+SEGMENT": "level + segment",
              "LEVEL+HAND+ATOMS": "level + hand-crafted + atoms"}
 TARGET_NAMES = {"heat_pump": "heat pump", "ev": "EV"}
+MODEL_NAMES = {"logreg": "logistic regression", "random_forest": "random forest", "hist_gb": "gradient boosting"}
 FEATURE_NAMES = {"log_kwh_mean": "mean log daily kWh", "log_kwh_std": "std of log daily kWh",
                  "log_peak_mean": "mean log daily peak", "winter_minus_summer": "winter minus summer",
                  "temp_slope": "temperature slope", "nonwork_minus_work": "non-workday minus workday",
@@ -95,7 +96,7 @@ def main() -> None:
         x = sets[top]
         pi = permutation_importance(model, x.to_numpy()[~train], y, scoring="roc_auc", n_repeats=20, random_state=0)
         importance[target] = {names.get(c, c): float(v) for c, v in zip(x.columns, pi.importances_mean)}
-        importance[target + "_model"] = f"{SET_NAMES[top]}, {model_name.replace('_', ' ')}"
+        importance[target + "_model"] = f"{SET_NAMES[top]}, {MODEL_NAMES[model_name]}"
     result["best_per_set"] = best[["target", "features", "model", "cv_auc", "test_auc", "test_balanced_acc"]].to_dict(orient="records")
     result["tests"] = tests
     result["hypotheses"] = {"H7a_heat_pump": {**tests["heat_pump"]["LEVEL+ATOMS_minus_LEVEL"],
