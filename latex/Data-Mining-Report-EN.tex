@@ -505,6 +505,39 @@ assigning a new household, so each test household is assigned to the cluster wit
 learned on the training households with $k$ from 2 to 10 (k-means and GMM with 5 more random seeds) and then
 applied to the test households.
 
+\subsection{Why these methods}
+\label{sec:why}
+Table~\ref{tab:why} links each choice of the project to a property of the data or the problem. In the clustering step,
+the two main choices are GMM and the tied covariance. GMM gives each household a posterior probability: the
+households do not split into separate groups but lie along a continuum (Section~\ref{sec:segments}), and a DSO needs
+to know which households are grouped with confidence before sending a household its own offer or tariff, whereas
+k-means only gives hard labels. The covariance matrix needs off-diagonal terms because the dimensions of the atom
+fingerprint are correlated: on the 1,673 training households, the mean absolute correlation between two atoms is
+0.22, the mean correlation among the night atoms A03 to A07 is 0.40, and the first three principal axes explain 46\% of
+the variance. GMM spherical and GMM diag ignore these correlations. GMM full, on the other hand, must estimate 1,176
+covariance parameters for each cluster, while with $k=10$ a cluster holds only 167 training households on average;
+GMM tied estimates one shared covariance matrix from all 1,673 households. These are reasons for the choice, not
+conclusions: the following sections test them through stability (hypotheses 2 to 5).
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{0.32\linewidth}L{0.27\linewidth}L{0.35\linewidth}}
+\toprule
+Property of the data or the problem & Choice & Alternative not used in the system \\
+\midrule
+A day is a sum of a few activities; load only adds up & Non-negative sparse dictionary learning & PCA: signed components spread over the day; VQ: one shape per day \\
+Households lie along a continuum; the confidence for each household is needed & GMM, which gives posterior probabilities & k-means: hard labels only \\
+The atoms are correlated; with $k=10$ each cluster holds only about 167 households & Tied covariance & spherical, diag: ignore the correlations; full: 1,176 parameters per cluster \\
+No true labels for the segments & Stability under reassignment (ARI); model selection by BIC on held-out folds & BIC on the training set: selects GMM full \\
+The application must assign new households & GMM or k-means & Agglomerative: no rule for new households, memory grows with $n^2$ \\
+Association rules need discrete items & An atom explaining at least 10\% of the day's energy is an item & 3-hour blocks, used only for comparison \\
+\bottomrule
+\end{tabular}
+\caption{Choice of methods by property of the data and the problem.}
+\label{tab:why}
+\end{table}
+
 \subsection{Measuring stability}
 \label{sec:stability}
 A grouping used to design programmes for customers should not change just because the data were taken in a different
@@ -949,22 +982,36 @@ remain: testing the segments on later years and using the energy fed into the gr
 output of solar panels.
 \section*{Declaration of the use of artificial intelligence (AI) tools}
 \addcontentsline{toc}{section}{Declaration of the use of artificial intelligence (AI) tools}
-The project used the Claude programming assistant from Anthropic, running as an agent in a command-line window with
-permission to read and write the project files and to run commands on the machine. At the request of the student,
-the tool:
-\begin{itemize}
-  \item searched for references and data sets, and checked each source on the page of the publisher, the citation
-  database or the page of the body that publishes the data;
-  \item wrote the Python code for downloading and cleaning the data, the experiments, the figures, the demonstration
-  application and the tests; ran the experiments and compiled the results;
-  \item drafted this report in Vietnamese and in English.
-\end{itemize}
-The student chose the direction of the topic (sparse dictionary learning combined with a Gaussian Mixture Model) and
-the running environment (Python, CPU only, no Docker, a limit of 30\% CPU and 2 GB of memory). The tool searched for
-and compared public meter data sets; the student chose the Fluvius data of 2024 and limited the project to one
-problem, household segmentation. The tool wrote the hypothesis of each experiment and committed it to git before
-the run, then ran the experiment and wrote the report;
-the student checked the results and asked for corrections. The git history records the order of the work.
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{0.16\linewidth}L{0.42\linewidth}L{0.36\linewidth}}
+\toprule
+Step & AI tool & Student group \\
+\midrule
+Topic and data & Searched for and compared public smart meter data sets & Chose the direction of the topic (sparse
+dictionary learning combined with GMM), chose the Fluvius data of 2024, limited the project to household
+segmentation; set the running environment (Python, CPU only, no Docker, at most 30\% CPU and 2 GB of memory) \\
+References & Searched for references; checked each source on the page of the publisher, the citation database or the
+body that publishes the data & Checked and asked for corrections \\
+Experiments & Wrote the hypotheses, metrics and decision thresholds and committed them to git before each run; ran the
+experiments and compiled the results & Checked the results and asked for corrections \\
+Code & Wrote the Python code for downloading and cleaning the data, the algorithms, the figures, the demonstration
+application and the automated tests & Checked and asked for corrections \\
+Report and presentation & Drafted the Vietnamese and English reports, the slides and the speaker notes; checked the
+numbers across the reports, the slides and the experiment results & Read, checked and asked for corrections \\
+\bottomrule
+\end{tabular}
+\caption{Share of the AI tool and of the group.}
+\label{tab:ai}
+\end{table}
+
+Because the tool wrote most of the project, the group relied on checks that do not depend on the tool's own account.
+The hypothesis of each experiment was committed before the run, so the git history shows that the evaluation was
+not changed to fit the results. The result tables in the report come from the result files of each experiment in the
+repository. The data cleaning and the demonstration application have automated tests, and all results can be rerun
+from the raw data as described in the appendix ``Source code and how to rerun''. The group is responsible for the
+whole content of the report.
 
 \section*{Appendix: Source code and how to rerun}
 \addcontentsline{toc}{section}{Appendix: Source code and how to rerun}

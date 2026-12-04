@@ -1,6 +1,6 @@
 # Lời thoại cho slides.pdf
 
-16 trang, khoảng 12 đến 14 phút, trung bình 50 giây mỗi trang. Ví dụ xuyên suốt là hộ 2222 (meter 2222 trong
+17 trang, khoảng 14 đến 15 phút, trung bình 50 giây mỗi trang. Ví dụ xuyên suốt là hộ 2222 (meter 2222 trong
 `app/samples/`): có heat pump và EV, không có PV. Chữ in nghiêng là chỗ chỉ vào hình.
 
 ## 1. Tiêu đề (15 giây)
@@ -85,7 +85,24 @@ chiều này được chuẩn hoá z-score bằng trung bình và standard devia
 *Chỉ hình:* hộ 2222 dồn điện năng vào các atom đêm. A01 giải thích 37% điện năng của hộ, trong khi ở hộ trung bình
 chỉ 9%.
 
-## 8. Đo stability (60 giây)
+## 8. Vì sao chọn GMM tied (50 giây)
+
+GMM xem dữ liệu là mixture của k Gaussian distribution. *Chỉ công thức:* pi j là tỉ lệ hộ của segment j, mu j là
+trung bình của segment, Sigma là covariance dùng chung cho mọi segment, đó là nghĩa của "tied". Gamma là posterior,
+xác suất hộ h thuộc segment j. Mô hình học bằng thuật toán EM.
+
+*Chỉ bảng:* ba lý do.
+
+- Hộ không chia thành nhóm tách rời mà nằm trên một dải liên tục. Trước khi gửi một đề nghị hay biểu giá cho từng
+  hộ, DSO cần biết hộ nào chắc chắn thuộc nhóm nào. GMM cho posterior, k-means chỉ cho một nhãn.
+- Các atom tương quan với nhau, ví dụ các atom đêm cùng tăng ở hộ có heat pump, nên covariance cần có phần ngoài
+  đường chéo; GMM spherical và diag bỏ qua phần này. Nhưng GMM full cần 1.176 tham số covariance cho mỗi cluster,
+  trong khi với k = 10 mỗi cluster chỉ có khoảng 167 hộ train. Tied dùng một covariance chung, học từ cả 1.673 hộ.
+- Ứng dụng phải gán được hộ mới. GMM và k-means làm được, agglomerative thì không có quy tắc gán.
+
+Đây mới là lý do chọn. Hai trang tiếp theo kiểm tra nó bằng stability.
+
+## 9. Đo stability (60 giây)
 
 Không có nhãn đúng cho segment, nên nhóm đo stability: một segment có ích thì phải lặp lại được.
 
@@ -98,7 +115,7 @@ bootstrap theo hộ.
 
 *Chỉ hình:* GMM full, đường đỏ, thấp nhất ở mọi k từ 3 trở lên. Hộ 2222 thì cả tuần lẻ và tuần chẵn đều vào S1.
 
-## 9. So sánh ba thuật toán (70 giây)
+## 10. So sánh ba thuật toán (70 giây)
 
 *Chỉ bảng:* mũi tên lên là càng cao càng tốt, mũi tên xuống là càng thấp càng tốt.
 
@@ -114,7 +131,7 @@ bootstrap theo hộ.
 Điểm quan trọng: BIC tính ngay trên training set chọn GMM full, đúng mô hình kém ổn định nhất. Về chi phí, một vòng
 EM của GMM full bằng 61 vòng k-means, còn Ward cần ma trận khoảng cách cỡ n bình phương.
 
-## 10. GridSearchCV (60 giây)
+## 11. GridSearchCV (60 giây)
 
 Vì BIC trên training set chọn sai, nhóm chọn hyperparameter bằng GridSearchCV: k từ 2 đến 10 và bốn covariance type,
 5-fold cross-validation trên hộ train, và chấm bằng BIC trên fold giữ lại.
@@ -125,7 +142,7 @@ BIC bằng âm 2 lần log-likelihood cộng số tham số nhân log số hộ;
 (a) của giả thuyết 5 đúng. Nhưng phần (b) sai: mô hình này có ARI 0,665, còn k-means cùng k = 2 đạt 0,870. Thêm nữa,
 k = 3 và 4 cách k = 2 chưa tới một standard deviation giữa các fold, nên số cluster gần như không được xác định.
 
-## 11. Hai segment (50 giây)
+## 12. Hai segment (50 giây)
 
 S0 "Morning and evening peaks" có 57% số hộ: đỉnh lúc 7 giờ và từ 18 đến 21 giờ, phần lớn có PV. S1 "Late-night load"
 có 43% số hộ: tải lên cao quanh nửa đêm, nhiều heat pump và EV hơn.
@@ -135,7 +152,7 @@ hộ dùng điện sáng và tối tới hộ dùng điện về đêm, chứ kh
 
 *Chỉ hình:* hộ 2222, đường đen, thuộc S1 với posterior 1,00; đỉnh lúc 1 giờ sáng còn cao hơn trung bình của S1.
 
-## 12. Association rule (60 giây)
+## 13. Association rule (60 giây)
 
 Mỗi hộ-ngày là một transaction. Item gồm các atom giải thích từ 10% điện năng của ngày, cộng với mùa, loại ngày,
 bậc nhiệt độ, thiết bị của hộ, và mức dùng so với ngày median của chính hộ đó.
@@ -150,7 +167,7 @@ Rule mạnh nhất: có atom A02 vào mùa đông thì là ngày dùng nhiều, 
 12 ngày, 7 ngày trong đó là ngày dùng nhiều, tức 58%, so với 17% trên mọi ngày của hộ. Đây là loại ngày nên nhắm
 khi làm demand response.
 
-## 13. Nhận ra heat pump và EV (50 giây)
+## 14. Nhận ra heat pump và EV (50 giây)
 
 Câu hỏi: từ load curve điện lấy từ lưới, có nhận ra hộ có heat pump hay EV không. Nhóm dùng logistic regression,
 random forest và gradient boosting, chọn hyperparameter bằng GridSearchCV trên hộ train, đo AUC một lần trên hộ
@@ -162,18 +179,18 @@ thời điểm dùng điện, mà hai segment thì quá thô để giữ thông 
 
 Hộ 2222 được cho xác suất 0,99 có heat pump và 0,61 có EV; Fluvius ghi hộ có cả hai.
 
-## 14. Ứng dụng minh hoạ (40 giây)
+## 15. Ứng dụng minh hoạ (40 giây)
 
 Các mô hình được đóng gói thành ứng dụng Streamlit. Người dùng tải lên tệp CSV 15 phút của một hộ, ứng dụng làm sạch
 đúng như lúc train rồi trả về atom từng ngày, segment kèm posterior, xác suất heat pump và EV, và các rule được đếm
 lại trên ngày của hộ. *Chỉ hình:* đây là kết quả cho chính hộ 2222.
 
-## 15. Bảy giả thuyết (40 giây)
+## 16. Bảy giả thuyết (40 giây)
 
 Bảy giả thuyết, chỉ số và ngưỡng đều được commit vào git trước khi chạy thí nghiệm tương ứng, để kết quả không làm
 thay đổi cách đánh giá. Sáu kết luận đúng, một sai là 5b, và một chưa kết luận là Ward.
 
-## 16. Kết luận và hạn chế (50 giây)
+## 17. Kết luận và hạn chế (50 giây)
 
 Ba điều rút ra: atom biến một load curve thành vài hoạt động có giờ và dùng được cho cả clustering, rule và
 classification; covariance type quyết định stability của GMM, và phải chọn trên dữ liệu giữ lại chứ không trên
@@ -198,6 +215,14 @@ variance bằng nhau và gán cứng.
 **Bốn covariance type khác nhau thế nào?** spherical: một variance mỗi cluster; diag: ma trận đường chéo; tied: một
 ma trận đầy đủ dùng chung; full: mỗi cluster một ma trận đầy đủ. Với 48 chiều, full có 1.176 tham số covariance mỗi
 cluster.
+
+**Vì sao chọn covariance tied mà không phải diag?** Các chiều của atom fingerprint tương quan với nhau: trên 1.673 hộ
+train, trị tuyệt đối correlation giữa hai atom trung bình là 0,22, correlation trung bình giữa các atom đêm A03 đến
+A07 là 0,40, và ba trục chính đầu tiên giải thích 46% variance. Diag và spherical bỏ qua các tương quan này; ARI của
+chúng (0,748 và 0,751) thấp hơn tied (0,778).
+
+**Đồ án có dùng KNN không?** Không. KNN (k-nearest neighbors) là classifier, cần nhãn. Chữ k trong đồ án là của
+k-means, thuật toán clustering không cần nhãn, và k là số cluster.
 
 **Vì sao BIC trên training set chọn sai?** Trên dữ liệu đã học, likelihood của GMM full tăng nhanh hơn phần phạt
 p ln n. Chấm trên fold giữ lại thì overfit bị lộ ra.

@@ -4,7 +4,7 @@
 \setsansfont{texgyreheros-regular.otf}[BoldFont=texgyreheros-bold.otf,
   ItalicFont=texgyreheros-italic.otf,BoldItalicFont=texgyreheros-bolditalic.otf]
 \usepackage{amsmath,amssymb}
-\usepackage{booktabs}
+\usepackage{booktabs,array}
 \usepackage{tikz}
 \usetikzlibrary{positioning,arrows.meta}
 
@@ -163,6 +163,40 @@ có dấu và trải cả ngày.}
 }{
 \fig{fingerprint.pdf}{Cột: phần điện năng trung bình do từng atom giải thích ở hộ 2222. Đường đứt: trung bình
 2.390 hộ.}
+}
+\end{frame}
+
+\begin{frame}{Vì sao chọn GMM tied: có posterior và giữ tương quan giữa các atom}
+\twocol[0.4]{
+{\small
+\begin{gather*}
+  p(x_h) = \sum_{j=1}^{k} \pi_j\, \mathcal{N}(x_h \mid \mu_j, \Sigma)\\
+  \gamma_{hj} = \frac{\pi_j\, \mathcal{N}(x_h \mid \mu_j, \Sigma)}{p(x_h)}
+\end{gather*}}
+\small
+\begin{itemize}
+  \item $x_h$: atom fingerprint của hộ $h$. $\pi_j$, $\mu_j$: tỉ lệ hộ và trung bình của segment $j$.
+  \item $\Sigma$: covariance chung cho mọi segment (tied). $\gamma_{hj}$: posterior, xác suất hộ $h$ thuộc segment $j$.
+  \item Học bằng thuật toán EM.
+\end{itemize}
+}{
+\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.33\linewidth}>{\raggedright\arraybackslash}p{0.24\linewidth}>{\raggedright\arraybackslash}p{0.36\linewidth}@{}}
+\toprule
+Dữ liệu, bài toán & Chọn & Không chọn \\
+\midrule
+Hộ nằm trên một dải liên tục; cần biết hộ nào chắc chắn & GMM: posterior $\gamma_{hj}$ & k-means: chỉ nhãn cứng \\
+\addlinespace
+Các atom tương quan: atom đêm cùng tăng ở hộ có heat pump & Covariance có phần ngoài đường chéo & GMM spherical, diag: bỏ qua tương quan \\
+\addlinespace
+Với $k = 10$, mỗi cluster chỉ khoảng 167 hộ train & Một $\Sigma$ chung, học từ 1.673 hộ & GMM full: 1.176 tham số covariance mỗi cluster \\
+\addlinespace
+Ứng dụng phải gán hộ mới & GMM, k-means & Agglomerative: không có quy tắc gán hộ mới \\
+\bottomrule
+\end{tabular}
+
+\vspace{0.6em}
+\small Đây là lý do chọn; hai trang sau kiểm tra nó bằng stability.
 }
 \end{frame}
 

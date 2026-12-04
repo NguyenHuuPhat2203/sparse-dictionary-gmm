@@ -476,6 +476,38 @@ complete, average và single linkage lần lượt dùng khoảng cách lớn nh
 toán không có quy tắc gán cho hộ mới, nên hộ trong test set được gán vào cluster có centroid gần nhất. Mỗi mô hình được học trên
 training set với $k$ từ 2 đến 10 (k-means và GMM thêm 5 random seed), rồi áp dụng cho test set.
 
+\subsection{Lý do chọn phương pháp}
+\label{sec:why}
+Bảng~\ref{tab:why} nối từng lựa chọn của đồ án với đặc điểm của dữ liệu và bài toán. Ở bước clustering, hai lựa chọn
+chính là GMM và covariance tied. GMM cho mỗi hộ một posterior probability: các hộ không tách thành những nhóm rời
+mà nằm trên một dải liên tục (mục~\ref{sec:segments}), và DSO cần biết hộ nào được xếp nhóm chắc chắn trước khi gửi
+cho hộ một đề nghị hay một biểu giá riêng, trong khi k-means chỉ cho nhãn cứng. Covariance matrix cần có phần ngoài
+đường chéo vì các chiều của atom fingerprint tương quan với nhau: trên 1.673 hộ trong training set, trị tuyệt đối
+correlation giữa hai atom trung bình là 0,22, correlation trung bình giữa các atom ban đêm từ A03 đến A07 là 0,40, và
+ba trục chính đầu tiên giải thích 46\% variance. GMM spherical và GMM diag bỏ qua các tương quan này. Ngược lại, GMM
+full phải ước lượng 1.176 tham số covariance cho mỗi cluster, trong khi với $k=10$ mỗi cluster trung bình chỉ có 167
+hộ của training set; GMM tied ước lượng một covariance matrix chung từ cả 1.673 hộ. Đây là lý do chọn, chưa phải
+kết luận: các mục sau kiểm tra chúng bằng stability (giả thuyết 2 đến 5).
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{0.32\linewidth}L{0.27\linewidth}L{0.35\linewidth}}
+\toprule
+Đặc điểm của dữ liệu hoặc bài toán & Lựa chọn & Phương án không chọn cho hệ thống \\
+\midrule
+Một ngày gồm vài hoạt động cộng lại; tải chỉ cộng thêm & Sparse dictionary learning không âm & PCA: component có dấu và trải cả ngày; VQ: mỗi ngày chỉ một dạng \\
+Hộ nằm trên một dải liên tục; cần mức chắc chắn của từng hộ & GMM, cho posterior probability & k-means: chỉ cho nhãn cứng \\
+Các atom tương quan; với $k=10$ mỗi cluster chỉ khoảng 167 hộ & Covariance tied & spherical, diag: bỏ qua tương quan; full: 1.176 tham số mỗi cluster \\
+Không có nhãn đúng cho segment & Stability khi gán lại (ARI); chọn mô hình bằng BIC trên held-out fold & BIC trên training set: chọn GMM full \\
+Ứng dụng phải gán hộ mới & GMM hoặc k-means & Agglomerative: không có quy tắc gán hộ mới, bộ nhớ tăng theo $n^2$ \\
+Association rule cần item rời rạc & Atom giải thích từ 10\% điện năng của ngày là một item & Khối 3 giờ, chỉ dùng để so sánh \\
+\bottomrule
+\end{tabular}
+\caption{Lựa chọn phương pháp theo đặc điểm của dữ liệu và bài toán.}
+\label{tab:why}
+\end{table}
+
 \subsection{Cách đo stability}
 \label{sec:stability}
 Một kết quả clustering dùng để thiết kế chương trình cho khách hàng không nên thay đổi chỉ vì dữ liệu được lấy vào
@@ -884,20 +916,35 @@ không thêm thông tin. Hai việc nên làm tiếp là kiểm tra segment trê
 để tách hành vi khỏi sản lượng của PV.
 \section*{Kê khai sử dụng công cụ trí tuệ nhân tạo (AI)}
 \addcontentsline{toc}{section}{Kê khai sử dụng công cụ trí tuệ nhân tạo (AI)}
-Đồ án sử dụng trợ lý lập trình Claude của công ty Anthropic, chạy dưới dạng agent trong cửa sổ dòng lệnh, có quyền
-đọc, ghi các tệp của dự án và chạy lệnh trên máy. Theo yêu cầu của sinh viên, công cụ này đã:
-\begin{itemize}
-  \item tìm tài liệu tham khảo và bộ dữ liệu, kiểm tra từng nguồn trên trang của nhà xuất bản, cơ sở dữ liệu trích
-  dẫn hoặc trang của đơn vị công bố dữ liệu;
-  \item viết mã Python cho việc tải dữ liệu và data cleaning, các thí nghiệm, hình vẽ, ứng dụng minh hoạ và các kiểm thử;
-  chạy thí nghiệm và tổng hợp kết quả;
-  \item soạn bản báo cáo tiếng Việt này và bản tiếng Anh.
-\end{itemize}
-Sinh viên chọn hướng đề tài (sparse dictionary learning kết hợp Gaussian Mixture Model) và môi trường chạy (Python,
-chỉ dùng CPU, không dùng Docker, giới hạn 30\% CPU và 2 GB bộ nhớ). Công cụ tìm và so sánh các bộ dữ liệu smart meter
-công khai; sinh viên chọn bộ dữ liệu Fluvius năm 2024 và giới hạn đồ án ở một bài toán là household segmentation. Công cụ viết
-giả thuyết của từng thí nghiệm, commit vào git trước khi chạy, rồi chạy thí nghiệm và
-viết báo cáo; sinh viên kiểm tra kết quả và yêu cầu chỉnh sửa. Lịch sử git ghi lại thứ tự công việc.
+\begin{table}[H]
+\centering\small
+\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.3}
+\begin{tabular}{L{0.16\linewidth}L{0.42\linewidth}L{0.36\linewidth}}
+\toprule
+Bước & Công cụ AI & Nhóm sinh viên \\
+\midrule
+Đề tài và dữ liệu & Tìm và so sánh các bộ dữ liệu smart meter công khai & Chọn hướng đề tài (sparse dictionary learning
+kết hợp GMM), chọn bộ dữ liệu Fluvius năm 2024, giới hạn đồ án ở household segmentation; đặt môi trường chạy (Python,
+chỉ dùng CPU, không dùng Docker, tối đa 30\% CPU và 2 GB bộ nhớ) \\
+Tài liệu tham khảo & Tìm tài liệu; kiểm tra từng nguồn trên trang của nhà xuất bản, cơ sở dữ liệu trích dẫn hoặc
+đơn vị công bố dữ liệu & Kiểm tra và yêu cầu chỉnh sửa \\
+Thí nghiệm & Viết giả thuyết, chỉ số và ngưỡng kết luận, commit vào git trước khi chạy; chạy thí nghiệm và tổng hợp
+kết quả & Kiểm tra kết quả và yêu cầu chỉnh sửa \\
+Mã nguồn & Viết mã Python cho việc tải dữ liệu, data cleaning, các thuật toán, hình vẽ, ứng dụng minh hoạ và kiểm thử
+tự động & Kiểm tra và yêu cầu chỉnh sửa \\
+Báo cáo và trình bày & Soạn báo cáo tiếng Việt và tiếng Anh, slide và lời thoại; đối chiếu số liệu giữa báo cáo,
+slide và kết quả thí nghiệm & Đọc, kiểm tra và yêu cầu chỉnh sửa \\
+\bottomrule
+\end{tabular}
+\caption{Phần việc của công cụ AI và của nhóm.}
+\label{tab:ai}
+\end{table}
+
+Vì công cụ viết phần lớn đồ án, nhóm dựa vào những cách kiểm chứng không phụ thuộc vào lời của công cụ. Giả thuyết
+của mỗi thí nghiệm được commit trước khi chạy, nên lịch sử git cho thấy cách đánh giá không bị sửa theo kết quả. Các
+bảng kết quả trong báo cáo lấy từ tệp kết quả của từng thí nghiệm trong kho mã. Bước data cleaning và ứng dụng minh
+hoạ có kiểm thử tự động, và toàn bộ kết quả chạy lại được từ dữ liệu thô theo phụ lục ``Mã nguồn và cách chạy lại''.
+Nhóm chịu trách nhiệm về toàn bộ nội dung của báo cáo.
 
 \section*{Phụ lục: Mã nguồn và cách chạy lại}
 \addcontentsline{toc}{section}{Phụ lục: Mã nguồn và cách chạy lại}
