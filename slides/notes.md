@@ -112,7 +112,7 @@ bootstrap theo hộ.
   chênh lệch của hai phương pháp này. Vì vậy stability luôn đọc kèm cột cluster lớn nhất.
 
 Điểm quan trọng: BIC tính ngay trên training set chọn GMM full, đúng mô hình kém ổn định nhất. Về chi phí, một vòng
-EM của GMM full bằng 62 vòng k-means, còn Ward cần ma trận khoảng cách cỡ n bình phương.
+EM của GMM full bằng 61 vòng k-means, còn Ward cần ma trận khoảng cách cỡ n bình phương.
 
 ## 10. GridSearchCV (60 giây)
 

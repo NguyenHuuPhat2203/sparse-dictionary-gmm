@@ -32,7 +32,7 @@ Course report: `latex/Data-Mining-Report.pdf` (Vietnamese) and `latex/Data-Minin
 | Tuning (E4) | GridSearchCV selects GMM tied with k = 2, but it is less stable than k-means at k = 2 (0.665 vs 0.870); the two segments (morning-and-evening peaks 57%, late-night load 43%) are two ends of a continuum |
 | Rules (E5) | identical 2,880 itemsets for Apriori and FP-Growth; 98.2% of 508 rules replicate; winter days with the night block are high-use days (confidence 0.83) |
 | Equipment (E6) | atoms add 0.078 AUC (heat pump) and 0.046 (EV) to the level features; best 0.963 and 0.838; segments add nothing |
-| Cost (E7) | household-level fits under 1.5 s; on 100,000 days a GMM-full iteration costs 62 k-means iterations; Ward needs n^2 memory |
+| Cost (E7) | household-level fits under 1.5 s; on 100,000 days a GMM-full iteration costs 61 k-means iterations; Ward needs n^2 memory |
 
 ## Setup
 
