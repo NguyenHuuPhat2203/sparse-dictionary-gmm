@@ -98,8 +98,10 @@ src/sparse_dictionary_gmm/   the system
   settings.py    paths, .env loading
 app/                   streamlit_app.py (UI only), model.joblib, samples/, screenshots/
 experiments/<eN-...>/  protocol.md (committed before running), code/, results/, analysis.md
-literature/            paper notes, references.bib
-latex/                 Data-Mining-Report.tex (Vietnamese), Data-Mining-Report-EN.tex (English), build.py, PDFs
+literature/            paper notes
+latex/                 Overleaf-ready: Data-Mining-Report.tex (Vietnamese), Data-Mining-Report-EN.tex (English),
+                       references.bib, figures/ (copies refreshed by build.py), latexmkrc (XeLaTeX), PDFs
+slides/                Beamer presentation, figures (make_figs.py), speaker notes (notes.md)
 research-state.yaml, findings.md, research-log.md   research state
 ```
 

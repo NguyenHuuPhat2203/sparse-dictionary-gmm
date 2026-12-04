@@ -1,7 +1,7 @@
 # Literature survey: household behaviour mining on London smart meters with sparse dictionary learning and GMM
 
 Scope: Low Carbon London (LCL) half-hourly household data -> daily 48-point curves -> non-negative sparse dictionary ("activity atoms") -> (a) GMM clustering vs k-means on raw profiles, (b) classification of ACORN group / tariff, (c) association rules over active atoms + context.
-Every source below was checked against a primary page (DOI resolver, publisher/JMLR/NeurIPS/Nature/Springer, dblp, official dataset page). BibTeX is in `references.bib` (CrossRef/doi.org content negotiation where a DOI exists). "Abstract-level" means only the abstract/landing page was read.
+Every source below was checked against a primary page (DOI resolver, publisher/JMLR/NeurIPS/Nature/Springer, dblp, official dataset page). BibTeX is in `../latex/references.bib` (CrossRef/doi.org content negotiation where a DOI exists). "Abstract-level" means only the abstract/landing page was read.
 
 ## 0. Course textbook
 - [han2022datamining](han2022datamining.md) (2022): Han, Pei, Tong, Data Mining: Concepts and Techniques, 4th ed. (syllabus reference [1]); cited for standard methods (boxplot outlier rule, classifier evaluation). Publisher page only, no DOI.

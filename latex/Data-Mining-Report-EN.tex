@@ -26,7 +26,7 @@
 \setlength{\parskip}{0.45em}
 \setlength{\parindent}{0pt}
 \setcounter{tocdepth}{2}
-\graphicspath{{../experiments/}}
+\graphicspath{{figures/}}
 \captionsetup{font=small}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
@@ -371,12 +371,12 @@ households.}
 \begin{figure}[!htbp]
 \centering
 \begin{minipage}[t]{0.49\linewidth}\centering
-\includegraphics[width=\linewidth]{e1-preprocessing/results/kwh_vs_temperature.png}
+\includegraphics[width=\linewidth]{kwh_vs_temperature.png}
 \caption{Mean daily energy drawn from the grid against temperature, households with and without a heat pump.}
 \label{fig:temp}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-\includegraphics[width=\linewidth]{e1-preprocessing/results/shape_by_season_daytype.png}
+\includegraphics[width=\linewidth]{shape_by_season_daytype.png}
 \caption{Mean relative shape by season and day type (local time).}
 \label{fig:season}
 \end{minipage}
@@ -384,7 +384,7 @@ households.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{e1-preprocessing/results/shape_by_equipment.png}
+\includegraphics[width=0.95\linewidth]{shape_by_equipment.png}
 \caption{Mean relative shape of households with (red) and without (blue) a heat pump, an electric vehicle and solar
 panels.}
 \label{fig:equipshape}
@@ -464,7 +464,7 @@ equipment:
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{e2-dictionary/results/atoms.png}
+\includegraphics[width=\linewidth]{atoms.png}
 \caption{The 48 activity atoms; the horizontal axis is local time. The title of each panel gives the atom number (A00
 to A47, ordered by peak hour), the peak hour and the share of days in which the atom explains at least 10\% of the
 energy.}
@@ -567,7 +567,7 @@ more seeds). The middle column is the range over $k$ of the share of test househ
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{e3-clustering/results/retest_and_size.png}
+\includegraphics[width=0.95\linewidth]{retest_and_size.png}
 \caption{Top: ARI under reassignment against the number of clusters $k$. Bottom: share of test households in the
 largest cluster. Left: atom fingerprint; right: curve fingerprint.}
 \label{fig:retest}
@@ -596,7 +596,7 @@ results (Figure~\ref{fig:tuning}):
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{e4-gmm-gridsearch/results/cv_bic.png}
+\includegraphics[width=0.85\linewidth]{cv_bic.png}
 \caption{BIC on the held-out fold (mean of the 5 cross-validation folds on the training households) by number of
 clusters and covariance shape; the circle marks the configuration selected by GridSearchCV. Left: atom fingerprint;
 right: curve fingerprint.}
@@ -641,7 +641,7 @@ posterior probability of 0.9 or higher.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\linewidth]{e4-gmm-gridsearch/results/segments.png}
+\includegraphics[width=0.62\linewidth]{segments.png}
 \caption{Mean relative shape of each segment (blue) against the whole sample (grey). The title of each panel gives
 the segment number, the share of households, the mean daily energy and the characteristic atoms.}
 \label{fig:seg}
@@ -817,7 +817,7 @@ equipment detection and the rules that contain a temperature item.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.72\linewidth]{../app/screenshots/demo_segment.png}
+\includegraphics[width=0.72\linewidth]{demo_segment.png}
 \caption{The segment part and the equipment detection part of the application for meter 2222: the household belongs
 to the late-night load segment with posterior probability 1.00; the probability of a heat pump is 99\% and of an
 electric vehicle 61\%; Fluvius records that the household has both.}
@@ -1057,7 +1057,7 @@ Consumption level, handcrafted features and atoms & 0.960 & 0.956 & 0.963 & 0.83
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{e6-equipment/results/e6_equipment.png}
+\includegraphics[width=\linewidth]{e6_equipment.png}
 \caption{Left: AUC on the test households of the best model for each feature set. Middle and right: permutation
 importance (the drop in AUC when one feature is shuffled) of the best model that detects heat pumps and electric
 vehicles.}
@@ -1069,7 +1069,7 @@ vehicles.}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
+\includegraphics[width=0.9\linewidth]{reconstruction_examples.png}
 \caption{Four days of a test household: the real curve, the reconstruction by the sparse code and the reconstruction
 by PCA with 5 components.}
 \label{fig:recon}
@@ -1100,5 +1100,5 @@ Hypothesis & Outcome & Evidence \\
 
 \clearpage
 \bibliographystyle{unsrtnat}
-\bibliography{../literature/references}
+\bibliography{references}
 \end{document}

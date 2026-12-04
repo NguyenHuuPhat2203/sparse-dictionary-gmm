@@ -26,7 +26,7 @@
 \setlength{\parskip}{0.45em}
 \setlength{\parindent}{0pt}
 \setcounter{tocdepth}{2}
-\graphicspath{{../experiments/}}
+\graphicspath{{figures/}}
 \captionsetup{font=small}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
@@ -352,12 +352,12 @@ Tổng & 2.390 & 1.673 / 717 & 358,6 & 15,07 & 12,80 \\
 \begin{figure}[!htbp]
 \centering
 \begin{minipage}[t]{0.49\linewidth}\centering
-\includegraphics[width=\linewidth]{e1-preprocessing/results/kwh_vs_temperature.png}
+\includegraphics[width=\linewidth]{kwh_vs_temperature.png}
 \caption{Điện năng lấy từ lưới trung bình mỗi ngày theo nhiệt độ, hộ có và không có heat pump.}
 \label{fig:temp}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.49\linewidth}\centering
-\includegraphics[width=\linewidth]{e1-preprocessing/results/shape_by_season_daytype.png}
+\includegraphics[width=\linewidth]{shape_by_season_daytype.png}
 \caption{Hình dạng tương đối trung bình theo mùa và loại ngày (giờ địa phương).}
 \label{fig:season}
 \end{minipage}
@@ -365,7 +365,7 @@ Tổng & 2.390 & 1.673 / 717 & 358,6 & 15,07 & 12,80 \\
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{e1-preprocessing/results/shape_by_equipment.png}
+\includegraphics[width=0.95\linewidth]{shape_by_equipment.png}
 \caption{Hình dạng tương đối trung bình của hộ có (đỏ) và không có (xanh) heat pump, EV, PV.}
 \label{fig:equipshape}
 \end{figure}
@@ -440,7 +440,7 @@ chiều. Tần suất của các atom phản ánh cả lịch sinh hoạt lẫn 
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{e2-dictionary/results/atoms.png}
+\includegraphics[width=\linewidth]{atoms.png}
 \caption{48 activity atom; trục ngang là giờ địa phương. Tiêu đề mỗi ô gồm số thứ tự của atom (A00 đến A47, xếp
 theo giờ đỉnh), giờ đỉnh và tỉ lệ số ngày mà atom giải thích ít nhất 10\% điện năng.}
 \label{fig:atoms}
@@ -534,7 +534,7 @@ giữa là khoảng biến thiên theo $k$ của tỉ lệ hộ trong test set t
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{e3-clustering/results/retest_and_size.png}
+\includegraphics[width=0.95\linewidth]{retest_and_size.png}
 \caption{Trên: ARI khi gán lại theo số cluster $k$. Dưới: tỉ lệ hộ trong test set thuộc cluster lớn nhất. Trái: atom fingerprint;
 phải: load curve fingerprint.}
 \label{fig:retest}
@@ -561,7 +561,7 @@ trộn trước khi chia fold. Kết quả (Hình~\ref{fig:tuning}):
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{e4-gmm-gridsearch/results/cv_bic.png}
+\includegraphics[width=0.85\linewidth]{cv_bic.png}
 \caption{BIC trên held-out fold (trung bình 5 fold của cross-validation trên training set) theo số cluster và covariance
 type; vòng tròn là cấu hình được GridSearchCV chọn. Trái: atom fingerprint; phải: load curve fingerprint.}
 \label{fig:tuning}
@@ -601,7 +601,7 @@ cho trung bình toàn mẫu. Xếp nhóm chắc chắn là tỉ lệ hộ có po
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.62\linewidth]{e4-gmm-gridsearch/results/segments.png}
+\includegraphics[width=0.62\linewidth]{segments.png}
 \caption{Hình dạng tương đối trung bình của từng segment (xanh) so với toàn mẫu (xám). Tiêu đề mỗi ô gồm số thứ tự
 segment, tỉ lệ hộ, điện năng trung bình mỗi ngày và các atom nổi bật.}
 \label{fig:seg}
@@ -764,7 +764,7 @@ thiết bị và các rule có item nhiệt độ.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.72\linewidth]{../app/screenshots/demo_segment.png}
+\includegraphics[width=0.72\linewidth]{demo_segment.png}
 \caption{Phần segment và phần nhận ra thiết bị của ứng dụng với công tơ 2222: hộ thuộc segment ``Late-night load'' với
 posterior probability 1,00; xác suất có heat pump 99\% và có EV 61\%; Fluvius ghi nhận hộ có cả hai.}
 \label{fig:demo}
@@ -986,7 +986,7 @@ Mức dùng, feature thủ công và atom & 0,960 & 0,956 & 0,963 & 0,838 & 0,82
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{e6-equipment/results/e6_equipment.png}
+\includegraphics[width=\linewidth]{e6_equipment.png}
 \caption{Trái: AUC trên test set của mô hình tốt nhất cho mỗi tập feature. Giữa và phải: permutation importance
 (độ giảm AUC khi xáo trộn một feature) của mô hình tốt nhất nhận ra heat pump và EV.}
 \label{fig:equip}
@@ -997,7 +997,7 @@ Mức dùng, feature thủ công và atom & 0,960 & 0,956 & 0,963 & 0,838 & 0,82
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\linewidth]{e2-dictionary/results/reconstruction_examples.png}
+\includegraphics[width=0.9\linewidth]{reconstruction_examples.png}
 \caption{Bốn ngày trong test set: load curve thật, bản reconstruction bằng sparse code và bản reconstruction bằng PCA
 với 5 component.}
 \label{fig:recon}
@@ -1028,5 +1028,5 @@ Giả thuyết & Kết luận & Bằng chứng \\
 
 \clearpage
 \bibliographystyle{unsrtnat}
-\bibliography{../literature/references}
+\bibliography{references}
 \end{document}
