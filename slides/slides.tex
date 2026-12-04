@@ -133,6 +133,7 @@ VQ, 48 centroid & 1 & \underline{46,0\%} & \underline{0,39} \\
 \midrule
 \multicolumn{4}{@{}l}{\color{gray}Tham chiếu dày, không xếp hạng:} \\
 NMF, 48 component & 43,0 & 99,6\% & 0,99 \\
+PCA, 48 component & 48 & 100\% & 0,25 \\
 \bottomrule
 \end{tabular}
 
@@ -140,7 +141,7 @@ NMF, 48 component & 43,0 & 99,6\% & 0,99 \\
 {\scriptsize In đậm: tốt nhất, gạch chân: tốt nhì trong nhóm khoảng 5 hệ số. 100.000 ngày của hộ test. Locality:
 phần khối lượng lớn nhất nằm trong một cửa sổ 3 giờ.}
 \begin{itemize}
-  \item Giả thuyết 1 đúng: $R^2$ cao hơn PCA và VQ, locality cao hơn PCA 0,30.
+  \item Giả thuyết 1 đúng: $R^2$ cao hơn PCA và VQ; locality cao hơn PCA 48 component 0,276 (ngưỡng 0,20).
 \end{itemize}
 }{
 \fig{atoms_vs_pca.pdf}{Bốn atom của ngày 13/01 (trên) dương và gọn trong vài giờ. Bốn component đầu của PCA (dưới)
@@ -181,24 +182,25 @@ lên.}
 \end{frame}
 
 \begin{frame}{GMM full kém ổn định nhất, GMM tied ngang k-means (giả thuyết 2 đến 4)}
-\centering\footnotesize
+\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lcccl@{}}
 \toprule
-Thuật toán & ARI \up & Chênh với k-means [CI 95\%] & Cluster lớn nhất \down & Giả thuyết \\
+Thuật toán & ARI \up & Chênh với k-means [CI 95\%] & Cluster lớn nhất theo $k$ & Giả thuyết \\
 \midrule
-k-means & 0,763 & mốc & \textbf{28,7\%} & \\
-GMM tied & \underline{0,778} & $+0{,}015$ \;[$-0{,}017$; $+0{,}043$] & 45,3\% & 3: đúng \\
-GMM full & 0,587 & $-0{,}176$ \;[$-0{,}212$; $-0{,}139$] & 44,7\% & 2: đúng \\
-Ward linkage & 0,743 & $-0{,}020$ \;[$-0{,}0501$; $+0{,}012$] & \underline{29,2\%} & 4: chưa kết luận \\
-Complete linkage & \textbf{0,791} & $+0{,}028$ \;[$-0{,}011$; $+0{,}063$] & 41,9\% & \\
-Average linkage & 0,774 & $+0{,}011$ \;[$-0{,}281$; $+0{,}146$] & 96,9\% & chaining \\
-Single linkage & 0,469 & $-0{,}295$ \;[$-0{,}514$; $+0{,}199$] & 99,4\% & chaining \\
+k-means & 0,763 & mốc & 16\% đến 52\% & \\
+GMM tied & \underline{0,778} & $+0{,}015$ \;[$-0{,}017$; $+0{,}043$] & 29\% đến 80\% & 3: đúng \\
+GMM full & 0,587 & $-0{,}176$ \;[$-0{,}212$; $-0{,}139$] & 21\% đến 77\% & 2: đúng \\
+Ward linkage & 0,743 & $-0{,}020$ \;[$-0{,}0501$; $+0{,}012$] & 19\% đến 64\% & 4: chưa kết luận \\
+Complete linkage & \textbf{0,791} & $+0{,}028$ \;[$-0{,}011$; $+0{,}063$] & 31\% đến 56\% & \\
+Average linkage & 0,774 & không xét & 93\% đến 100\% & chaining \\
+Single linkage & 0,469 & không xét & 98\% đến 100\% & chaining \\
 \bottomrule
 \end{tabular}
 
 \vspace{0.3em}
-{\scriptsize Atom fingerprint, 717 hộ test, trung bình theo $k=2$ đến $10$ và 5 seed. In đậm: tốt nhất, gạch chân:
-tốt nhì. Giả thuyết 4: cận dưới thấp hơn ngưỡng $-0{,}05$ đúng 0,0001.}
+{\scriptsize Atom fingerprint, 717 hộ test, ARI trung bình theo $k=2$ đến $10$ và 5 seed; in đậm: tốt nhất, gạch
+chân: tốt nhì. Cột cluster lớn nhất: khoảng biến thiên theo $k$. Giả thuyết 4: cận dưới thấp hơn ngưỡng $-0{,}05$
+đúng 0,0001.}
 \raggedright
 \begin{itemize}
   \item BIC và ICL tính ngay trên training set chọn GMM full, đúng mô hình kém ổn định nhất.

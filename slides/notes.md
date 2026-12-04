@@ -69,8 +69,10 @@ Giả thuyết 1: với cùng số coefficient, atom tái tạo hình dạng ng�
 component chỉ 39,3%; VQ, tức mỗi ngày thay bằng một centroid, 46,0%. NMF đạt 99,6% nhưng dùng 43 coefficient mỗi
 ngày, nên chỉ là tham chiếu, không so cùng hạng.
 
-Locality là phần khối lượng lớn nhất của một component nằm trong một cửa sổ 3 giờ. *Chỉ hình:* atom dương và tập
-trung trong vài giờ, còn component của PCA có cả dấu âm và dương, trải khắp ngày, nên khó đọc thành một hoạt động.
+Locality là phần khối lượng lớn nhất của một component nằm trong một cửa sổ 3 giờ. Median locality của atom là 0,528,
+của PCA 48 component là 0,253: cao hơn 0,276, vượt ngưỡng 0,20 đã ghi trước, nên phần (b) cũng đúng. *Chỉ hình:* atom
+dương và tập trung trong vài giờ, còn component của PCA có cả dấu âm và dương, trải khắp ngày, nên khó đọc thành một
+hoạt động.
 
 ## 7. Atom fingerprint (50 giây)
 
@@ -105,8 +107,9 @@ bootstrap theo hộ.
 - GMM tied, mọi cluster chung một covariance, hơn k-means 0,015: giả thuyết 3 đúng.
 - Ward kém k-means 0,020, cận dưới là âm 0,0501, thấp hơn ngưỡng âm 0,05 đúng 0,0001. Nhóm ghi "chưa kết luận" chứ
   không làm tròn thành "đúng".
-- Average và single linkage có ARI cao nhưng gần như mọi hộ rơi vào một cluster: đó là chaining, ARI cao vô nghĩa.
-  Vì vậy stability luôn đọc kèm cột cluster lớn nhất.
+- Average và single linkage bị chaining: ở mọi k, một cluster chứa từ 93% đến 100% số hộ test, các cluster còn lại
+  chỉ vài hộ khác thường. Average linkage có ARI 0,774 chỉ vì gần như mọi hộ nằm chung một cluster, nên nhóm không xét
+  chênh lệch của hai phương pháp này. Vì vậy stability luôn đọc kèm cột cluster lớn nhất.
 
 Điểm quan trọng: BIC tính ngay trên training set chọn GMM full, đúng mô hình kém ổn định nhất. Về chi phí, một vòng
 EM của GMM full bằng 62 vòng k-means, còn Ward cần ma trận khoảng cách cỡ n bình phương.
