@@ -220,3 +220,72 @@ def load() -> tuple[np.ndarray, np.ndarray, np.ndarray, pd.DataFrame, pd.DataFra
     info = pd.read_csv(PROCESSED_DIR / "fluvius_households.csv")
     cal = pd.read_csv(PROCESSED_DIR / "fluvius_calendar.csv", parse_dates=["date"])
     return z["kwh"], z["household"], z["day"], info, cal
+
+
+EQUIPMENT_NAMES = {"heat_pump": "heat pump", "ev": "EV", "pv": "PV"}
+MIDDAY = slice(22, 30)  # 11:00-15:00
+TEMP_BINS = np.arange(-4, 27, 2)  # degC
+
+
+def outliers(total: np.ndarray, hh: np.ndarray, season: np.ndarray, workday: np.ndarray, daily: np.ndarray) -> dict:
+    """Tukey's fences (1.5 IQR) on log daily kWh, within each household and between households."""
+    log = pd.Series(np.log(total))
+    q1, q3 = log.groupby(hh).quantile(0.25).to_numpy()[hh], log.groupby(hh).quantile(0.75).to_numpy()[hh]
+    low, high = log < q1 - 1.5 * (q3 - q1), log > q3 + 1.5 * (q3 - q1)
+    ratio = total / pd.Series(total).groupby(hh).median().to_numpy()[hh]
+    lq1, lq3 = np.quantile(np.log(daily), [0.25, 0.75])
+    lo_h, hi_h = np.exp(lq1 - 1.5 * (lq3 - lq1)), np.exp(lq3 + 1.5 * (lq3 - lq1))
+    return {"within_low_days": int(low.sum()), "within_high_days": int(high.sum()),
+            "within_low_share": float(low.mean()), "within_high_share": float(high.mean()),
+            "high_median_ratio": float(np.median(ratio[high])), "low_median_ratio": float(np.median(ratio[low])),
+            "high_winter_share": float((season[high] == "Winter").mean()), "all_winter_share": float((season == "Winter").mean()),
+            "low_nonworkday_share": float((~workday[low]).mean()), "all_nonworkday_share": float((~workday).mean()),
+            "between_low_households": int((daily < lo_h).sum()), "between_high_households": int((daily > hi_h).sum()),
+            "between_fences_kwh": [float(lo_h), float(hi_h)]}
+
+
+def temperature_bins(total: np.ndarray, temp: np.ndarray, heat_pump: np.ndarray) -> dict[str, pd.Series]:
+    """Mean daily kWh per TEMP_BINS bin of the day's temperature (index: bin centre), for days of households
+    with and without a heat pump."""
+    out = {}
+    for flag, label in ((True, "with heat pump"), (False, "without heat pump")):
+        m = heat_pump == flag
+        b = pd.Series(total[m]).groupby(np.digitize(temp[m], TEMP_BINS)).mean()
+        out[label] = pd.Series(b.to_numpy(), index=TEMP_BINS[b.index.to_numpy() - 1] + 1)
+    return out
+
+
+def describe(kwh: np.ndarray, hh: np.ndarray, day: np.ndarray, info: pd.DataFrame, cal: pd.DataFrame,
+             total: np.ndarray) -> dict:
+    """What the cleaning removed and what the cleaned data look like (E1): sizes, consumption by sample and
+    equipment, outliers, correlation of the daily attributes, skew of daily kWh."""
+    quality = json.loads((PROCESSED_DIR / "fluvius_quality.json").read_text())
+    quality.pop("missing_hist")
+    daily = pd.Series(total).groupby(hh).mean().to_numpy()
+    season = cal["season"].to_numpy()[day]
+    workday = cal["workday"].to_numpy()[day]
+    by_sample = info.assign(daily_kwh=daily).groupby("sample")["daily_kwh"].describe()[["count", "mean", "50%"]]
+    near_zero_midday = kwh[:, MIDDAY].mean(axis=1) < 0.02
+    pv = info["pv"].to_numpy()[hh] == 1
+    result = {
+        "quality": quality, "households": len(info), "days": len(kwh),
+        "days_per_household": info["n_days"].describe().to_dict(),
+        "train_households": int((info.split == "train").sum()), "test_households": int((info.split == "test").sum()),
+        "daily_kwh_mean": float(daily.mean()), "daily_kwh_median": float(np.median(daily)),
+        "daily_kwh_by_sample": by_sample.round(2).to_dict(orient="index"),
+        "daily_kwh_by_equipment": {EQUIPMENT_NAMES[e]: {"with": float(daily[info[e] == 1].mean()),
+                                                        "without": float(daily[info[e] == 0].mean())}
+                                   for e in EQUIPMENT},
+        "share_days_near_zero_midday": {"pv": float(near_zero_midday[pv].mean()),
+                                        "no_pv": float(near_zero_midday[~pv].mean())},
+        "temperature_range": [float(cal.temperature.min()), float(cal.temperature.max())],
+        "outliers": outliers(total, hh, season, workday, daily),
+    }
+    train_day = (info["split"].to_numpy() == "train")[hh]
+    per_date = pd.Series(total[train_day]).groupby(day[train_day]).mean()
+    result["attribute_correlation"] = {c: float(np.corrcoef(cal[c].to_numpy()[per_date.index], per_date)[0, 1])
+                                       for c in ("temperature", "daylight_h")}
+    result["temperature_daylight_correlation"] = float(np.corrcoef(cal["temperature"], cal["daylight_h"])[0, 1])
+    result["skew"] = {"daily_kwh_median": float(np.median(total)), "daily_kwh_mean": float(total.mean()),
+                      "daily_kwh_p99": float(np.quantile(total, 0.99)), "daily_kwh_max": float(total.max())}
+    return result

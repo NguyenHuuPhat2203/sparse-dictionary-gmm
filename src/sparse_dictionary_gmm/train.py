@@ -15,12 +15,11 @@ import joblib
 import numpy as np
 import pandas as pd
 from sklearn.metrics import roc_auc_score
-from sklearn.preprocessing import StandardScaler
 
 from sparse_dictionary_gmm import equipment, fluvius, rules
 from sparse_dictionary_gmm.dictionary import CODES, fingerprints
 from sparse_dictionary_gmm.features import HIGH_USE, peak_times
-from sparse_dictionary_gmm.segments import fit_segments
+from sparse_dictionary_gmm.segments import system_segments
 from sparse_dictionary_gmm.settings import APP_DIR
 
 # Names of the segments in the report's segment table (S0 = largest segment).
@@ -45,9 +44,7 @@ def build() -> dict:
     """Fit the models, write app/model.joblib and app/samples/, return the sample expectations."""
     reps, info, atoms = fingerprints()
     train = info["split"].to_numpy() == "train"
-    scaler = StandardScaler().fit(reps["sparse"]["full"][train])
-    x = scaler.transform(reps["sparse"]["full"])
-    gmm, order, _ = fit_segments(x, train)
+    scaler, x, gmm, order, _ = system_segments(reps["sparse"]["full"], train)
     assert gmm.n_components == len(SEGMENT_NAMES), "segments changed: update SEGMENT_NAMES from the report"
     post = gmm.predict_proba(x)[:, order]
     seg = post.argmax(axis=1)

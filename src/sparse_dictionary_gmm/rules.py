@@ -8,13 +8,16 @@ non-learned comparison of E5. The system keeps the strongest 'behaviour -> high-
 """
 from __future__ import annotations
 
+import time
+
 import numpy as np
 import pandas as pd
-from mlxtend.frequent_patterns import association_rules, fpgrowth
+from mlxtend.frequent_patterns import apriori, association_rules, fpgrowth
 
 from sparse_dictionary_gmm import fluvius
-from sparse_dictionary_gmm.dictionary import CODES
+from sparse_dictionary_gmm.dictionary import CODES, fingerprints
 from sparse_dictionary_gmm.features import HIGH_USE, energy_shares
+from sparse_dictionary_gmm.segments import system_segments
 
 TAU = 0.10
 MIN_SUPPORT = 0.01
@@ -23,6 +26,9 @@ MIN_LIFT = 1.2
 LOW_USE = 0.8  # day kWh relative to the household's median day (HIGH_USE: see features)
 CONTEXT = ("day", "season", "temp", "heat_pump", "ev", "pv")
 N_RULES = 15
+MIN_MATCH = 0.05  # a segment's target rule must match at least this share of the segment's train days
+REPLICATES = 1.1  # a rule replicates when its lift on test-household days is at least this
+CONTEXT_ITEMS = ("day=NonWorkday", "season=Winter", "season=Summer", "heat_pump=Yes", "ev=Yes", "pv=Yes", "temp=Cold")
 
 
 def build_items() -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray, np.ndarray, pd.DataFrame]:
@@ -109,3 +115,84 @@ def behaviour_rules() -> list[dict]:
     _, rules = mine(items.iloc[tr].reset_index(drop=True))
     behaviour = {c for c in items.columns if "=" not in c}
     return fmt(rescore(family(rules, behaviour)["behaviour_to_high_use"], items.iloc[te].reset_index(drop=True)))
+
+
+def compare_algorithms(x: pd.DataFrame) -> tuple[dict, pd.DataFrame]:
+    """FP-Growth and Apriori on the same transactions: run times, itemset counts, whether the itemsets are
+    identical; and FP-Growth's itemsets."""
+    t = time.perf_counter()
+    fi_fp = fpgrowth(x, min_support=MIN_SUPPORT, use_colnames=True, max_len=MAX_LEN)
+    t_fp = time.perf_counter() - t
+    t = time.perf_counter()
+    fi_ap = apriori(x, min_support=MIN_SUPPORT, use_colnames=True, max_len=MAX_LEN, low_memory=True)
+    t_ap = time.perf_counter() - t
+    return {"fpgrowth_s": t_fp, "apriori_s": t_ap, "itemsets_fpgrowth": len(fi_fp), "itemsets_apriori": len(fi_ap),
+            "identical_itemsets": set(fi_fp["itemsets"]) == set(fi_ap["itemsets"]),
+            "items": int(x.shape[1]), "mean_items_per_transaction": float(x.sum(axis=1).mean())}, fi_fp
+
+
+def rule_families(xtr: pd.DataFrame, xte: pd.DataFrame, fi: pd.DataFrame | None = None) -> dict[str, pd.DataFrame]:
+    """Rules of each family (see `family`) mined on xtr (from the itemsets fi when given) and re-scored on xte."""
+    if fi is None:
+        fi = fpgrowth(xtr, min_support=MIN_SUPPORT, use_colnames=True, max_len=MAX_LEN)
+    rules = association_rules(fi, num_itemsets=len(xtr), metric="lift", min_threshold=MIN_LIFT)
+    behaviour = {c for c in xtr.columns if "=" not in c}
+    return {k: rescore(v, xte) for k, v in family(rules, behaviour).items()}
+
+
+def family_stats(v: pd.DataFrame) -> dict:
+    """Number of rules, share replicating on test days, mean train and test lift of the 20 strongest."""
+    top = v.sort_values("lift", ascending=False).head(20)
+    return {"rules": len(v), "replication_rate": float((v["test_lift"] >= REPLICATES).mean()) if len(v) else None,
+            "top20_mean_lift": float(top["lift"].mean()) if len(v) else None,
+            "top20_mean_test_lift": float(top["test_lift"].mean()) if len(v) else None}
+
+
+def context_lifts(xtr: pd.DataFrame, peak_hour: np.ndarray) -> dict:
+    """Lift of each (context item, atom) pair on the transactions, with the atom's peak hour."""
+    def lift(ctx_item: str, atom: str) -> float:
+        a, c = xtr[ctx_item].to_numpy(), xtr[atom].to_numpy()
+        return float((a & c).mean() / (a.mean() * c.mean()))
+    atoms = [c for c in xtr.columns if "=" not in c]
+    return {a: {"peak_hour": float(peak_hour[i]), **{ctx: lift(ctx, a) for ctx in CONTEXT_ITEMS}}
+            for i, a in enumerate(atoms)}
+
+
+def per_segment(items: pd.DataFrame, train_day: np.ndarray, rules: list[str]) -> tuple[pd.DataFrame, list[dict]]:
+    """The given 'behaviour -> high-use day' rules (antecedents) counted inside each of the system's segments;
+    the target rule of each segment: highest train confidence among rules matching >= MIN_MATCH of its days."""
+    reps, info, _ = fingerprints()
+    train_hh = info["split"].to_numpy() == "train"
+    _, x, model, order, _ = system_segments(reps["sparse"]["full"], train_hh)
+    seg_hh = model.predict_proba(x)[:, order].argmax(axis=1)
+    _, hh, _, _, _ = fluvius.load()
+    seg = seg_hh[hh]
+    high = items["use=High"].to_numpy()
+    match = {r: items[r.split(" & ")].all(axis=1).to_numpy() for r in rules}
+    rows = []
+    for j in range(model.n_components):
+        for part, mask in (("train", (seg == j) & train_day), ("test", (seg == j) & ~train_day)):
+            base = high[mask].mean()
+            for r in rules:
+                m = match[r] & mask
+                conf = high[m].mean() if m.any() else np.nan
+                rows.append({"segment": f"S{j}", "part": part, "rule": r, "days": int(mask.sum()), "base_rate": base,
+                             "match_share": m.sum() / mask.sum(), "confidence": conf, "lift": conf / base,
+                             "recall": (high & m).sum() / max((high & mask).sum(), 1)})
+    df = pd.DataFrame(rows)
+    segs = []
+    for j in range(model.n_components):
+        tr = df[(df.segment == f"S{j}") & (df.part == "train")]
+        te = df[(df.segment == f"S{j}") & (df.part == "test")].set_index("rule")
+        row = {"segment": f"S{j}", "households_train": int((seg_hh[train_hh] == j).sum()),
+               "households_test": int((seg_hh[~train_hh] == j).sum()), "test_days": int(te.days.iloc[0]),
+               "test_base_rate": float(te.base_rate.iloc[0])}
+        eligible = tr[tr.match_share >= MIN_MATCH]
+        if not eligible.empty:
+            best = eligible.loc[eligible.confidence.idxmax()]
+            t = te.loc[best.rule]
+            row.update({"target_rule": best.rule, "train_confidence": best.confidence,
+                        "train_match_share": best.match_share, "test_match_share": t.match_share,
+                        "test_confidence": t.confidence, "test_lift": t.lift, "test_recall": t.recall})
+        segs.append(row)
+    return df, segs

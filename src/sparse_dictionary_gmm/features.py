@@ -18,6 +18,14 @@ from sklearn.exceptions import ConvergenceWarning
 SLOTS = 48
 HIGH_USE = 1.25  # a high-use day: daily kWh above this multiple of the household's median day (E5, E6)
 AWAY = 0.5       # a day below this multiple of the median: the home is probably empty
+# Readable names of the level_features and habit_features columns (figures and importance tables).
+FEATURE_NAMES = {"log_kwh_mean": "mean log daily kWh", "log_kwh_std": "std of log daily kWh",
+                 "log_peak_mean": "mean log daily peak", "winter_minus_summer": "winter minus summer",
+                 "temp_slope": "temperature slope", "nonwork_minus_work": "non-workday minus workday",
+                 "day_share_workdays": "daytime share (workdays)", "night_share": "night share",
+                 "base_ratio": "base load ratio", "regularity": "regularity",
+                 "peak_time_spread_h": "spread of peak time", "high_day_share": "share of high-use days",
+                 "away_day_share": "share of near-empty days"}
 
 
 def relative_shapes(kwh: np.ndarray) -> tuple[np.ndarray, np.ndarray]:

@@ -55,18 +55,20 @@ The system (everything the demo uses) is the package in `src/sparse_dictionary_g
 .venv/Scripts/python -m sparse_dictionary_gmm train        # fit every model -> app/model.joblib, app/samples/
 ```
 
-The experiments only import the package; each one writes its own `results/`:
+Each experiment is a thin adapter: `run.py` holds the experiment's configuration, calls the package and writes the
+tables to its own `results/`; every figure goes straight into `latex/figures/`, so the report always shows the last
+run and `latex/` stays self-contained:
 
 ```bash
-.venv/Scripts/python experiments/e1-preprocessing/code/run.py
-.venv/Scripts/python experiments/e2-dictionary/code/pilot.py                 # choose K and alpha on train households
-.venv/Scripts/python experiments/e2-dictionary/code/run.py --atoms 48 --alpha 2  # also writes sd_codes.npz
-.venv/Scripts/python experiments/e3-clustering/code/run.py                   # ~27 min under a 30% CPU cap
-.venv/Scripts/python experiments/e4-gmm-gridsearch/code/run.py
-.venv/Scripts/python experiments/e5-association-rules/code/run.py
-.venv/Scripts/python experiments/e6-equipment/code/run.py
-.venv/Scripts/python experiments/e7-compute-cost/code/run.py                 # needs E3's runs
-.venv/Scripts/python latex/build.py                                          # both reports (XeLaTeX, BibTeX)
+.venv/Scripts/python experiments/e1-preprocessing/run.py
+.venv/Scripts/python experiments/e2-dictionary/pilot.py                 # choose K and alpha on train households
+.venv/Scripts/python experiments/e2-dictionary/run.py --atoms 48 --alpha 2  # also writes sd_codes.npz
+.venv/Scripts/python experiments/e3-clustering/run.py                   # ~27 min under a 30% CPU cap
+.venv/Scripts/python experiments/e4-gmm-gridsearch/run.py
+.venv/Scripts/python experiments/e5-association-rules/run.py
+.venv/Scripts/python experiments/e6-equipment/run.py
+.venv/Scripts/python experiments/e7-compute-cost/run.py                 # needs E3's runs
+.venv/Scripts/python latex/build.py                                     # both reports (XeLaTeX, BibTeX)
 ```
 
 ## Demo
@@ -85,22 +87,24 @@ a suggested demand-response target. It needs only `app/model.joblib`, not the ra
 
 ```
 src/sparse_dictionary_gmm/   the system
-  fluvius.py     download + clean the Fluvius 2024 data (local half-hours), cache data/processed/fluvius_*
+  fluvius.py     download + clean the Fluvius 2024 data (local half-hours), cache data/processed/fluvius_*; E1 summary
   features.py    relative shapes, dictionary learning and sparse codes, level and habit features
-  dictionary.py  the 48-atom dictionary (learn, cache codes), household fingerprints
-  segments.py    GMM household segments (tied, k = 2, chosen by GridSearchCV in E4), retest ARI
-  rules.py       association rules: items, FP-Growth mining, 'behaviour -> high-use day' rules
-  equipment.py   heat pump and EV detectors: feature sets, GridSearchCV, test scores
+  dictionary.py  the 48-atom dictionary (learn, cache codes), household fingerprints; E2 pilot, baselines, catalogue
+  segments.py    GMM household segments (tied, k = 2, chosen by GridSearchCV in E4), the compared clustering
+                 methods, retest ARI, held-out BIC search, fit cost (E3, E4, E7)
+  rules.py       association rules: items, FP-Growth / Apriori, 'behaviour -> high-use day' rules, per segment (E5)
+  equipment.py   heat pump and EV detectors: feature sets, GridSearchCV, test scores, importance (E6)
+  plots.py       every experiment figure, drawn into latex/figures/
   train.py       fit every model, write app/model.joblib and app/samples/
   demo.py        one household: clean, code and apply the saved models (used by the app)
   cli.py         `prepare`, `dictionary`, `train` commands
   resources.py   RAM cap (Windows job object)
   settings.py    paths, .env loading
-app/                   streamlit_app.py (UI only), model.joblib, samples/, screenshots/
-experiments/<eN-...>/  protocol.md (committed before running), code/, results/, analysis.md
+app/                   streamlit_app.py (UI only), model.joblib, samples/
+experiments/<eN-...>/  protocol.md (committed before running), run.py (adapter), results/ (tables), analysis.md
 literature/            paper notes
 latex/                 Overleaf-ready: Data-Mining-Report.tex (Vietnamese), Data-Mining-Report-EN.tex (English),
-                       references.bib, figures/ (copies refreshed by build.py), latexmkrc (XeLaTeX), PDFs
+                       references.bib, figures/ (written by the experiments; demo screenshot), latexmkrc (XeLaTeX), PDFs
 slides/                Beamer presentation, figures (make_figs.py), speaker notes (notes.md)
 research-state.yaml, findings.md, research-log.md   research state
 ```

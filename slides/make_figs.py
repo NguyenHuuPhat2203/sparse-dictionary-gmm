@@ -20,10 +20,9 @@ from sklearn.decomposition import PCA
 from sparse_dictionary_gmm import demo, fluvius
 from sparse_dictionary_gmm.dictionary import sample_days
 from sparse_dictionary_gmm.features import relative_shapes
-from sparse_dictionary_gmm.settings import APP_DIR, PROJECT_ROOT
+from sparse_dictionary_gmm.settings import APP_DIR, EXPERIMENTS_DIR as EXP, FIGURES_DIR
 
 OUT = Path(__file__).resolve().parent / "figures"
-EXP = PROJECT_ROOT / "experiments"
 DAY = pd.Timestamp("2024-01-13")  # winter high-use day of the example household with atom A02 active
 HOURS = np.arange(48) / 2
 W, H = 3.0, 2.35  # inches; the figure column of a slide
@@ -218,7 +217,7 @@ def main() -> None:
     ax.legend(frameon=False)
     finish(fig, [ax], "temperature.pdf")
 
-    shutil.copy(APP_DIR / "screenshots" / "demo_segment.png", OUT / "demo_segment.png")
+    shutil.copy(FIGURES_DIR / "demo_segment.png", OUT / "demo_segment.png")
 
 
 if __name__ == "__main__":

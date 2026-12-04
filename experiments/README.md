@@ -2,7 +2,8 @@
 
 One question: can Flemish households be segmented by how they use electricity, reliably enough for a
 distribution system operator to design programmes per segment? Each experiment has a `protocol.md`
-written and committed before it was run, `code/` and `results/`.
+written and committed before it was run, a `run.py` that only configures the experiment and calls the
+package in `src/`, and `results/` with its tables; its figures go to `latex/figures/`.
 
 | Exp. | Question | Hypotheses |
 |---|---|---|

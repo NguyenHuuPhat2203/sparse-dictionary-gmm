@@ -10,6 +10,8 @@ RAW_DIR = DATA_DIR / "raw"
 PROCESSED_DIR = DATA_DIR / "processed"
 ARTIFACTS_DIR = PROJECT_ROOT / "artifacts"
 APP_DIR = PROJECT_ROOT / "app"
+EXPERIMENTS_DIR = PROJECT_ROOT / "experiments"
+FIGURES_DIR = PROJECT_ROOT / "latex" / "figures"  # figures the experiments draw go straight into the report
 
 
 def load_env(env_file: Path = PROJECT_ROOT / ".env") -> None:
