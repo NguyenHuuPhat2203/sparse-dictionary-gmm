@@ -1,5 +1,5 @@
 \documentclass[a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
+\usepackage[top=3.2cm,bottom=2.5cm,left=2.5cm,right=2.5cm,headheight=42pt,headsep=16pt]{geometry}
 \usepackage{fontspec}
 \setmainfont{texgyretermes-regular.otf}[BoldFont=texgyretermes-bold.otf,
   ItalicFont=texgyretermes-italic.otf,BoldItalicFont=texgyretermes-bolditalic.otf]
@@ -15,65 +15,106 @@
 \usepackage{array}
 \usepackage{float}
 \usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{lastpage}
 \usepackage{tikz}
-\usetikzlibrary{positioning,arrows.meta}
+\usetikzlibrary{positioning,arrows.meta,calc}
 \usepackage{enumitem}
 \setlist{itemsep=0.25em}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage{hyperref}
 \def\UrlBreaks{\do\/\do-\do.\do_\do=\do&\do?}
 \hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue,citecolor=blue}
-\setlength{\parskip}{0.45em}
-\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.4em}
+\setlength{\parindent}{1.25em}
 \setcounter{tocdepth}{2}
 \graphicspath{{figures/}}
-\captionsetup{font=small}
+\captionsetup{font=small,labelfont=bf,textfont=it}
 \renewcommand{\figurename}{Hình}
 \renewcommand{\tablename}{Bảng}
 \renewcommand{\contentsname}{Mục lục}
 \renewcommand{\refname}{Tài liệu tham khảo}
-\renewcommand{\abstractname}{Tóm tắt}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
 
-\title{Household segmentation ở Flanders theo hành vi dùng điện\\
-bằng sparse dictionary learning và Gaussian Mixture Model}
-\author{Báo cáo đồ án môn Khai phá dữ liệu (Data Mining)}
-\date{Ngày 26 tháng 11 năm 2026}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{%
+  \begin{tabular}{@{}m{1.15cm}@{\hspace{0.3cm}}l@{}}
+    \includegraphics[height=1.0cm]{hcmut_logo.png} &
+    \begin{tabular}{@{}l@{}}
+      \textbf{\fontsize{10pt}{12pt}\selectfont Trường Đại Học Bách Khoa - Đại học Quốc gia TP.HCM}\\
+      \textbf{\fontsize{10pt}{12pt}\selectfont Khoa Khoa Học \& Kỹ Thuật Máy Tính}
+    \end{tabular}
+  \end{tabular}%
+}
+\fancyfoot[L]{\fontsize{9.5pt}{11pt}\selectfont Báo cáo Bài tập lớn -- Khai phá dữ liệu}
+\fancyfoot[R]{\fontsize{9.5pt}{11pt}\selectfont Trang \thepage/\pageref{LastPage}}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
 
 \sloppy
 \begin{document}
-\maketitle
-\begin{abstract}
-Trong những năm gần đây, khi các thiết bị công suất lớn như bơm nhiệt (heat pump), xe điện (EV) và điện mặt trời áp
-mái (PV) xuất hiện ngày càng nhiều tại hộ gia đình, cách người dân tiêu thụ điện đã thay đổi nhiều so với trước. Trong
-đồ án này, nhóm thực hiện bài toán phân nhóm hộ gia đình (household segmentation) tại vùng Flanders (Bỉ) theo hành vi
-dùng điện, dựa trên bộ dữ liệu mở của công ty vận hành lưới phân phối Fluvius. Dữ liệu ghi nhận lượng điện lấy từ lưới
-theo chu kỳ 15 phút trong suốt năm 2024 của 2.400 hộ, được Fluvius chọn mẫu theo tổ hợp của ba loại thiết bị gồm heat
-pump, EV sạc tại nhà và PV. Sau khi tiền xử lý và làm sạch, tập dữ liệu còn lại 2.390 hộ với 857.022 ngày.
 
-Ở bước trích xuất đặc trưng (feature extraction), thay vì xử lý trực tiếp đường cong phụ tải (load curve) còn nhiều
-nhiễu, nhóm áp dụng sparse dictionary learning không âm để biểu diễn hình dạng tiêu thụ điện của mỗi ngày bằng một số
-ít ``activity atom''. Chỉ với trung bình khoảng 5 hệ số khác 0 mỗi ngày, các atom này giải thích được 70,0\% phương
-sai (variance) hình dạng ngày trên tập kiểm tra (test set), cao hơn đáng kể so với mức 39,3\% của Principal Component
-Analysis (PCA). Tiếp theo, nhóm so sánh ba thuật toán phân cụm (clustering) gồm k-means, Gaussian Mixture Model (GMM)
-với bốn dạng ma trận hiệp phương sai (covariance type) và agglomerative hierarchical clustering với bốn kiểu linkage,
-đánh giá dựa trên độ ổn định (stability) khi gán lại nhãn giữa tuần lẻ và tuần chẵn. Kết quả cho thấy GMM full (cấu
-hình hay bị chọn nếu chỉ chấm điểm ngay trên tập huấn luyện) lại kém ổn định nhất; GMM tied và complete linkage đạt độ
-ổn định ngang k-means, Ward linkage kém k-means 0,02, còn single và average linkage gặp hiện tượng chaining. Khi tinh
-chỉnh tham số bằng GridSearchCV với 5-fold cross-validation, mô hình được chọn là GMM tied với 2 cụm, nhưng độ ổn định
-lại thấp hơn k-means cùng số cụm. Phân tích sâu hơn cho thấy hai phân khúc thu được, ``Morning and evening peaks'' và
-``Late-night load'', thực chất là hai đầu của một dải hành vi liên tục hơn là hai nhóm tách biệt rõ ràng.
+% -------------------- TRANG BÌA --------------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture, overlay]
+  \draw[line width=2pt]
+    ($(current page.north west)+(1.2cm,-1.2cm)$) rectangle
+    ($(current page.south east)+(-1.2cm,1.2cm)$);
+  \draw[line width=0.6pt]
+    ($(current page.north west)+(1.4cm,-1.4cm)$) rectangle
+    ($(current page.south east)+(-1.4cm,1.4cm)$);
+\end{tikzpicture}
 
-Để mô tả rõ hơn đặc điểm của từng phân khúc, nhóm áp dụng khai phá luật kết hợp (association rule mining) bằng Apriori
-và Frequent Pattern Growth (FP-Growth) trên các atom; có 98,2\% số luật lặp lại được trên test set, giúp xác định loại
-ngày cần ưu tiên nhắm tới cho mỗi nhóm. Ngoài ra, khi bổ sung đặc trưng atom vào nhóm đặc trưng mức dùng điện, chỉ số
-Area Under the Curve (AUC) cho bài toán nhận diện hộ có heat pump tăng từ 0,866 lên 0,943, và với hộ có EV tăng từ
-0,767 lên 0,813. Cuối cùng, toàn bộ mô hình được đóng gói thành một ứng dụng web cho phép người dùng tải lên dữ liệu 15
-phút của một hộ để xem phân khúc, xác suất hộ có heat pump hay EV, cùng loại ngày tiêu thụ cao cần lưu ý.
-\end{abstract}
+\centering
+\vspace*{0.6cm}
+{\fontsize{13pt}{18pt}\selectfont\bfseries
+  ĐẠI HỌC QUỐC GIA THÀNH PHỐ HỒ CHÍ MINH\\
+  TRƯỜNG ĐẠI HỌC BÁCH KHOA\\
+  KHOA KHOA HỌC VÀ KĨ THUẬT MÁY TÍNH\par}
 
+\vspace{1.2cm}
+\includegraphics[width=3.6cm]{hcmut_logo.png}
+
+\vspace{1.1cm}
+{\fontsize{18pt}{22pt}\selectfont\bfseries BÁO CÁO BÀI TẬP LỚN\par}
+
+\vspace{0.8cm}
+{\fontsize{15pt}{21pt}\selectfont\bfseries
+  Household Segmentation ở Flanders theo hành vi dùng điện\\
+  bằng Sparse Dictionary Learning và Gaussian Mixture Model\par}
+
+\vspace{0.8cm}
+{\fontsize{13pt}{18pt}\selectfont\bfseries
+  MÔN HỌC: KHAI PHÁ DỮ LIỆU\\
+  HỌC KỲ: HK 261 / 2026 -- 2027\par}
+
+\vspace{1.6cm}
+\begin{flushleft}
+\hspace{1.0cm}\begin{minipage}{0.85\textwidth}
+\fontsize{13pt}{18pt}\selectfont
+\textbf{-- GIẢNG VIÊN HƯỚNG DẪN:}\\
+\hspace*{0.7cm}Bùi Tiến Đức\\[0.4cm]
+\textbf{-- NHÓM THỰC HIỆN:}\\[0.15cm]
+\hspace*{0.7cm}\begin{tabular}{@{}l@{\hspace{0.5cm}}l@{}}
+  \textbf{TV1 (Nhóm trưởng):} Nguyễn Hữu Phát & -- \textbf{MSSV:} 2312588\\
+  \textbf{TV2:} Ngô Anh Hoàn & -- \textbf{MSSV:} 2311022\\
+  \textbf{TV3:} Đặng Quang Phong & -- \textbf{MSSV:} 2312613\\
+  \textbf{TV4:} Trịnh Duy Khiêm & -- \textbf{MSSV:} 2312256
+\end{tabular}
+\end{minipage}
+\end{flushleft}
+
+\vfill
+{\fontsize{13pt}{16pt}\selectfont TP. Hồ Chí Minh, Tháng 11/2026\par}
+\vspace{0.6cm}
+\end{titlepage}
+
+\setcounter{page}{1}
 \tableofcontents
+\clearpage
 
 \section*{Danh mục từ viết tắt}
 \addcontentsline{toc}{section}{Danh mục từ viết tắt}
@@ -112,9 +153,37 @@ VQ & Vector Quantization & Thay mỗi vector bằng centroid gần nhất \\
 \bottomrule
 \end{tabular}
 \end{center}
-\newpage
+\clearpage
 
 \section{Giới thiệu bài toán}
+
+\subsection{Tóm tắt nhanh}
+Trong những năm gần đây, khi các thiết bị công suất lớn như bơm nhiệt (heat pump), xe điện (EV) và điện mặt trời áp
+mái (PV) xuất hiện ngày càng nhiều tại hộ gia đình, cách người dân tiêu thụ điện đã thay đổi nhiều so với trước. Trong
+đồ án này, nhóm thực hiện bài toán phân nhóm hộ gia đình (household segmentation) tại vùng Flanders (Bỉ) theo hành vi
+dùng điện, dựa trên bộ dữ liệu mở của công ty vận hành lưới phân phối Fluvius. Dữ liệu ghi nhận lượng điện lấy từ lưới
+theo chu kỳ 15 phút trong suốt năm 2024 của 2.400 hộ, được Fluvius chọn mẫu theo tổ hợp của ba loại thiết bị gồm heat
+pump, EV sạc tại nhà và PV. Sau khi tiền xử lý và làm sạch, tập dữ liệu còn lại 2.390 hộ với 857.022 ngày.
+
+Ở bước trích xuất đặc trưng (feature extraction), thay vì xử lý trực tiếp đường cong phụ tải (load curve) còn nhiều
+nhiễu, nhóm áp dụng sparse dictionary learning không âm để biểu diễn hình dạng tiêu thụ điện của mỗi ngày bằng một số
+ít ``activity atom''. Chỉ với trung bình khoảng 5 hệ số khác 0 mỗi ngày, các atom này giải thích được 70,0\% phương
+sai (variance) hình dạng ngày trên tập kiểm tra (test set), cao hơn đáng kể so với mức 39,3\% của Principal Component
+Analysis (PCA). Tiếp theo, nhóm so sánh ba thuật toán phân cụm (clustering) gồm k-means, Gaussian Mixture Model (GMM)
+với bốn dạng ma trận hiệp phương sai (covariance type) và agglomerative hierarchical clustering với bốn kiểu linkage,
+đánh giá dựa trên độ ổn định (stability) khi gán lại nhãn giữa tuần lẻ và tuần chẵn. Kết quả cho thấy GMM full (cấu
+hình hay bị chọn nếu chỉ chấm điểm ngay trên tập huấn luyện) lại kém ổn định nhất; GMM tied và complete linkage đạt độ
+ổn định ngang k-means, Ward linkage kém k-means 0,02, còn single và average linkage gặp hiện tượng chaining. Khi tinh
+chỉnh tham số bằng GridSearchCV với 5-fold cross-validation, mô hình được chọn là GMM tied với 2 cụm, nhưng độ ổn định
+lại thấp hơn k-means cùng số cụm. Phân tích sâu hơn cho thấy hai phân khúc thu được, ``Morning and evening peaks'' và
+``Late-night load'', thực chất là hai đầu của một dải hành vi liên tục hơn là hai nhóm tách biệt rõ ràng.
+
+Để mô tả rõ hơn đặc điểm của từng phân khúc, nhóm áp dụng khai phá luật kết hợp (association rule mining) bằng Apriori
+và Frequent Pattern Growth (FP-Growth) trên các atom; có 98,2\% số luật lặp lại được trên test set, giúp xác định loại
+ngày cần ưu tiên nhắm tới cho mỗi nhóm. Ngoài ra, khi bổ sung đặc trưng atom vào nhóm đặc trưng mức dùng điện, chỉ số
+Area Under the Curve (AUC) cho bài toán nhận diện hộ có heat pump tăng từ 0,866 lên 0,943, và với hộ có EV tăng từ
+0,767 lên 0,813. Cuối cùng, toàn bộ mô hình được đóng gói thành một ứng dụng web cho phép người dùng tải lên dữ liệu 15
+phút của một hộ để xem phân khúc, xác suất hộ có heat pump hay EV, cùng loại ngày tiêu thụ cao cần lưu ý.
 
 \subsection{Bối cảnh}
 Trước đây, nhu cầu dùng điện của hộ gia đình tương đối ổn định, chủ yếu xoay quanh các hoạt động sinh hoạt quen thuộc
@@ -217,6 +286,316 @@ giữ được lift từ 1,1 trở lên trên test set (b). & Ngày, training se
 \caption{Bảy giả thuyết được nhóm xây dựng trước khi chạy các thí nghiệm tương ứng.}
 \label{tab:hyp}
 \end{table}
+\clearpage
+\section{Cơ sở lý thuyết}
+\label{sec:theory}
+
+Để người đọc dễ theo dõi các lựa chọn mô hình và chỉ số đánh giá ở các phần thực nghiệm, chương này trình bày nền tảng
+lý thuyết của những kỹ thuật chính được sử dụng trong đồ án: sparse representation và sparse dictionary learning, các
+phương pháp giảm chiều dùng để đối chiếu, ba họ thuật toán clustering, các độ đo chất lượng và độ ổn định, khai phá
+association rule, cùng bài toán classification và cách đánh giá mô hình. Việc triển khai cụ thể từng kỹ thuật trên dữ
+liệu Fluvius sẽ được trình bày ở các chương~\ref{sec:prep} và~\ref{sec:cluster}.
+
+\subsection{Sparse representation và sparse dictionary learning}
+Ý tưởng cốt lõi của sparse representation là biểu diễn một tín hiệu $x\in\mathbb{R}^d$ thành tổ hợp tuyến tính của càng
+ít phần tử cơ sở (atom) trong một từ điển (dictionary) càng tốt \cite{olshausen1996emergence}. Về mặt toán học, bài toán
+tìm vector hệ số thưa nhất,
+\[
+\min_{c}\ \|c\|_0 \qquad \text{với điều kiện} \quad \|x - Dc\|_2 \le \varepsilon,
+\]
+là bài toán NP-hard vì chuẩn $L_0$ chỉ đếm số thành phần khác 0. Cách xử lý tiêu chuẩn là nới lỏng chuẩn $L_0$ thành
+chuẩn $L_1$, đưa về bài toán LASSO \cite{tibshirani1996lasso}:
+\[
+\min_{c}\ \tfrac{1}{2}\|x - Dc\|_2^2 + \alpha\|c\|_1.
+\]
+Đây là bài toán lồi nên có thể giải hiệu quả bằng coordinate descent hoặc LARS \cite{efron2004lars}, trong đó tham số
+$\alpha$ càng lớn thì nghiệm $c$ càng thưa. Dưới góc nhìn xác suất, nghiệm LASSO cũng tương ứng với ước lượng Maximum A
+Posteriori (MAP) khi nhiễu tuân theo phân bố Gaussian và hệ số mang phân bố tiên nghiệm dạng mũ: với $c \ge 0$,
+$p(c) \propto \exp(-\alpha \sum_k c_k)$.
+
+Khi chưa có sẵn một bộ từ điển cố định phù hợp với dữ liệu, ta học đồng thời cả từ điển $D$ và ma trận hệ số thưa $C$
+từ ma trận dữ liệu $R$ (mỗi hàng là một quan sát) bằng sparse dictionary learning:
+\[
+\min_{D,\,C}\ \tfrac{1}{2}\|R - CD\|_F^2 + \alpha\|C\|_1, \qquad \|D_k\|_2 = 1.
+\]
+Ràng buộc chuẩn đơn vị $\|D_k\|_2 = 1$ giúp ngăn các atom phình to vô hạn để làm nhỏ hệ số $C$. Quá trình tối ưu luân
+phiên hai bước: giữ cố định $D$ để giải sparse coding tìm $C$, rồi giữ $C$ để cập nhật lại $D$. Thuật toán online
+dictionary learning \cite{mairal2010online} cập nhật từ điển theo từng batch nhỏ nên xử lý tốt hàng trăm nghìn mẫu, còn
+K-SVD \cite{aharon2006ksvd} cập nhật lần lượt từng atom cùng các hệ số liên quan bằng SVD. Bộ từ điển có thể chứa số
+atom lớn hơn hoặc bằng số chiều dữ liệu (overcomplete).
+
+Với dữ liệu phụ tải điện, nhóm đặt thêm ràng buộc không âm $D \ge 0, C \ge 0$ tương tự sparse NMF \cite{hoyer2004nmf}.
+Nhờ ràng buộc này, mỗi atom chỉ cộng thêm tải vào các khung giờ mà không trừ bớt lẫn nhau, nên có thể đọc trực tiếp như
+một ``activity'' (một hoạt động tiêu thụ điện cụ thể) và mỗi ngày là tổng của vài hoạt động cộng lại. Trong các nghiên
+cứu trước về load curve, K-SVD từng được dùng để nén và trích xuất mẫu tiêu thụ \cite{wang2017sparse}, còn
+discriminative sparse coding được dùng cho bài toán tách điện năng theo thiết bị \cite{kolter2010energy}. Cấu hình cụ
+thể ($K$, $\alpha$ và quy tắc chọn) được trình bày ở mục~\ref{sec:dict}.
+
+\subsection{Các phương pháp dimensionality reduction dùng để so sánh}
+Để đánh giá xem sparse dictionary learning không âm mang lại lợi ích gì so với các kỹ thuật quen thuộc, nhóm đối chiếu
+với ba phương pháp sau:
+\begin{itemize}
+  \item \textit{PCA} \cite{han2022datamining}: tìm các hướng trực giao có phương sai lớn nhất (eigenvector của ma trận
+  hiệp phương sai). Giữ $m$ thành phần đầu cho sai số tái tạo tuyến tính tốt nhất trong không gian $m$ chiều; tuy nhiên
+  hệ số và thành phần đều có cả dấu âm lẫn dương và trải trên toàn bộ 48 nửa giờ, nên rất khó đọc thành từng sự kiện dùng
+  điện riêng lẻ.
+  \item \textit{VQ} \cite{han2022datamining}: học $K$ tâm cụm bằng k-means rồi thay mỗi ngày bằng tâm cụm gần nhất. Về
+  bản chất, VQ giống một sparse code chỉ cho phép đúng một hệ số khác 0 và bằng 1, nên ép mỗi ngày rơi vào một khuôn mẫu
+  duy nhất thay vì kết hợp nhiều hoạt động.
+  \item \textit{NMF} \cite{hoyer2004nmf}: phân tích $R \approx WH$ với $W, H \ge 0$, cũng biểu diễn tín hiệu theo các
+  phần cộng gộp không âm như dictionary không âm; tuy nhiên khi không có ràng buộc thưa thì ma trận hệ số dày, và lúc
+  $K$ bằng số chiều dữ liệu thì phép phân tích gần như chỉ đổi sang một hệ cơ sở khác.
+\end{itemize}
+Kết quả so sánh thực nghiệm giữa bốn phương pháp trên cùng số hệ số được trình bày ở Bảng~\ref{tab:dict}.
+
+\subsection{Các thuật toán clustering}
+
+\subsubsection*{k-means}
+Thuật toán k-means \cite{han2022datamining} phân chia $n$ điểm dữ liệu thành $k$ cụm sao cho tổng bình phương khoảng
+cách từ các điểm đến tâm cụm (centroid) của chúng là nhỏ nhất:
+\[
+J = \sum_{j=1}^{k} \sum_{x \in C_j} \|x - \mu_j\|_2^2.
+\]
+Thuật toán Lloyd lặp hai bước: gán mỗi điểm vào centroid gần nhất, sau đó cập nhật lại từng centroid bằng trung bình các
+điểm trong cụm. Mỗi vòng lặp tốn chi phí $O(nkd)$; vì thuật toán chỉ hội tụ về cực tiểu địa phương, ta cần chạy nhiều
+lần khởi tạo ngẫu nhiên và giữ nghiệm tốt nhất. Hạn chế của k-means là chỉ gán cứng mỗi điểm vào đúng một cụm, không cho
+biết độ chắc chắn của phép gán.
+
+\subsubsection*{Gaussian Mixture Model và EM}
+GMM \cite{fraley2002modelbased} xem dữ liệu được sinh ra từ một hỗn hợp (mixture) gồm $k$ phân bố Gaussian,
+$p(x) = \sum_{j=1}^{k} \pi_j\,\mathcal{N}(x \mid \mu_j, \Sigma_j)$, và ước lượng tham số bằng thuật toán
+Expectation-Maximization (EM) \cite{dempster1977em}:
+\begin{align*}
+\text{E-step:} \quad & \gamma_{ij} = \frac{\pi_j\,\mathcal{N}(x_i \mid \mu_j, \Sigma_j)}{\sum_l \pi_l\,\mathcal{N}(x_i \mid \mu_l, \Sigma_l)}, \\
+\text{M-step:} \quad & N_j = \sum_i \gamma_{ij}, \quad \pi_j = \frac{N_j}{n}, \quad \mu_j = \frac{1}{N_j}\sum_i \gamma_{ij} x_i, \\
+& \Sigma_j = \frac{1}{N_j}\sum_i \gamma_{ij}(x_i - \mu_j)(x_i - \mu_j)^\top.
+\end{align*}
+Giá trị posterior $\gamma_{ij}$ chính là xác suất điểm $i$ thuộc cụm $j$, giúp GMM gán mềm và cung cấp mức độ chắc chắn
+cho từng hộ gia đình. Bốn dạng covariance type kiểm soát độ linh hoạt của ma trận $\Sigma_j$ ở các mức khác nhau
+(Bảng~\ref{tab:cov}).
+
+\begin{table}[!htbp]
+\centering\small
+\begin{tabular}{lllc}
+\toprule
+Covariance type & Dạng $\Sigma_j$ & Số tham số ($k$ cluster, $d$ chiều) & Với $d=48, k=2$ \\
+\midrule
+spherical & $\sigma_j^2 I$ & $k(d+1) + (k-1)$ & 99 \\
+diag & đường chéo, mỗi cluster một dãy & $2kd + (k-1)$ & 193 \\
+tied & một $\Sigma$ chung mọi cluster & $kd + \frac{d(d+1)}{2} + (k-1)$ & 1.273 \\
+full & $\Sigma_j$ tự do từng cluster & $kd + k\frac{d(d+1)}{2} + (k-1)$ & 2.449 \\
+\bottomrule
+\end{tabular}
+\caption{Bốn covariance type của GMM và tổng số tham số (gồm cả tâm cụm và trọng số mixture).}
+\label{tab:cov}
+\end{table}
+
+Có thể thấy số tham số của GMM full tăng theo bình phương số chiều $d^2$ cho riêng mỗi cụm: với $d=48$, mỗi ma trận
+covariance full có tới 1.176 tham số, rất dễ dẫn tới overfit khi ước lượng từ vài trăm đến vài nghìn hộ. Hơn nữa, ước
+lượng hợp lý cực đại cho hỗn hợp các phân bố Gaussian không ràng buộc là một bài toán thiếu đặt chuẩn (ill-posed, do
+likelihood không bị chặn trên) \cite{hathaway1985constrained}; dùng chung một covariance matrix (tied) hoặc thêm phân bố
+tiên nghiệm (prior) \cite{fraley2007bayesian} là hai cách phổ biến để kiểm soát hiện tượng này.
+
+Để lựa chọn số cụm và covariance type, tiêu chí Bayesian Information Criterion (BIC) \cite{schwarz1978bic} thường được
+dùng:
+\[
+\mathrm{BIC} = -2\ln\hat{L} + p\ln n,
+\]
+trong đó $\hat{L}$ là giá trị likelihood tại nghiệm và $p$ là số tham số; giá trị BIC càng nhỏ mô hình càng tốt (tương
+đương log-likelihood trừ phần phạt độ phức tạp càng lớn). Một mở rộng khác là Integrated Completed Likelihood (ICL)
+\cite{biernacki2000icl}, cộng thêm vào BIC phần phạt theo mức độ chồng lấn giữa các cụm (thông qua entropy của posterior)
+nên ưu tiên các cụm tách rời rõ hơn.
+
+\subsubsection*{Agglomerative hierarchical clustering}
+Thuật toán phân cụm phân cấp theo hướng gộp (agglomerative) \cite{han2022datamining} xuất phát từ $n$ cụm đơn lẻ, rồi ở
+mỗi bước gộp hai cụm gần nhau nhất lại cho đến khi còn đúng $k$ cụm. Khoảng cách giữa hai cụm được xác định bởi kiểu
+linkage: single (khoảng cách nhỏ nhất giữa hai điểm bất kỳ), complete (lớn nhất), average (trung bình mọi cặp), còn Ward
+linkage \cite{ward1963hierarchical} chọn gộp cặp cụm làm hàm mục tiêu $J$ của k-means tăng ít nhất:
+\[
+\Delta(A, B) = \frac{n_A n_B}{n_A + n_B}\|\mu_A - \mu_B\|_2^2.
+\]
+Trên thực tế, single và average linkage rất dễ gặp hiện tượng chaining (một cụm lớn nuốt dần hầu hết các điểm), còn Ward
+ưu tiên tạo các cụm gọn tương tự k-means. Nhược điểm của họ thuật toán này là cần lưu ma trận khoảng cách giữa mọi cặp
+mẫu (tốn bộ nhớ $O(n^2)$) và không có sẵn quy tắc dự đoán cho hộ mới; cách nhóm gán hộ mới vào cụm được mô tả ở
+mục~\ref{sec:metrics}.
+
+\subsection{Độ đo chất lượng và stability của clustering}
+Hệ số silhouette \cite{rousseeuw1987silhouettes} đánh giá chất lượng nội tại của mỗi điểm bằng
+$s(i) = (b(i)-a(i))/\max\{a(i), b(i)\} \in [-1, 1]$, với $a(i)$ là khoảng cách trung bình tới các điểm cùng cụm và $b(i)$
+là khoảng cách trung bình nhỏ nhất tới một cụm khác; silhouette trung bình càng cao thì các cụm càng gọn và tách biệt.
+
+Khi cần so sánh hai kết quả phân cụm trên cùng tập hộ, ta lập bảng chéo (contingency table) với $n_{ij}$ là số hộ rơi
+vào cụm $i$ ở lần gán thứ nhất và cụm $j$ ở lần gán thứ hai, còn $a_i$, $b_j$ là tổng theo hàng và theo cột. Đặt
+$S = \sum_{ij}\binom{n_{ij}}{2}$, $A = \sum_i \binom{a_i}{2}$, $B = \sum_j \binom{b_j}{2}$ và $E = AB/\binom{n}{2}$
+(phần trùng khớp kỳ vọng nếu gán ngẫu nhiên). Khi đó, Adjusted Rand Index (ARI) \cite{hubert1985comparing} được tính là:
+\[
+\mathrm{ARI} = \frac{S - E}{\tfrac{1}{2}(A + B) - E},
+\]
+nhận giá trị 1 khi hai phân hoạch trùng nhau hoàn toàn và xấp xỉ 0 khi chỉ trùng khớp ngẫu nhiên. Bên cạnh đó,
+Normalized Mutual Information (NMI) \cite{han2022datamining} đo lượng thông tin chung giữa hai phép phân nhóm, chuẩn hoá
+về đoạn $[0, 1]$; trong đồ án, NMI dùng để đối chiếu các segment với tám nhóm thiết bị.
+
+Về độ ổn định (stability) \cite{vonluxburg2010stability}, một kết quả phân cụm hữu ích phải lặp lại được khi dữ liệu thay
+đổi nhẹ, chẳng hạn khi gom cụm lại trên các mẫu bootstrap \cite{haben2016analysis} hoặc, như cách làm của nhóm, trên hai
+nửa thời gian độc lập (tuần lẻ và tuần chẵn) rồi đo ARI giữa hai lần gán cùng một tập hộ (mục~\ref{sec:metrics}). Tuy
+nhiên, riêng ARI cao là chưa đủ: nếu thuật toán bị chaining và dồn gần như mọi hộ vào chung một cụm thì ARI vẫn cao một
+cách vô nghĩa, do đó stability luôn cần được đọc kèm tỉ lệ hộ trong cụm lớn nhất và mức độ chắc chắn của từng hộ.
+
+\subsection{Association rule mining}
+Xét một cơ sở dữ liệu gồm các transaction, mỗi transaction là một tập hợp các item. Support của một itemset $X$ là tỉ lệ
+transaction chứa $X$: $\mathrm{supp}(X) = |\{T : X \subseteq T\}| / |D|$. Một luật kết hợp $X \to Y$ (với $X \cap Y =
+\emptyset$) được đánh giá qua hai chỉ số:
+\[
+\mathrm{conf}(X \to Y) = \frac{\mathrm{supp}(X \cup Y)}{\mathrm{supp}(X)}, \qquad
+\mathrm{lift}(X \to Y) = \frac{\mathrm{conf}(X \to Y)}{\mathrm{supp}(Y)} = \frac{\mathrm{supp}(X \cup Y)}{\mathrm{supp}(X)\,\mathrm{supp}(Y)}.
+\]
+Confidence cho biết xác suất xảy ra $Y$ khi đã có $X$, nhưng có thể cao giả tạo nếu bản thân $Y$ vốn rất phổ biến. Lift
+khắc phục điểm này bằng cách chia cho tỉ lệ nền $\mathrm{supp}(Y)$: bằng 1 khi $X$ và $Y$ độc lập, lớn hơn 1 khi chúng
+cùng xuất hiện nhiều hơn mức ngẫu nhiên.
+
+Itemset có support đạt ngưỡng minimum support gọi là frequent itemset. Thuật toán Apriori \cite{agrawal1994fast} khai
+thác tính chất mọi tập con của một frequent itemset cũng là frequent itemset để sinh ứng viên theo độ dài tăng dần, cắt
+tỉa các ứng viên có tập con không đạt ngưỡng rồi đếm support. Ngược lại, FP-Growth \cite{han2000mining} nén toàn bộ
+transaction vào một cây tiền tố (FP-tree, sắp item theo tần suất giảm dần) và đào frequent itemset đệ quy trên các
+conditional pattern base mà không cần sinh ứng viên. Thuật toán nào chạy nhanh hơn còn tuỳ vào số lượng item, độ dài
+mẫu và ngưỡng minimum support (kết quả đo thực tế nằm ở phần phụ lục).
+
+Vì load curve là dữ liệu liên tục, muốn khai phá association rule bắt buộc phải rời rạc hoá thành các item; các nghiên
+cứu trước thường chia ngày thành các khối giờ cố định \cite{fan2015temporal,singh2019mining}. Sparse code mang lại một
+cách rời rạc hoá tự nhiên hơn: mỗi atom trở thành một item của ngày khi nó đóng góp đủ lớn vào điện năng ngày đó
+(mục~\ref{sec:rules}).
+
+\subsection{Classification và đánh giá mô hình}
+Bài toán classification học ánh xạ từ vector đặc trưng sang nhãn rời rạc; trên dữ liệu smart meter, hướng này thường
+được dùng để suy đoán đặc điểm hộ gia đình từ load curve \cite{beckel2014revealing,viegas2016classification}. Nhóm thử
+nghiệm ba bộ phân lớp nhị phân tiêu biểu \cite{han2022datamining,pedregosa2011sklearn}:
+\begin{itemize}
+  \item \textit{Logistic regression}: tính xác suất $p(y=1 \mid x) = \sigma(w^\top x + b)$ với $\sigma(z) = 1/(1+e^{-z})$,
+  huấn luyện bằng cách tối thiểu hoá log-loss cộng phạt $L_2$ lên trọng số $w$. Hệ số $C$ càng nhỏ thì phạt càng mạnh, và
+  các feature cần được chuẩn hoá trước để mức phạt tác động công bằng lên từng chiều.
+  \item \textit{Random forest}: kết hợp nhiều cây quyết định, mỗi cây học trên một mẫu bootstrap và chỉ xét một tập con
+  ngẫu nhiên các feature ở mỗi nút chia; việc lấy trung bình nhiều cây giúp giảm đáng kể variance so với một cây đơn lẻ.
+  \item \textit{Gradient boosting}: cộng dồn tuần tự các cây nhỏ theo dạng $F_m = F_{m-1} + \nu h_m$, trong đó mỗi cây
+  $h_m$ khớp phần gradient âm của hàm mất mát (pseudo-residual) còn lại từ mô hình trước. Phiên bản histogram-based gom
+  giá trị feature vào các bin để tìm điểm chia nhanh hơn nhiều trên tập dữ liệu lớn.
+\end{itemize}
+
+Chất lượng xếp hạng của các bộ phân lớp được đo bằng đường cong ROC \cite{han2022datamining}, vẽ true positive rate
+$\mathrm{TPR} = \mathrm{TP}/(\mathrm{TP}+\mathrm{FN})$ theo false positive rate
+$\mathrm{FPR} = \mathrm{FP}/(\mathrm{FP}+\mathrm{TN})$ khi quét qua mọi ngưỡng quyết định. Diện tích dưới đường cong
+(AUC) bằng xác suất một mẫu dương ngẫu nhiên nhận điểm số cao hơn một mẫu âm ngẫu nhiên; AUC bằng 0,5 khi đoán ngẫu
+nhiên và không phụ thuộc ngưỡng cắt cụ thể. Để hiểu mô hình dựa vào đặc trưng nào, nhóm dùng permutation importance, đo
+mức sụt giảm AUC khi xáo trộn ngẫu nhiên giá trị của từng feature trên test set (đây là mức đóng góp dự đoán cho mô
+hình, không phải quan hệ nhân quả).
+
+Các siêu tham số của mô hình được tinh chỉnh bằng GridSearchCV với $k$-fold cross-validation \cite{pedregosa2011sklearn}:
+training set được chia thành $k$ fold (phân tầng theo nhãn nếu có nhãn), mỗi cấu hình huấn luyện trên $k-1$ fold và chấm
+điểm trên fold còn lại. Sau khi chọn được cấu hình có điểm trung bình cao nhất, mô hình mới được đem đo đúng một lần trên
+test set để test set không can thiệp vào bất kỳ quyết định lựa chọn nào.
+
+\clearpage
+\section{Phương pháp nghiên cứu}
+\label{sec:method}
+
+Chương này trình bày cách nhóm tổ chức đồ án thành một chuỗi thí nghiệm có kiểm soát, bao gồm thiết kế tổng thể bảy thí
+nghiệm, nguyên tắc chia dữ liệu và chống rò rỉ thông tin, quy trình đăng ký trước giả thuyết, định nghĩa chi tiết các
+chỉ số đo, cùng môi trường phần cứng và cơ chế bảo đảm khả năng tái lập.
+
+\subsection{Thiết kế tổng thể}
+Đồ án được xây dựng theo hướng nghiên cứu định lượng thực nghiệm trên bộ dữ liệu mở thực tế. Từ bài toán trung tâm là
+household segmentation theo hành vi tiêu thụ điện, bốn mục tiêu đề ra ở chương 1 được cụ thể hoá thành bảy thí nghiệm
+liên hoàn từ E1 đến E7 (Bảng~\ref{tab:exp}). Mỗi thí nghiệm có một tệp \texttt{protocol.md} ghi sẵn giả thuyết, chỉ số
+và quy tắc kết luận, được commit lên git trước khi chạy; mã thực thi trong \texttt{code/} chỉ gọi lại các mô-đun dùng
+chung của hệ thống; còn kết quả gốc lưu trong \texttt{results/} và phần diễn giải viết trong \texttt{analysis.md} sau
+khi hoàn tất.
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{L{0.10\linewidth}L{0.17\linewidth}L{0.34\linewidth}C{0.11\linewidth}L{0.18\linewidth}}
+\toprule
+Thí nghiệm & Nội dung & Kỹ thuật so sánh & Giả thuyết & Dữ liệu đánh giá \\
+\midrule
+E1 & Preprocessing & làm sạch, normalization, feature selection & -- & toàn bộ \\
+E2 & Feature extraction & sparse dictionary, PCA, VQ, NMF & 1 & ngày, test set \\
+E3 & Clustering & k-means, GMM (4 covariance type), hierarchical (4 linkage); 2 fingerprint & 2, 3, 4 & hộ, test set \\
+E4 & Tuning & GridSearchCV $k=2..10$, BIC trên held-out fold; k-means cùng $k$ & 5 & hộ train (CV), hộ test \\
+E5 & Association rule & Apriori, FP-Growth; item atom và khối 3 giờ & 6 & ngày, train và test \\
+E6 & Kiểm tra thiết bị & 3 classifier, 6 tập feature & 7 & hộ, test set \\
+E7 & Chi phí & thời gian, bộ nhớ theo hộ và theo ngày & -- & training set \\
+\bottomrule
+\end{tabular}
+\caption{Bảy thí nghiệm của đồ án và vai trò tương ứng trong chuỗi nghiên cứu.}
+\label{tab:exp}
+\end{table}
+
+Luồng thực hiện đi tuần tự theo đúng cấu trúc hệ thống: E1 làm sạch và chuẩn bị dữ liệu đầu vào cho mọi bước sau; E2 học
+từ điển và tạo sparse code; E3 so sánh các thuật toán phân cụm còn E4 tinh chỉnh cấu hình GMM; E5 và E6 lần lượt mô tả
+đặc điểm và đối chiếu các segment với thiết bị; E7 đo chi phí tính toán; cuối cùng ứng dụng minh hoạ
+(chương~\ref{sec:demo}) đóng gói đúng các mô hình theo cấu hình đã chọn.
+
+\subsection{Chia dữ liệu và chống rò rỉ thông tin}
+Đơn vị chia dữ liệu xuyên suốt đồ án là cấp hộ gia đình chứ không phải cấp ngày: tập dữ liệu được chia 70/30 phân tầng
+theo tám nhóm thiết bị (mục~\ref{sec:split}), và riêng ở E2 nhóm tách tiếp training set 80/20 theo hộ để chọn $K$ và
+$\alpha$ (mục~\ref{sec:dict}). Bốn nguyên tắc chống rò rỉ thông tin được áp dụng chặt chẽ:
+\begin{itemize}
+  \item Toàn bộ các ngày của một hộ chỉ xuất hiện hoàn toàn ở một phía của mọi phép chia.
+  \item Mọi tham số thống kê ước lượng từ dữ liệu (trung bình và độ lệch chuẩn của z-score, median mức dùng, các bậc
+  nhiệt độ, ngưỡng phân vị khối 3 giờ) đều chỉ tính trên phần huấn luyện rồi áp dụng sang phần đánh giá.
+  \item Loại bỏ hoàn toàn cột điện năng phát lên lưới vì nó tiết lộ trực tiếp nhãn PV; ba cờ thiết bị cũng không tham
+  gia vào quá trình phân cụm mà chỉ dùng để mô tả và kiểm tra kết quả.
+  \item Mọi quyết định lựa chọn ($K$, $\alpha$, số cụm, covariance type, siêu tham số classifier, targeting rule) đều
+  dựa trên training set hoặc cross-validation; test set chỉ được đem đo sau khi cấu hình đã chốt cố định.
+\end{itemize}
+
+\subsection{Quy trình thí nghiệm đăng ký trước}
+Trước khi chạy từng thí nghiệm, nhóm ghi rõ bảy giả thuyết (Bảng~\ref{tab:hyp}) kèm chỉ số và ngưỡng quyết định rồi
+commit lên git nhằm ngăn việc điều chỉnh cách đánh giá theo kết quả thu được. Đối với các phép so sánh stability và AUC,
+thống kê chính là hiệu số so với mốc đối chứng (k-means hoặc tập feature mức dùng cơ bản) kèm khoảng tin cậy 95\%; quy
+tắc phân xử gồm ba mức rõ ràng:
+\begin{itemize}
+  \item ``Đúng'': toàn bộ khoảng tin cậy nằm hẳn về phía ủng hộ giả thuyết so với ngưỡng.
+  \item ``Sai'': toàn bộ khoảng tin cậy nằm về phía ngược lại.
+  \item ``Chưa kết luận'': khoảng tin cậy cắt ngang qua ngưỡng.
+\end{itemize}
+Chẳng hạn, ở giả thuyết 4 (Ward linkage không kém k-means quá 0,05 về stability), hiệu số đo được là $-0{,}020$ với
+khoảng tin cậy $[-0{,}0501;\;+0{,}012]$. Vì cận dưới thấp hơn ngưỡng $-0{,}05$ đúng 0,0001, nhóm giữ đúng quy tắc và ghi
+nhận ``Chưa kết luận'' thay vì làm tròn thành ``Đúng''. Tổng hợp kết quả bảy giả thuyết nằm ở Bảng~\ref{tab:verdict}
+(phụ lục).
+
+\subsection{Cách đo các chỉ số chính}
+\label{sec:metrics}
+\begin{itemize}
+  \item \textit{Reconstruction (E2):} đo bằng $R^2$ trên các ngày của test set khi giữ cùng số hệ số khác 0; chỉ số
+  locality của một thành phần là phần khối lượng lớn nhất của nó nằm gọn trong một cửa sổ 3 giờ (Bảng~\ref{tab:dict}).
+  \item \textit{Stability (E3):} với mỗi hộ trong test set, nhóm tính riêng hai fingerprint từ các ngày thuộc tuần lẻ và
+  tuần chẵn theo chuẩn ISO 8601; mô hình học trên training set gán nhãn cả hai nửa rồi đo ARI giữa hai lần gán, lấy
+  trung bình qua $k=2..10$ và 5 seed (0 đến 4). Trong đó k-means chạy 10 lần khởi tạo, GMM chạy 3 lần, còn agglomerative
+  không ngẫu nhiên và gán hộ test theo centroid gần nhất. Chênh lệch ARI so với k-means kèm khoảng tin cậy 95\% được ước
+  lượng bằng paired bootstrap theo hộ trên test set (1.000 lần lấy mẫu lại, seed 0). Chỉ số stability luôn được báo cáo
+  cùng tỉ lệ cụm lớn nhất, silhouette và tỉ lệ hộ đạt posterior $\ge 0{,}9$ (với GMM tied).
+  \item \textit{Tuning (E4):} chấm BIC trên held-out fold của 5-fold cross-validation thay vì chấm trên training set,
+  do BIC và ICL trên training set đều chọn GMM full, tức cấu hình kém ổn định nhất ở E3.
+  \item \textit{Association rule (E5):} khai phá luật trên các ngày của training set, rồi tính lại support, confidence và
+  lift trên các ngày của test set; một luật được coi là lặp lại khi vẫn giữ lift từ 1,1 trở lên.
+  \item \textit{Classification (E6):} tinh chỉnh bằng GridSearchCV 5-fold stratified theo AUC trên training set; mô hình
+  thắng cuộc được đo đúng một lần trên test set, và chênh lệch AUC giữa các tập feature đi kèm khoảng tin cậy 95\%.
+\end{itemize}
+
+\subsection{Môi trường chạy và khả năng tái lập}
+Toàn bộ mã nguồn được viết bằng Python 3.12, sử dụng scikit-learn cho các mô hình học máy \cite{pedregosa2011sklearn},
+mlxtend cho Apriori và FP-Growth, pandas và NumPy cho xử lý bảng số liệu, matplotlib cho trực quan hoá và Streamlit cho
+ứng dụng minh hoạ; báo cáo được biên dịch bằng XeLaTeX và BibTeX. Các thí nghiệm chạy trên máy tính xách tay Intel
+i7-11800H, hoàn toàn trên CPU (không dùng Docker), trong giới hạn 30\% CPU và 2 GB bộ nhớ cho mỗi tiến trình; các phép đo
+chi phí đều chạy đơn luồng.
+
+Để bất kỳ ai cũng có thể chạy lại và kiểm chứng kết quả, kho mã áp dụng các biện pháp tái lập sau: cố định phiên bản
+thư viện trong \texttt{requirements.txt}; đặt seed cố định cho mọi bước có tính ngẫu nhiên (0 đến 4 cho clustering, 0 cho
+bootstrap); viết kiểm thử tự động cho khâu data cleaning và ứng dụng minh hoạ; lưu nguyên kết quả gốc trong từng thư mục
+\texttt{results/}; giữ lịch sử git thể hiện rõ thứ tự commit protocol trước khi chạy kết quả; và cung cấp đầy đủ trình tự
+lệnh chạy từ dữ liệu thô tới ứng dụng và báo cáo ở phụ lục ``Mã nguồn và cách chạy lại''.
+
+\clearpage
 \section{Preprocessing và feature extraction}
 \label{sec:prep}
 
@@ -464,6 +843,7 @@ liệu 48 chiều, NMF khi không ép tính thưa thực chất chỉ đổi san
 
 \begin{table}[!htbp]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
 Phương pháp & $R^2$ trên test set & Coefficient khác 0 mỗi ngày & Locality (median) \\
@@ -506,6 +886,7 @@ bị trong nhà:
 giờ đỉnh và tỉ lệ số ngày mà atom đó giải thích ít nhất 10\% điện năng.}
 \label{fig:atoms}
 \end{figure}
+\clearpage
 \section{Household segmentation theo hành vi dùng điện}
 \label{sec:cluster}
 Sau khi đã có bộ 48 activity atom biểu diễn thói quen dùng điện hằng ngày, bước tiếp theo là gom các hộ gia đình thành
@@ -627,6 +1008,7 @@ nhất ở trên. Trong khi đó, với ba covariance type còn lại, BIC cứ 
 
 \begin{table}[!htbp]
 \centering\small
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lccc}
 \toprule
 Mô hình & ARI, atom fingerprint & Cluster lớn nhất (atom fingerprint) & ARI, load curve fingerprint \\
@@ -877,6 +1259,7 @@ chạy đơn luồng).}
 \label{tab:cost}
 \end{table}
 
+\clearpage
 \section{Ứng dụng minh hoạ}
 \label{sec:demo}
 Để kết nối các kết quả thí nghiệm thành một công cụ có thể dùng thử trực quan, nhóm đóng gói toàn bộ quy trình suy luận
@@ -917,6 +1300,7 @@ tự động ẩn phần dự đoán thiết bị và các luật liên quan t�
 với nhãn Fluvius ghi nhận là có cả hai thiết bị.}
 \label{fig:demo}
 \end{figure}
+\clearpage
 \section{Phân tích và thảo luận}
 
 \subsection{Tổng hợp so sánh}
@@ -1041,6 +1425,7 @@ phối của nhiều ràng buộc ngoài mô hình:
   được huấn luyện lại định kỳ hằng năm.
 \end{itemize}
 
+\clearpage
 \section{Kết luận}
 Trong đồ án này, nhóm đã xây dựng và đánh giá trọn vẹn một quy trình phân nhóm 2.390 hộ gia đình ở vùng Flanders theo
 hành vi tiêu thụ điện, sử dụng dữ liệu công tơ 15 phút của năm 2024. Ở bước trích xuất đặc trưng, sparse dictionary
@@ -1060,6 +1445,7 @@ bằng Streamlit. Trong giai đoạn tiếp theo, hai hướng mở rộng đán
 khúc trên dữ liệu nhiều năm liên tiếp và bổ sung điện năng phát lên lưới để tách bạch hành vi sinh hoạt khỏi sản lượng
 của hệ thống PV.
 
+\clearpage
 \section*{Kê khai sử dụng công cụ trí tuệ nhân tạo (AI)}
 \addcontentsline{toc}{section}{Kê khai sử dụng công cụ trí tuệ nhân tạo (AI)}
 \begin{table}[H]
@@ -1092,6 +1478,7 @@ cáo đều đối chiếu trực tiếp từ tệp kết quả gốc của từ
 dụng minh hoạ đều đi kèm kiểm thử tự động, và toàn bộ kết quả có thể chạy tái lập từ dữ liệu thô theo hướng dẫn ở phụ lục
 ``Mã nguồn và cách chạy lại''. Nhóm chịu hoàn toàn trách nhiệm về nội dung của báo cáo này.
 
+\clearpage
 \section*{Phụ lục: Mã nguồn và cách chạy lại}
 \addcontentsline{toc}{section}{Phụ lục: Mã nguồn và cách chạy lại}
 Mã nguồn đầy đủ của đồ án được lưu trữ tại kho GitHub:\\
@@ -1104,6 +1491,7 @@ thí nghiệm chỉ gọi lại các hàm trong phần hệ thống, đi kèm gi
 riêng. Trong kho mã có sẵn hướng dẫn cài đặt môi trường, danh sách thư viện kèm phiên bản cố định cùng trình tự lệnh để
 tái lập toàn bộ kết quả, từ dữ liệu thô ban đầu đến ứng dụng web và hai bản báo cáo.
 
+\clearpage
 \section*{Phụ lục: Association rule mining, Apriori và FP-Growth}
 \addcontentsline{toc}{section}{Phụ lục: Association rule mining, Apriori và FP-Growth}
 Về nguyên lý, thuật toán Apriori sinh dần các itemset ứng viên theo độ dài tăng dần và loại sớm những ứng viên không đạt
@@ -1155,6 +1543,7 @@ phải hiếm hơn, hai cách mã hoá này không hoàn toàn so sánh ngang h�
 \label{tab:atomblock}
 \end{table}
 
+\clearpage
 \section*{Phụ lục: Nhận ra heat pump và EV}
 \addcontentsline{toc}{section}{Phụ lục: Nhận ra heat pump và EV}
 Bảng~\ref{tab:equipfull} báo cáo chi tiết chỉ số AUC trên test set của cả ba thuật toán phân lớp trên tất cả sáu tập
@@ -1190,6 +1579,7 @@ giảm AUC khi xáo trộn một feature) của mô hình tốt nhất nhận di
 \label{fig:equip}
 \end{figure}
 
+\clearpage
 \section*{Phụ lục: Hình và bảng bổ sung}
 \addcontentsline{toc}{section}{Phụ lục: Hình và bảng bổ sung}
 

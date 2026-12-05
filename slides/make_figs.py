@@ -266,7 +266,6 @@ def main() -> None:
     finish(fig, [ax], "temperature.pdf")
 
     shutil.copy(FIGURES_DIR / "demo_segment.png", OUT / "demo_segment.png")
-    shutil.copy(FIGURES_DIR / "shape_by_equipment.png", OUT / "shape_by_equipment.png")
 
 
 if __name__ == "__main__":
