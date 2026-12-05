@@ -14,6 +14,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.patches import Ellipse
 from matplotlib.ticker import FuncFormatter, ScalarFormatter
 from sklearn.decomposition import PCA
 
@@ -48,8 +49,55 @@ def clock(ax) -> None:
     ax.set_xlabel("giờ địa phương (h)")
 
 
+def draw_gmm_cov_types() -> None:
+    """2x2 visual illustration of the four GMM covariance types (spherical, diag, tied, full)."""
+    OUT.mkdir(exist_ok=True)
+    rng = np.random.default_rng(7)
+    means = (np.array([-1.35, -0.55]), np.array([1.35, 0.55]))
+    colors = ("tab:blue", "tab:orange")
+    specs = [
+        ("spherical ($\\sigma_j^2 I$)\nhình tròn, không xoay",
+         (np.array([[0.32, 0.0], [0.0, 0.32]]), np.array([[0.68, 0.0], [0.0, 0.68]]))),
+        ("diag (đường chéo)\nelip song song trục",
+         (np.array([[0.85, 0.0], [0.0, 0.22]]), np.array([[0.22, 0.0], [0.0, 0.85]]))),
+        ("tied ($\\Sigma$ chung)\nelip xoay, cùng hình dạng",
+         (np.array([[0.78, 0.52], [0.52, 0.48]]), np.array([[0.78, 0.52], [0.52, 0.48]]))),
+        ("full ($\\Sigma_j$ riêng)\nmỗi cụm một elip tự do",
+         (np.array([[0.85, 0.58], [0.58, 0.50]]), np.array([[0.68, -0.45], [-0.45, 0.45]]))),
+    ]
+    fig, axes = plt.subplots(2, 2, figsize=(3.4, 2.85), sharex=True, sharey=True)
+    for ax, (title, covs) in zip(axes.flat, specs):
+        for mu, cov, col in zip(means, covs, colors):
+            pts = rng.multivariate_normal(mu, cov, size=65)
+            ax.scatter(pts[:, 0], pts[:, 1], s=5, color=col, alpha=0.22, edgecolors="none")
+            vals, vecs = np.linalg.eigh(cov)
+            order = vals.argsort()[::-1]
+            vals, vecs = vals[order], vecs[:, order]
+            angle = np.degrees(np.arctan2(vecs[1, 0], vecs[0, 0]))
+            for scale, ls, lw in ((1.0, "-", 1.1), (2.0, "--", 0.85)):
+                w, h = 2 * scale * np.sqrt(vals)
+                ax.add_patch(Ellipse(mu, w, h, angle=angle, facecolor="none", edgecolor=col, ls=ls, lw=lw))
+            ax.plot(mu[0], mu[1], marker="+", ms=4.5, mew=1.1, color=col)
+        is_tied = title.startswith("tied")
+        ax.set_title(title, fontsize=7.5, fontweight="bold" if is_tied else "normal",
+                     color="#1f77b4" if is_tied else "black", pad=3)
+        ax.set_xlim(-3.4, 3.4)
+        ax.set_ylim(-2.6, 2.6)
+        ax.set_aspect("equal", adjustable="box")
+        ax.set_xticks([])
+        ax.set_yticks([])
+        for side in ("top", "right", "bottom", "left"):
+            ax.spines[side].set_visible(True)
+            ax.spines[side].set_color("#1f77b4" if is_tied else "#cccccc")
+            ax.spines[side].set_linewidth(1.1 if is_tied else 0.6)
+    fig.tight_layout(pad=0.35, h_pad=0.5, w_pad=0.4)
+    fig.savefig(OUT / "gmm_cov_types.pdf")
+    plt.close(fig)
+
+
 def main() -> None:
     OUT.mkdir(exist_ok=True)
+    draw_gmm_cov_types()
     model = demo.load_model(APP_DIR / "model.joblib")
     atoms, peaks = model["atoms"], model["atom_peaks"]
     a = demo.analyse(demo.read_raw(APP_DIR / "samples" / "meter_2222_2024.csv.gz"), 2024, model)
@@ -218,6 +266,7 @@ def main() -> None:
     finish(fig, [ax], "temperature.pdf")
 
     shutil.copy(FIGURES_DIR / "demo_segment.png", OUT / "demo_segment.png")
+    shutil.copy(FIGURES_DIR / "shape_by_equipment.png", OUT / "shape_by_equipment.png")
 
 
 if __name__ == "__main__":
